@@ -55,6 +55,25 @@ try {
   assert.equal(finish.action,"new");
   assert.equal(finish.artPalette,"warm_limestone");
   assert.equal(finish.artTexture,"subtle");
-  console.log(JSON.stringify({provider:planner.provider,subtleMasonry:true,translatedSupplies:true,refusedRepeat:true,inMemoryOnly:true,recalledAfterProcessRestart:true,
+  const samples=context("On the north wall of this tower go from the block I marked Low Color to the one at High Color.");
+  samples.site.selected="tower-1";
+  samples.site.hit={id:"minecraft:stone_bricks",x:32,y:76,z:10};
+  samples.site.markers=[{name:"Low Color",x:2,y:63,z:3,block:"minecraft:blackstone"},
+    {name:"High Color",x:4,y:63,z:3,block:"minecraft:moss_block"}];
+  samples.towers["tower-1"]={origin:{x:32,y:69,z:17},params:{height:24,radius:7,roof:10,thickness:2,taper:1}};
+  samples.paintCatalog={version:1,blocks:["minecraft:blackstone","minecraft:moss_block"],
+    surfaces:{north:"First layer seen from -Z"},patterns:[{id:"vertical",purpose:"Ordered bottom to top gradient"}]};
+  const gradient=await planner.ask(samples);
+  assert.equal(gradient.action,"revise");
+  assert.equal(gradient.paintSurface,"north");
+  assert.equal(gradient.marker,null);
+  assert.equal(gradient.fromMarker,null);
+  assert.equal(gradient.toMarker,null);
+  assert.deepEqual([gradient.paintFrom,gradient.paintTo].map(id=>id?.replace(/^minecraft:/,"")),["blackstone","moss_block"]);
+  assert.ok(gradient.paintPattern===null || gradient.paintPattern==="vertical");
+  const unclear=await planner.ask({...samples,site:{...samples.site,markers:[]},
+    request:"Go from this block to that other one over there on the north wall."});
+  assert.equal(unclear.action,"answer");
+  console.log(JSON.stringify({provider:planner.provider,markedEndpoints:true,ambiguousSamples:true,subtleMasonry:true,translatedSupplies:true,refusedRepeat:true,inMemoryOnly:true,recalledAfterProcessRestart:true,
     surveyDecision:survey.action,interrupted:true,recalledAfterInterruption:true,identifiedImage:true}));
 } finally {await planner.close();}

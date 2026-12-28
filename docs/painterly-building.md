@@ -12,7 +12,7 @@ Aim at solid ground and use **J → Ask Studio…**. Start with “Build a paint
 | Carry a style into another build | Aim at the styled exemplar and say `@studio save this as the project style`. Aim at a new site and say `@studio Build a tower here in the project style.` |
 | Compare and recover | Use `@studio preview` followed by the proposed revision for a massing outline and block count. `@studio undo` reverses a committed edit. `@studio restore previous project style` rolls back the shared style choice. |
 
-**What the painter can change.** Tower wall masonry and bridge structural stone accept warm limestone, cool stone or red brick, each at quiet, balanced or expressive coverage. The existing geometry defines openings, the curb, walkable deck, roof and marker anchors. Separate registered finishes handle roofs, drip stains and cast shadows. The weathering and shadow masks select related tones on painted stone. Fine-grained requests such as “remove just the bright window frame” can be discussed in a critique. Executing arbitrary window-frame paint masks is a later step. [Material roles and implementation](../packages/geometry/painterly-materials.md)
+**What the painter can change.** Tower wall masonry and bridge structural stone accept warm limestone, cool stone or red brick, each at quiet, balanced or expressive coverage. With the current brush integration, you can also ask for a particular face, roof, bridge rim, walkway or rail. Try “make the east side greener” or “fade from blackstone into moss on this wall.” Openings and marker anchors keep their positions. Separate registered finishes handle roofs, drip stains and cast shadows. The weathering and shadow masks select related tones on painted stone. Fine-grained requests such as “remove just the bright window frame” can be discussed in a critique. Executing arbitrary window-frame paint masks is a later step. [Material roles and implementation](../packages/geometry/painterly-materials.md)
 
 ## What persists
 
@@ -37,7 +37,7 @@ The catalog holds 35 source and subject records, including ten studies of inspec
 
 ## Material evidence
 
-Block & Brush supplies the [live atlas study and Subtle material choices](paint-and-placement.md). Studio passes the recipe's eligible block IDs and stores only the material choices applied to a build. Older offline sampler results are historical. For new studies use the loaded client so the same textures inform the player and the agent.
+Block & Brush supplies the [live atlas study, pattern descriptions, color choices and native placement plans](paint-and-placement.md). Studio passes a part’s local coordinates and records the returned row and layer mask in the design. The live brush owns all measured matching and pattern weights. Older offline sampler results are historical. For new studies use the loaded client so the same textures inform the player and the agent.
 
 ## Priorities and acceptance
 

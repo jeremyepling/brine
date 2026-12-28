@@ -1,8 +1,9 @@
 // Object-local art direction travels with the geometry recipe and its undo receipt.
 import {painterlyPalettes} from "../packages/geometry/painterly-materials.ts";
-const textures = new Set(["quiet", "balanced", "expressive", "subtle"]);
+const textures = new Set(["quiet", "balanced", "expressive", "subtle", "lighten_up", "darken_up"]);
 
 export const emptyArtDecision = Object.freeze({
+  paintPart:null, paintSurface:null, paintPattern:null, paintTint:null, paintFrom:null, paintTo:null,
   artPalette: null, artTexture: null, artAtmosphere: null, artFocalPoint: null, artStyleSource: null
 });
 
@@ -20,9 +21,10 @@ export function withArtisticIntent(params, decision, kind, source, sourceRevisio
   const base = source ?? previous;
   if (base && (base.version !== 1 || base.approach !== "painterly"))
     throw Error("This build uses an unsupported artistic intent version.");
-  if (!base && !decision.artPalette) throw Error("Choose a masonry palette to establish an artistic direction.");
-  const palette = decision.artPalette ?? base.palette;
-  const texture = decision.artTexture ?? base?.texture ?? "balanced";
+  const explicitPaint=Object.keys(emptyArtDecision).some(key=>key.startsWith("paint") && decision[key]!=null);
+  if (!base && !decision.artPalette && !explicitPaint) throw Error("Choose a masonry palette to establish an artistic direction.");
+  const palette = decision.artPalette ?? base?.palette ?? "cool_stone";
+  const texture = decision.artTexture ?? (explicitPaint && base?.texture==="subtle" ? "quiet" : base?.texture) ?? "balanced";
   if (!Object.hasOwn(painterlyPalettes,palette) || !textures.has(texture)) throw Error("Unsupported artistic palette or texture level.");
   const intent = {
     version: 1, approach: "painterly", revision: previous?.revision ?? 1, palette, texture,
@@ -32,6 +34,10 @@ export function withArtisticIntent(params, decision, kind, source, sourceRevisio
     kind, regions: kind === "bridge" ? {masonry: palette, tread: "existing", coping: "existing", parapet: "existing"} :
       {walls: palette, trim: "existing", roof: "existing"}
   };
+  if(base?.brushLayout && base.palette===palette && base.texture===texture) {
+    if(base.kind===kind)intent.regions=base.regions;
+    for(const key of ["brushLayout","underpaint","legacyBase"])if(base[key])intent[key]=base[key];
+  }
   if (texture==="subtle") {
     if(base?.texture==="subtle" && base.palette===palette)intent.brushStops=[...base.brushStops];
     else {
@@ -59,6 +65,7 @@ export function isArtNoteOnly(plan) {
   const old = plan.previous?.artisticIntent, next = plan.next.artisticIntent;
   if (plan.count || !old || !next || old.revision === next.revision ||
       old.palette !== next.palette || old.texture !== next.texture ||
+      JSON.stringify(old.brushLayout)!==JSON.stringify(next.brushLayout) ||
       JSON.stringify(old.brushStops)!==JSON.stringify(next.brushStops)) return false;
   const fields = new Set([...Object.keys(plan.previous), ...Object.keys(plan.next)]);
   return [...fields].every(key => key === "artisticIntent" ||

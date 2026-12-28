@@ -19,7 +19,8 @@ import {architecturalFinish} from "./architectural-finish.mjs";
 import {withArtisticIntent,isArtNoteOnly} from "./artistic-intent.mjs";
 import {exportSchematic} from "./schematic.mjs";
 import {placeFresh} from "./worldedit.mjs";
-import {paletteQuery,requestedRow,queryAtlas,recipeRow} from "./paint-insights.mjs";
+import {finishNative,paintSummary} from "./brush-design.mjs";
+import {paletteQuery,requestedRow,queryAtlas,recipeRow,catalogFromBrush,planWithBrush} from "./paint-insights.mjs";
 
 const WORLD="sp:WorldStudioLab", DIM="minecraft:overworld";
 const hillside={origin:{x:9,y:96,z:86},params:{...defaults,roof:10},exclude:[]};
@@ -39,6 +40,7 @@ const session=new StudioSession(dir,scope,state.turns);
 const makePlanner=(provider,model=session.data.models?.[provider])=>
   createPlanner({directory:dir,provider,model,world:WORLD,player:scope.player});
 let planner=makePlanner(session.data.provider);
+let paintCatalog;
 const stopFile=join(dir,"stop.request");
 if(existsSync(stopFile)) unlinkSync(stopFile);
 if(state.active) store.finish(null);
@@ -161,7 +163,7 @@ function bridgeFinish(plan) {
 function previewText(p) {
   const {origin:o,next:n,count,protectedCount}=p.plan;
   if(p.kind==="bridge") {
-    return `Bridge preview between ${p.banks.join(" and ")}. Width ${n.width}, arch rise ${n.arch}, bend ${n.bend}.${bridgeFinish(p.plan)} ${count} cells would change, ${protectedCount} protected.`;
+    return `Bridge preview between ${p.banks.join(" and ")}. Width ${n.width}, arch rise ${n.arch}, bend ${n.bend}.${bridgeFinish(p.plan)}${n.artisticIntent?.brushLayout?" "+paintSummary(n.artisticIntent)+".":""} ${count} cells would change, ${protectedCount} protected.`;
   }
   return `Preview at ${o.x} ${o.y} ${o.z}. Walls ${n.height} high, radius ${n.radius} to ${n.radius-n.taper}, thickness ${n.thickness}. Roof ${n.roof} high. Entrance faces ${n.entrance}. ${count} cells would change, ${protectedCount} protected. ${p.summary}`.trim();
 }
@@ -211,27 +213,32 @@ async function design(request,signal,previewOnly,observeOnly=false) {
     }
   }
   const recent=session.recent.slice(0,-1);
-  const bridges=Object.fromEntries(Object.entries(state.bridges).map(([key,b])=>[key,{banks:b.banks,origin:b.origin,params:b.params}]));
+  const bridges=Object.fromEntries(Object.entries(state.bridges).map(([key,b])=>[key,{banks:b.banks,origin:b.origin,bounds:b.bounds,params:b.params}]));
   const selected=objects[site.selected]??bridges[site.selected];
   const style=selected?.params?.artisticIntent?.palette;
+  const paintDir=join(local,"chat-loop");
+  if(paintCatalog===undefined) {
+    try {paintCatalog=await catalogFromBrush(paintDir,signal);}
+    catch {signal.throwIfAborted();paintCatalog=null;}
+  }
   let paintStudy;
   const study=row=>queryAtlas(join(local,"chat-loop"),row,signal);
   if(!observeOnly && paletteQuery(request)) {
     observeOnly=true;
-    paintStudy=await study(requestedRow(request,site,style));
+    paintStudy=await study(requestedRow(request,site,style,paintCatalog));
   } else {
     const named=request.match(/\b(warm limestone|cool stone|red brick)\b/i)?.[0].toLowerCase().replaceAll(" ","_")??style;
     if(named && /artistic|paint|texture|subtle|critiqu|blen[dt]|colou?r|palette|noisy|limestone|brush/i.test(request)) {
-      try {paintStudy=await study(recipeRow(named));}
+      try {paintStudy=await study(recipeRow(named,paintCatalog));}
       catch {signal.throwIfAborted();} // Existing recipes work without the optional mod.
     }
   }
   const getFinish=async name=>{
-    const row=recipeRow(name);
+    const row=recipeRow(name,paintCatalog);
     const same=paintStudy?.study.shades.map(s=>s.id).join(",")===row.map(s=>"minecraft:"+s).join(",");
     return (same?paintStudy:await study(row)).subtle;
   };
-  const decision=await planner.ask({request,site,towers:objects,bridges,paintStudy,projectStyle:store.projectStyle??null,defaultNewBridge:bridgeDefaults,defaultNewTower:defaults,recent,
+  const decision=await planner.ask({request,site,towers:objects,bridges,paintStudy,paintCatalog,projectStyle:store.projectStyle??null,defaultNewBridge:bridgeDefaults,defaultNewTower:defaults,recent,
     shadowQuestion:shadowQuestion?.key,observeOnly,hasRenderedView:!!image,previewOnly},signal,activity,image);
   signal.throwIfAborted();
   await context();
@@ -276,7 +283,8 @@ async function design(request,signal,previewOnly,observeOnly=false) {
   }
   shadowQuestion=null;
   const isBridge=decision.action==="new_bridge" || decision.action==="revise_bridge";
-  const p=isBridge?await planBridge(site,decision,getFinish):await planTower(site,objects,decision,getFinish);
+  const brush={getFinish,catalog:paintCatalog,compose:spec=>planWithBrush(paintDir,signal,spec)};
+  const p=isBridge?await planBridge(site,decision,brush):await planTower(site,objects,decision,brush);
   const {plan}=p;
   signal.throwIfAborted();
   checkSelection(plan);
@@ -284,6 +292,11 @@ async function design(request,signal,previewOnly,observeOnly=false) {
   if(!plan.count && !p.artNoteOnly) { lastPreview=null;acceptNextInput(signal);await reply(`No editable changes. ${plan.protectedCount} cells are protected.`);return; }
   p.id=randomBytes(4).toString("hex");
   p.summary=summary;
+  if(plan.next.artisticIntent?.brushLayout) {
+    const layer=plan.next.artisticIntent.brushLayout;
+    const choice=paintCatalog?.patterns.find(item=>item.id===layer.pattern);
+    p.paintTrace={request,decision,choice,commandLog:[]};
+  }
   if(previewOnly || decision.previewOnly) {
     await outline(p);
     signal.throwIfAborted();
@@ -319,7 +332,7 @@ async function artisticFinish(base,decision,kind,getFinish) {
   return withArtisticIntent(base,decision,kind,source,key==="project"?store.projectStyle?.revision:source?.revision,finish);
 }
 
-async function planBridge(site,d,getFinish) {
+async function planBridge(site,d,brush) {
   const revising=d.action==="revise_bridge";
   if(Boolean(d.fromMarker)!==Boolean(d.toMarker))throw Error("Name both bank markers.");
   let key=site.selected,before,origin,banks,base;
@@ -346,9 +359,10 @@ async function planBridge(site,d,getFinish) {
     key="bridge-"+randomBytes(6).toString("hex");
     base={...bridgeDefaults,dx:b.x-a.x,dy:b.y-a.y,dz:b.z-a.z};before=null;
   }
-  const finish=await artisticFinish(architecturalFinish(base,d,site,origin),d,"bridge",getFinish);
-  const next=bridgeParameters({...finish,width:d.width??base.width,arch:d.arch??base.arch,bend:d.bend??base.bend,
+  const finish=await artisticFinish(architecturalFinish(base,d,site,origin),d,"bridge",brush.getFinish);
+  let next=bridgeParameters({...finish,width:d.width??base.width,arch:d.arch??base.arch,bend:d.bend??base.bend,
     weathering:d.weathering??base.weathering??"none"});
+  next=await finishNative(next,base,d,"bridge",brush);
   if(next.weathering==="none")next.waterline=null;
   else if(!base.weathering || base.weathering==="none") {
     next.waterline=await surveyBridgeWaterline(c,origin,next,before?.params??null);
@@ -361,7 +375,7 @@ async function planBridge(site,d,getFinish) {
   return {kind:"bridge",key,banks,designBounds,before,plan};
 }
 
-async function planTower(site,objects,decision,getFinish) {
+async function planTower(site,objects,decision,brush) {
   const anchor=decision.marker?session.marker(decision.marker):
     (site.selection && !site.selection.to?session.marker(site.selection.from):null);
   if(anchor) {
@@ -382,7 +396,8 @@ async function planTower(site,objects,decision,getFinish) {
     if(before) { origin=before.origin;base=objects[key].params; }
     else throw Error("Point at a known tower or ask for a new tower on the ground.");
   }
-  const next=parameters(await artisticFinish(architecturalFinish(base,decision,site,origin),decision,"tower",getFinish),decision);
+  const params=parameters(await artisticFinish(architecturalFinish(base,decision,site,origin),decision,"tower",brush.getFinish),decision);
+  const next=await finishNative(params,base,decision,"tower",brush);
   // Keep an independently owned tower out of this object's editing footprint.
   for(const [other,t] of Object.entries(state.towers)) {
     if(other===key) continue;
@@ -412,19 +427,27 @@ async function edit(direction,entry,signal) {
   let written=0;
   try {
     if(direction==="apply" && !entry.before && entry.kind!=="survey") {
-      result=await placeFresh(c,plan,{...callbacks,local});
+      result=await placeFresh(c,plan,{...callbacks,local,onCommand:command=>entry.paintTrace?.commandLog.push(command)});
     }
     result??=await applyDesign(c,plan,{...callbacks,surveyed:entry.kind==="survey",onProgress:async event=>{
       await callbacks.onProgress(event);
       if(event.changed)written+=event.run.top-event.run.y+1;
       activity(`${direction==="undo"?"Undoing":"Applying"} ${entry.id}: ${written} of ${plan.count} blocks`);
     }});
-  } finally { receipt=store.finish(result); }
+  } finally {
+    receipt=store.finish(result);
+    if(direction==="apply" && entry.paintTrace) {
+      const trace={...entry.paintTrace,layout:entry.plan.next.artisticIntent.brushLayout,
+        backend:result?.backend??"direct",verified:result?.verified??null,partial:!result};
+      await writeFile(join(dir,"paint-edit-"+entry.id+".json"),JSON.stringify(trace,null,2),{flag:"wx"})
+        .catch(()=>console.warn("Could not save optional paint receipt for "+entry.id));
+    }
+  }
   acceptNextInput(signal);
   const verb=direction==="apply"?"Applied":"Undid";
   const art=direction==="apply"?entry.plan.next?.artisticIntent:entry.before?.params?.artisticIntent;
   const finish=(direction==="apply" && entry.kind==="bridge"?bridgeFinish(plan):"")+
-    (art?` Art direction v${art.revision}: ${art.texture} ${art.palette.replaceAll("_"," ")}.`:"");
+    (art?` Art direction v${art.revision}: ${paintSummary(art)}.`:"");
   const engine=result.backend==="worldedit"?" WorldEdit placed this design. Use @studio undo.":"";
   await reply(`${verb} ${entry.id}: ${receipt.written} cells changed, ${result.verified} verified; ${result.skipped} changed since preview or commit and preserved.${engine}${finish}`);
 }
@@ -489,7 +512,7 @@ async function handle(input) {
   if(!body)return;
   const cmd=body.toLowerCase();
   if(cmd==="help") {
-    await say("Ask @studio a question, request a build or say give me 32 oak planks and 4 lanterns. Commands include palette BLOCK, BLOCK, mark NAME, markers, select NAME, select A to B, where, look QUESTION, critique this build, art direction, export schematic, voice on/off, spoken on/off, provider, session, history, status, cancel, redirect REQUEST, preview and undo.");
+    await say("Ask @studio a question, request a build or say give me 32 oak planks and 4 lanterns. Commands include palette BLOCK, BLOCK, mark NAME, markers, select NAME, select A to B, where, look QUESTION, critique this build, art direction, why, export schematic, voice on/off, spoken on/off, provider, session, history, status, cancel, redirect REQUEST, preview and undo.");
     return;
   }
   if(cmd==="status" || cmd==="session") {
@@ -526,12 +549,20 @@ async function handle(input) {
   }
   if(cmd==="project style") {
     const style=store.projectStyle;
-    await say(style?`Project style v${style.revision} from ${style.source}: ${style.intent.texture} ${style.intent.palette.replaceAll("_"," ")}. ${style.intent.atmosphere}.`:"No project style has been saved yet.");return;
+    await say(style?`Project style v${style.revision} from ${style.source}: ${paintSummary(style.intent)}. ${style.intent.atmosphere}.`:"No project style has been saved yet.");return;
+  }
+  if(cmd==="why" || cmd==="why this finish") {
+    const key=(await survey()).selected;
+    const last=state.history.findLast(e=>e.key===key && e.paintTrace && !e.partial);
+    if(!last){await say("Aim at a registered build with a recorded brush edit.");return;}
+    const art=last.plan.next.artisticIntent, layer=art.brushLayout;
+    await say(paintSummary(art)+". "+(last.paintTrace.choice?.purpose??"")+" · "+layer.mix.join(", ").replaceAll("_"," ")+". "+last.summary);
+    return;
   }
   if(cmd==="art direction") {
     const key=(await survey()).selected;
     const art=(state.bridges[key]??state.towers[key])?.params?.artisticIntent;
-    await say(art?`${key} · art v${art.revision}: ${art.texture} ${art.palette.replaceAll("_"," ")}.${art.brushStops?" Wall tones: "+[...new Set(art.brushStops)].join(", ").replaceAll("_"," ")+".":""} Mood: ${art.atmosphere}. Focal point: ${art.focalPoint}.`:"This build has no saved art direction.");
+    await say(art?`${key} · art v${art.revision}: ${paintSummary(art)}.${art.brushStops?" Wall tones: "+[...new Set(art.brushStops)].join(", ").replaceAll("_"," ")+".":""} Mood: ${art.atmosphere}. Focal point: ${art.focalPoint}.`:"This build has no saved art direction.");
     return;
   }
   if(cmd==="export schematic" || cmd==="export preview schematic") {

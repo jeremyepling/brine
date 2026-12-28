@@ -60,6 +60,6 @@ Registered towers and bridges support three curated masonry palettes, quiet to e
 
 ## Live Block & Brush studies and checked WorldEdit placement
 
-Point and ask what goes with a block, or request a named or custom palette. Block & Brush reads the loaded atlas and returns comparisons, candidate rows and a resolved Subtle finish. The agent interprets the report. A new tower or bridge on a clear site can use WorldEdit while keeping Studio undo. In-game Codex turns stay out of Recents. [Try it](paint-and-placement.md) · [Conversation lifetime](agent-providers.md)
+Point and ask what goes with a block, or request a named or custom palette. Block & Brush reads the loaded atlas and offers measured palette choices, eight pattern descriptions, surface selectors and native paint plans. The agent interprets the report. A new tower or bridge on a clear site can use WorldEdit while keeping Studio undo. In-game Codex turns stay out of Recents. [Try it](paint-and-placement.md) · [Conversation lifetime](agent-providers.md)
 
-The Fabric 26.3 test built a curved bridge through chat, checked all 172 placements and preserved a later change during undo. Next, compare candidate treatments on a real facade from matched viewpoints before expanding to arbitrary selections.
+The live Fabric 26.3 test built a curved bridge, revised its full masonry and then changed only 41 north-facing blocks twice. A later lantern survived undo. [Compare the four views](paint-and-placement.md#four-turn-bridge-test). Next, compare the same treatments on a tall facade, where value spacing, surface depth and material transitions are easier to judge.

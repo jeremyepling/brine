@@ -24,7 +24,7 @@
 
 ## Palette studies, bulk placement and history
 
-* Current studies require the optional mod and updated Studio client. They use loaded north faces, inventory tints and a fixed window wall test. Lighting, active biome color and final appearance still merit a visual check. Studio applies the resolved Subtle finish to its own masonry recipes. It does not drive the Paintbrush interface or edit arbitrary selections.
+* Current studies require the optional mod and updated Studio client. They use loaded north faces, inventory tints and a fixed window wall test. Lighting, active biome color and final appearance still merit a visual check. Native paint plans require the matching catalog and composition API. The optional integration handles registered tower and bridge parts and a bounded list of solid blocks. Mark two samples to disambiguate a spoken “from this to that”. It does not drive the Paintbrush interface or edit arbitrary selections.
 * Keep other automation off the console WorldEdit session. The listener relies on WorldEdit 7.4.6 English feedback and exact block readback. Single pastes lack a mid-operation stop. An unconfirmed paste is protected for inspection. [Recovery](paint-and-placement.md#worldedit-placement-and-recovery)
 * Some hidden client runs emitted a post-main shutdown watchdog report after the integrated server saved. This also occurred before loading Block & Brush. The underlying cause remains open. No test relies on the process exit code alone.
 * An in-memory Codex conversation can only use the recent local message window and Studio state after reconnect. Older chat remains in the private log. A Codex version that cannot confirm ephemeral mode fails before a design turn.

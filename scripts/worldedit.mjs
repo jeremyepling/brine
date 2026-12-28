@@ -20,7 +20,7 @@ function matches(runs,live,field) {
 // The lab listener owns the WorldEdit console session. Never use player chat or //undo.
 // null means it is safe to use checked fills. After dispatch only a verified receipt
 // can complete the batch. A timeout or short paste leaves the whole footprint uncertain.
-export async function placeFresh(client,plan,{local,signal,onBeforeBatch,onBatchVerified}) {
+export async function placeFresh(client,plan,{local,signal,onBeforeBatch,onBatchVerified,onCommand}) {
   const {runs,origin,count}=plan;
   if(plan.previous!==null || plan.protectedCount!==0 || count<64 ||
      runs.some(r=>r.before!==air || r.after===air))return null;
@@ -30,6 +30,7 @@ export async function placeFresh(client,plan,{local,signal,onBeforeBatch,onBatch
   signal?.throwIfAborted();
   await checkSite(client);
   const command=async command=>{
+    onCommand?.(command);
     const r=await client.tool("run_command",{command});
     return r.success && Array.isArray(r.output)?r.output.join("\n"):null;
   };

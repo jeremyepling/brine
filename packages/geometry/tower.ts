@@ -1,7 +1,7 @@
 import {circularLoft, subtract, type Voxel} from "./voxels.ts";
 import {valueNoise} from "./materials.ts";
 import {architecturalStone, type ArchitecturalFinish, type PaintCell} from "./architectural-materials.ts";
-import {painterlyStone, validateArtisticIntent, type ArtisticIntent} from "./painterly-materials.ts";
+import {paintSampler, validateArtisticIntent, type ArtisticIntent} from "./painterly-materials.ts";
 
 export type Entrance = "north" | "east" | "south" | "west";
 export type RoofFinish = "copper" | "black_to_grey" | "brown_to_tan";
@@ -65,7 +65,7 @@ export function* towerCells(params: TowerParameters = {}): Generator<MaterialVox
   yield* architecturalStone(towerSurfaces(params),params);
 }
 
-function* towerSurfaces(params: TowerParameters): Generator<PaintCell> {
+export function* towerSurfaces(params: TowerParameters): Generator<PaintCell> {
   const height = dimension("height", params), radius = dimension("radius", params);
   const taper = dimension("taper", params), thickness = dimension("thickness", params);
   const roof = dimension("roof", params);
@@ -74,14 +74,16 @@ function* towerSurfaces(params: TowerParameters): Generator<PaintCell> {
   if (!["north", "east", "south", "west"].includes(entrance)) throw new RangeError("Unknown tower entrance.");
   if (!["copper", "black_to_grey", "brown_to_tan"].includes(finish)) throw new RangeError("Unknown roof finish.");
 
+  const brush=paintSampler(params.artisticIntent);
   const shaft = circularLoft({bottom: 0, height, thickness, radiusAt: y => radius - taper * y / (height - 1)});
   for (const point of subtract(shaft, p => doorway(p, entrance) || windowSlit(p))) {
-    const material=params.artisticIntent ? painterlyStone(point,params.artisticIntent,0) : (point.y<3 ? "andesite" : "stone_bricks");
-    yield {...point, material, paintable:true, stonePalette:params.artisticIntent?.palette};
+    const {material,palette}=brush.sample("masonry",point,0,point.y<3 ? "andesite" : "stone_bricks");
+    yield {...point, material, paintable:true, stonePalette:palette};
   }
   const cap = circularLoft({bottom: height, height: roof, thickness: 1.6,
     radiusAt: layer => (radius - taper + 1) * (1 - layer / roof)});
   for (const point of cap) {
-    yield {...point, material: roofMaterial(point, (point.y - height) / (roof - 1), finish), paintable:false};
+    yield {...point, material: brush.sample("roof",point,0,roofMaterial(point, (point.y - height) / (roof - 1), finish)).material, paintable:false};
   }
+  brush.finish();
 }

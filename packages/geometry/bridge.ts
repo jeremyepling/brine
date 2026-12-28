@@ -2,7 +2,7 @@ import {extrudePolygon, subtract, union, type Voxel} from "./voxels.ts";
 import {quadraticBezier, sweepProfile} from "./paths.ts";
 import {weatheredStone, type Weathering} from "./materials.ts";
 import {architecturalStone, validateFinish, type ArchitecturalFinish, type PaintCell} from "./architectural-materials.ts";
-import {painterlyStone, painterlyWeathering, validateArtisticIntent, type ArtisticIntent} from "./painterly-materials.ts";
+import {paintSampler, painterlyWeathering, validateArtisticIntent, type ArtisticIntent} from "./painterly-materials.ts";
 
 export const bridgeDefaults = {width: 5, arch: 3, bend: 2, weathering: "none", waterline: null, drips:false, shadowSource:null, shadowVariation:false} as const;
 export interface BridgeParameters extends ArchitecturalFinish {
@@ -57,7 +57,7 @@ export function* bridgeCells(input: BridgeParameters): Generator<BridgeVoxel> {
   yield* architecturalStone(bridgeSurfaces(params),params);
 }
 
-function* bridgeSurfaces({dx,dy,dz,width,arch,bend,weathering,waterline,artisticIntent}: ResolvedBridge): Generator<PaintCell> {
+export function* bridgeSurfaces({dx,dy,dz,width,arch,bend,weathering,waterline,artisticIntent}: ResolvedBridge): Generator<PaintCell & {part:string}> {
   const span = Math.hypot(dx,dz);
   const start = {x:0,y:0,z:0}, end = {x:dx,y:dy,z:dz};
   const control = {x:dx/2 - 2*bend*dz/span, y:dy/2+2*arch, z:dz/2 + 2*bend*dx/span};
@@ -83,12 +83,14 @@ function* bridgeSurfaces({dx,dy,dz,width,arch,bend,weathering,waterline,artistic
   const bankBlocks = [{x:0,y:-1,z:0},{x:dx,y:dy-1,z:dz}];
   const stone = subtract(union(deck(),footing(start,path[1],width),footing(end,path[path.length-2],width)),bankBlocks);
   const foundation = Math.min(0,dy)-3;
+  const brush=paintSampler(artisticIntent);
   for (const p of stone) {
     let material = weatheredStone(p,baseStone[p.part],{
       strength:weathering,waterline,foundation,role:p.part==="tread"?"tread":"masonry"
     });
-    const intent=p.part==="masonry" ? artisticIntent : null;
-    if (intent) material=painterlyWeathering(painterlyStone(p,intent,foundation),intent.palette,material);
-    yield {x:p.x,y:p.y,z:p.z,material,paintable:p.part!=="tread",stonePalette:intent?.palette};
+    const painted=brush.sample(p.part,p,foundation,baseStone[p.part]);
+    if (painted.palette) material=p.part==="masonry" ? painterlyWeathering(painted.material,painted.palette,material) : painted.material;
+    yield {x:p.x,y:p.y,z:p.z,part:p.part,material,paintable:p.part!=="tread",stonePalette:painted.palette};
   }
+  brush.finish();
 }

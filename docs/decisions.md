@@ -2,6 +2,7 @@
 
 | Decision and horizon | Reason and tradeoff | When to revisit |
 | --- | --- | --- |
+| **Now. Discover native patterns in the existing listener.** | The bounded planner translates ordinary speech using a versioned catalog. Block & Brush selects the visible cells, colors and slot order. Studio applies the plan through its existing protected edit path. A second server would add an execution path to a planner that only needs data. | Revisit MCP exposure if external clients need independent access. |
 | **Now. Block & Brush owns the atlas.** | Use its public read-only client API for swatches, groups, pattern scores and finishes. The model explains the choice. Studio stores the resulting block IDs in a build and keeps no material database. | Extend the mod API when another provider needs a new measurement. |
 | **Now. Bulk placement on fresh sites.** | WorldEdit pastes sparse designs through a dedicated console session. Revisions and undo use Studio's checked journal. | Consider mixed sites only with transaction support. |
 | **Now. Keep game turns out of Recents.** | Use one ephemeral Codex thread per connection. The local message window carries context over a restart. A long conversation can lose older details. | Add local summaries if the bounded context proves insufficient. |

@@ -15,11 +15,18 @@
     "roof",
     "roofFinish",
     "entrance", "fromMarker", "toMarker", "width", "arch", "bend", "weathering", "drips", "light", "continueShadow",
-    "artPalette", "artTexture", "artAtmosphere", "artFocalPoint", "artStyleSource"
+    "artPalette", "artTexture", "artAtmosphere", "artFocalPoint", "artStyleSource",
+    "paintPart", "paintSurface", "paintPattern", "paintTint", "paintFrom", "paintTo"
   ],
   "properties": {
     "artPalette": {"type":["string","null"],"enum":["warm_limestone","cool_stone","red_brick",null]},
-    "artTexture": {"type":["string","null"],"enum":["quiet","balanced","expressive","subtle",null]},
+    "artTexture": {"type":["string","null"],"enum":["quiet","balanced","expressive","subtle","lighten_up","darken_up",null]},
+    "paintPart": {"type":["string","null"],"enum":["masonry","roof","parapet","tread","coping",null]},
+    "paintSurface": {"type":["string","null"],"enum":["all","outside","north","south","east","west","top","bottom",null]},
+    "paintPattern": {"type":["string","null"],"enum":["blend","patches","random","ground","runoff","shadow","vertical","horizontal",null]},
+    "paintTint": {"type":["string","null"],"enum":["green","warm","cool","clear",null]},
+    "paintFrom": {"type":["string","null"]},
+    "paintTo": {"type":["string","null"]},
     "artAtmosphere": {"type":["string","null"]},
     "artFocalPoint": {"type":["string","null"]},
     "artStyleSource": {"type":["string","null"]},
