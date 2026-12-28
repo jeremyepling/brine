@@ -11,6 +11,12 @@
 
 World Studio is a local creative lab for **Minecraft Java 26.3 on Fabric**. It connects Minecraft to Codex through MCPFabric. [Installation guide](docs/installation.md) · [Build gallery](screenshots/)
 
+## Ask about paint
+
+Try `@studio palette stone bricks, stone, gold block` or point at a block and ask `@studio What goes with this block?`. To build, try `@studio Build a warm limestone tower here. Use Block & Brush Subtle on the walls.` The optional [Block & Brush integration](docs/paint-and-placement.md) supplies the live measurements. The model explains the choices. A clear new site can use one WorldEdit paste. For a Studio build, use `@studio undo`.
+
+In-game Codex sessions stay out of Recents. The [local listener](docs/agent-providers.md) keeps the conversation log and reloads recent context when it restarts.
+
 ## Open the lab
 
 Open **World Studio.cmd** and wait for **Studio ready** in WorldStudioLab. Press **J → Ask Studio…**, type `@studio` followed by your request in chat, or enable `@studio voice on` and hold **F8** to talk. Try **“Give me 3 oak planks, 2 torches and a lantern.”** Use **“Preview give me…”** to check the list first. [Requests and inventory limits](docs/collaborate.md#ask-for-supplies) · [Block & Brush comparison](docs/block-and-brush-comparison.md)

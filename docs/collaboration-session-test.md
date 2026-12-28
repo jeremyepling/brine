@@ -8,13 +8,13 @@
 node experiments/collaboration-session.mjs --restart
 ```
 
-The full case performs a graceful listener stop and starts it again with the project's background launcher. The Minecraft client stays open. The shorter invocation, `node experiments/collaboration-session.mjs`, exercises the marker and conversation checks on the existing listener. Use the full invocation to verify real Codex thread resumption.
+The full case performs a graceful listener stop and starts it again with the project's background launcher. The Minecraft client stays open. The shorter invocation, `node experiments/collaboration-session.mjs`, exercises the marker and conversation checks on the existing listener. Use the full invocation to verify recall from the private Studio log.
 
 | Check | Observable success |
 | --- | --- |
 | Mark the pointed block | The in-game reply names the unique trial marker and gives the coordinates independently measured by a bridge raycast. Listing shows it, selection changes to it, and `@studio where` identifies the aim and selection. |
 | Converse | The player introduces a random test code and later asks for it without including the code in the question. The answer in the Minecraft HUD contains the original code. |
-| Reconnect | A fresh listener reports ready, discovers the saved marker and selection, and answers the follow-up with the same code. The saved Codex thread ID matches the one used before restart. |
+| Reconnect | A fresh listener reports ready, discovers the saved marker and selection, and answers the follow-up with the same code. No saved thread ID is required. |
 | Restore the lab | The fixture restores the previous selection through chat and forgets only its trial marker. Its ending marker list and edit history match the baseline. All 2,700 sampled block states around the current roof match their before snapshot. |
 
 A passing run prints `pass` and the private receipt path beneath `local/collaboration-tests/`. The receipt includes the messages sent, matched HUD replies, restart mode and unchanged-cell count. It excludes provider thread IDs. The test intentionally leaves the conversation exchanges in the session. A timeout or mismatched ray hit fails the run. If cleanup is interrupted, the receipt's marker name and steps identify the trial data for recovery.

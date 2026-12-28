@@ -1,6 +1,8 @@
 # What Block & Brush could do for Studio
 
-**Recommendation.** Keep the conversation, named places, design intent and parametric tower and bridge recipes in Studio. For edits that the Mallet, Paintbrush or Chisel already understand, let Block & Brush compute the preview, validate the change and own its undo. First try a wall between two Studio markers. That would exercise the handoff with a small, easy-to-check footprint.
+**Current implementation.** The [live integration](paint-and-placement.md) uses Block & Brush for atlas analysis, relationships, pattern scoring and Subtle material choices. WorldEdit can place fresh Studio designs. The earlier wall adapter idea below remains an experiment.
+
+**Original recommendation.** Keep the conversation, named places, design intent and parametric tower and bridge recipes in Studio. For edits that the Mallet, Paintbrush or Chisel already understand, let Block & Brush compute the preview, validate the change and own its undo. First try a wall between two Studio markers. That would exercise the handoff with a small, easy-to-check footprint.
 
 ## What ran
 

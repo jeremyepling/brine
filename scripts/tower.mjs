@@ -24,7 +24,7 @@ function validPoint({x,y,z}) {
     throw Error("Build coordinates exceed the Overworld build area.");
 }
 
-function checkRun(r,surveyed) {
+export function checkRun(r,surveyed) {
   validPoint(r);
   validPoint({...r,y:r.top});
   const allowed=surveyed
@@ -34,7 +34,7 @@ function checkRun(r,surveyed) {
     throw Error("Invalid block edit in the journal.");
 }
 
-async function checkSite(client) {
+export async function checkSite(client) {
   const status = await client.tool("get_status");
   const screen = await client.tool("get_screen");
   if (!status.integratedServer || status.playerCount !== 1 || status.aiPaused || screen.paused ||
@@ -102,7 +102,7 @@ export function recordedParameters(key,tower,history) {
 }
 
 // Read whole slabs, including air. Missing/unloaded cells never become implicit air.
-async function scan(client,bounds) {
+export async function scan(client,bounds) {
   const live = new Map();
   if (!bounds) return live;
   const {from,to} = bounds;

@@ -25,6 +25,7 @@ public final class StudioMenuClient implements ClientModInitializer {
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("worldstudio_menu", "studio"));
         var key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.worldstudio_menu.open", InputConstants.KEY_J, category));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            StudioPaintRequest.tick(client);
             while (key.consumeClick()) {
                 if (client.gui.screen() != null || client.player == null) continue;
                 if (!inLab(client)) {

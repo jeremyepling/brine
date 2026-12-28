@@ -145,17 +145,13 @@ async function main() {
     await hud(client,"In this conversation our test code is "+memory+". Reply with the code. This is a conversation only.",phrase,150000);
     await hud(client,"What test code did I just give you? Reply with the code only.",phrase,150000);
     if(restart) {
-      const thread=await readJSON("chat-loop/agent-session.json");
-      assert.equal(thread.provider,"codex","Restart and resumption test requires Codex");
-      assert.ok(thread.threadId,"Missing persisted Codex thread identity");
+      assert.equal((await session()).provider,"codex","Reconnect test requires Codex");
       await restartListener(client);
       const restored=await session();
       assert.deepEqual(restored.markers,marked.markers);
       assert.deepEqual(restored.selection,marked.selection);
       await hud(client,"Which test code were we using before reconnecting? Reply with the code only.",phrase,150000);
-      const resumed=await readJSON("chat-loop/agent-session.json");
-      assert.equal(resumed.threadId,thread.threadId,"The agent started a different thread");
-      phase.sameCodexThread=true;
+      phase.recalledFromStudioLog=true;
     }
   } catch(error) {
     phase.error=String(error);

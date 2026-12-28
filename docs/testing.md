@@ -33,7 +33,7 @@ Use `node --experimental-strip-types experiments/architectural-patina.mjs --lab-
 
 In a disposable copy with its own authenticated port, the original riverbanks and the feature listener running, use `node --experimental-strip-types experiments/bridge-weathering.mjs --lab-root <copied-project>`. The case exercises addressed player chat, two finish strengths, a protected block and undo, with fixed-camera captures at each finish. [Player instructions](current-milestone.md)
 
-The initial run encountered an archived Codex conversation before construction. A separate signed-in App Server check used a copy of that archived session reference and verified automatic creation, permission checks and persistence of a fresh planner thread. Studio keeps its local bridge records and recent chat across that transition.
+Historical behavior before in-memory mode. The initial run encountered an archived Codex conversation before construction. A separate signed-in App Server check used a copy of that archived session reference and verified automatic creation, permission checks and persistence of a fresh planner thread. Studio keeps its local bridge records and recent chat across that transition.
 
 ### Curved bridge and backend comparison
 
@@ -62,7 +62,7 @@ The fixture sends a preview and checks that the full survey and undo history are
 
 ## Milestone 1 sessions and speech
 
-Run the no-block-edit collaboration case with the normal listener active: `node experiments/collaboration-session.mjs --restart`. It checks addressed chat, ray-hit markers, selections, conversation recall, thread resumption and unchanged world state. For component checks, `node --experimental-strip-types scripts/check-agent-session.mjs` uses a disposable signed-in Codex thread; `node scripts/check-voice.mjs` exercises the Windows speech engine using synthesized audio. [Fixture and required starting conditions](collaboration-session-test.md)
+Run the no-block-edit collaboration case with the normal listener active: `node experiments/collaboration-session.mjs --restart`. It checks addressed chat, ray-hit markers, selections, conversation recall after a fresh thread and unchanged world state. For component checks, `node --experimental-strip-types scripts/check-agent-session.mjs` uses a disposable signed-in Codex thread; `node scripts/check-voice.mjs` exercises the Windows speech engine using synthesized audio. [Fixture and required starting conditions](collaboration-session-test.md)
 
 ## Native marker menu
 
@@ -73,3 +73,10 @@ The Fabric 26.3 run passed on November 24, 2026. Two J keypresses opened the men
 ## Human acceptance
 
 For Milestone 1, record an hour of actual building from the player's perspective. Note where the agent loses a referenced location, where the player needs a terminal, whether progress and interruption are understandable, and whether returning to the world restores the right context. Include a real manual edit followed by an agent revision. Record the game/loader version, revision, requested action, observed result and any untested steps. [Milestone 1](milestone-1.md) · [Integrated-client checks](playtest.md)
+
+## Loaded paint atlas, placement and private sessions
+
+1. Run the Node tests above, including `codex-runtime.test.mjs`, `paint-insights.test.mjs`, `studio-state.test.mjs` and `worldedit.test.mjs`. The signed-in session check verifies a fresh in-memory thread can recall a test nickname from the saved local message window. Confirm no new planner chat in Recents.
+2. In a private Fabric 26.3 lab copy with a separate authenticated loopback port, build the current menu client and install Block & Brush. Use an empty bridge plot, a fresh listener directory and singleplayer Creative. Run `node --experimental-strip-types experiments/studio-paint-study.mjs --lab-root PATH`. The reply should relate brighter gold to a focal use. The journal and all 9,234 cells must stay unchanged. Require a loaded atlas response and no new persisted thread ID.
+3. Run `node --experimental-strip-types experiments/subtle-bridge.mjs --lab-root PATH` with the same private listener. This changes the test lab to clear noon, uses two named markers and compares the entire plot with a curved bridge on the default resources. Check the backend and ordered finish roles. It changes a deck block to a lantern, checks that Studio undo preserves it, removes the fixture and confirms baseline restoration. [Live result](paint-and-placement.md#live-example)
+4. The isolated executor fixture `node --experimental-strip-types experiments/fast-placement.mjs --lab-root PATH` separately tests the player clipboard and player history. Run on a disposable copy. A previous user's clipboard is never a test fixture.

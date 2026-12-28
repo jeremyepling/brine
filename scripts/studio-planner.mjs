@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import {guidance} from "./paint-insights.mjs";
 import {CodexRuntime} from "./codex-runtime.mjs";
 import {emptyArtDecision} from "./artistic-intent.mjs";
 import {supplyRequest,validateSupplies} from "./studio-supplies.mjs";
@@ -22,7 +23,7 @@ export function artisticGuidance(context) {
   const style=context.towers?.[selected]?.params?.artisticIntent??context.bridges?.[selected]?.params?.artisticIntent;
   const subjects=[
     ["composition",/silhouette|architectur|castle|village|fantasy|atmospher|composition|rhythm|focal|proportion|organic|illustrat/i],
-    ["materials",/painterly|artistic|nois[ey]|texture|palette|materials?|color|colour|stonework|limestone|gradien|blend|highlights?|warm|cool|quiet/i],
+    ["materials",/painterly|artistic|nois[ey]|texture|palette|materials?|color|colour|stonework|limestone|gradien|blend|highlights?|warm|cool|quiet|subtle|paintbrush|block & brush/i],
     ["exposure",/weather|older|shadow|drip|shelter|terrain|cliff|tree|light source/i],
     ["critique",/critiqu|evaluat|improve|refin|coheren|style|fit in|match|visually/i]
   ];
@@ -63,11 +64,12 @@ function designPrompt(context) {
     "For a registered stone bridge, a request to weather, darken the stone near water, or lighten the upper stone is a revise_bridge action. Set weathering=weathered for the damp stone palette, subtle to soften it, none to restore plain stone, or null to preserve its finish. Resolve follow-ups such as 'make the weathering subtler' against the selected bridge. Material-only edits leave width, arch and bend null. The editor surveys the water elevation, keeps the walking surface quiet and protects manual edits. Do not guess elevations. Use weathering=null for towers.",
     "The tower roof supports copper (weathered green), black_to_grey and brown_to_tan. Preserve the current finish on dimensional revisions. The arched entrance can face north, east, south or west; older towers default to north. For an entrance revision, resolve 'opposite' from the selected tower's current entrance, or a pointed side from the hit relative to its center. If the side is ambiguous, ask. Set entrance=null when unchanged. Window locations stay fixed. Wall finishes include window drips and directional shadow. Answer unsupported requests conversationally.",
     "Keep message under 450 characters; never claim a proposed edit was applied. The application performs its own world checks and reports the result. Use any relevant previous conversation to resolve references; the supplied current world observation is authoritative.",
-    "The painterly executor paints masonry of registered towers and bridges. artPalette chooses warm_limestone, cool_stone or red_brick. Set it to establish a requested painterly style, or to change the masonry palette explicitly. artTexture accepts quiet, balanced or expressive. artAtmosphere and artFocalPoint are short descriptions (up to 96 characters) guiding later design and critique. For an explicit match to a known build, set artStyleSource to its exact styled object key. Ask if the source is ambiguous. A new ordinary functional build starts plain, even near a styled object. Set ALL art fields null on unrelated turns, a geometry-only revision, a roof-only change or a standalone drip/shadow request. On a styled build, 'too noisy' changes only artTexture to quiet. For a new painterly request choose a mood, focal point and palette from the brief. Answer unsupported changes conversationally and scope alternatives accurately. A critique is read-only. When there is no attached image ground visual statements in supplied spatial or recipe evidence.",
+    "The painterly executor paints masonry of registered towers and bridges. artPalette chooses warm_limestone, cool_stone or red_brick. Set it to establish a requested painterly style, or to change the masonry palette explicitly. artTexture accepts quiet, balanced, expressive or subtle. Use subtle when asked to restrict the wall field to close color relatives, use Block & Brush Subtle, or reserve strong contrasts for actual stains or shadows. On an unstyled build also choose the closest named masonry palette for Subtle. Subtle selects direct neighbors in the dominant block's saved color group and uses Studio's coherent field. It does not add weathering by itself. artAtmosphere and artFocalPoint are short descriptions (up to 96 characters) guiding later design and critique. For an explicit match to a known build, set artStyleSource to its exact styled object key. Ask if the source is ambiguous. A new ordinary functional build starts plain, even near a styled object. Set ALL art fields null on unrelated turns, a geometry-only revision, a roof-only change or a standalone drip/shadow request. On a styled build, 'too noisy' changes only artTexture to quiet. For a new painterly request choose a mood, focal point and palette from the brief. Answer unsupported changes conversationally and scope alternatives accurately. A critique is read-only. When there is no attached image ground visual statements in supplied spatial or recipe evidence.",
     "To match a saved project style use artStyleSource=project only when the player asks to follow it, including adding a structure that fits that established project. projectStyle is a snapshot of its current intent. Ask what to match if no style or exemplar has been identified.",
     "For an explicit request to give the current player inventory items use action=supplies. Translate everyday material names and spoken numbers into exact plain registry IDs in items, e.g. [{\"itemId\":\"minecraft:oak_planks\",\"count\":32}]. Use one entry per legal stack, at most 12 entries, 1 to 64 each. Split large counts into stacks, honor smaller stack limits, default to one item unless asked for a stack. Preserve specific mod namespaces. If the request is unclear or too large ask a brief question and use answer. Only supply items when supplyRequestAllowed is true. For negation, discussion, quoted examples, or a question about how to use it, answer instead. For every non-supply action use items=[]. Never attach commands, targets, NBT or component data.",
     ...artSkills,
     ...artisticGuidance(context),
+    ...guidance(context),
     JSON.stringify(context)
   ].join("\n");
 }
@@ -122,14 +124,14 @@ function ollamaRuntime({model,endpoint="http://127.0.0.1:11434"}) {
 export function createPlanner({directory,provider="codex",world="sp:WorldStudioLab",player="WorldStudio",model,endpoint}={}) {
   if(!["codex","ollama","mock"].includes(provider))throw Error("Unknown Studio agent provider: "+provider);
   if(provider==="codex" && !directory)throw Error("Codex needs a private Studio session directory.");
-  const codex=provider==="codex"?new CodexRuntime({directory,world,player,model}):null;
+  const codex=provider==="codex"?new CodexRuntime({model}):null;
   const ollama=provider==="ollama"?ollamaRuntime({model,endpoint}):null;
   const shutdown=new AbortController();
-  const capabilities=Object.freeze({persistentThreads:!!codex,interrupt:true,images:!!codex,progress:true});
+  const capabilities=Object.freeze({persistentThreads:false,interrupt:true,images:!!codex,progress:true});
 
   async function decide({context,request,signal,onProgress,image}) {
-    const ephemeral=typeof request==="string";
-    const schema=ephemeral?surveySchema:designSchema;
+    const isolated=typeof request==="string";
+    const schema=isolated?surveySchema:designSchema;
     const signals=[shutdown.signal,AbortSignal.timeout(120000)];
     if(signal)signals.push(signal);
     const cancel=AbortSignal.any(signals);
@@ -139,12 +141,12 @@ export function createPlanner({directory,provider="codex",world="sp:WorldStudioL
     let decision;
     if(provider==="mock") {
       report("Preparing the mock reply");
-      decision=ephemeral?{action:"inspect"}:{action:"answer",message:"Mock received: "+String(context.request).slice(0,160),
+      decision=isolated?{action:"inspect"}:{action:"answer",message:"Mock received: "+String(context.request).slice(0,160),
         target:"point",marker:null,items:[],previewOnly:false,height:null,radius:null,taper:null,thickness:null,roof:null,roofFinish:null,entrance:null,
         fromMarker:null,toMarker:null,width:null,arch:null,bend:null,weathering:null,drips:null,light:null,continueShadow:false,...emptyArtDecision};
     } else {
-      const params={schema,ephemeral,signal:cancel,onProgress:report,image:checkedImage(image),
-        prompt:ephemeral?surveyPrompt(request):designPrompt({...context,
+      const params={schema,isolated,signal:cancel,onProgress:report,image:checkedImage(image),
+        prompt:isolated?surveyPrompt(request):designPrompt({...context,
           supplyRequestAllowed:!context.observeOnly && supplyRequest(context.request??"")})};
       decision=codex?await codex.turn(params):await ollama(params);
     }

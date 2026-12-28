@@ -1,5 +1,7 @@
 # Installing and using the local client
 
+For current live studies add [Block & Brush and the Studio menu adapter](paint-and-placement.md#installation) to the isolated client. This optional add-on is separate from the original test manifest.
+
 This evaluation uses Minecraft Java 26.3, Fabric Loader 0.20.1, Fabric API 0.167.0+26.3, MCPFabric 0.10.0+26.3, WorldEdit 7.4.6 and Axiom 6.1.5. All four mod files have published Fabric builds for 26.3, a current Frenchies target. The client log reports the versions and WorldEdit's Fabric platform registering. Axiom showed its welcome screen on first world entry. [Release URLs and SHA-512 hashes](../scripts/mods-26.3.json)
 
 ## Reproduce on Windows x64

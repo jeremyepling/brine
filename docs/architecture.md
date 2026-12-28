@@ -22,9 +22,9 @@ The native client menu submits addressed chat from the lab player. For a new mar
 | Responsibility | Direction as the collaboration loop grows |
 | --- | --- |
 | Minecraft client | Carry the request, player context, markers, selections, progress and interruption. Introduce native Fabric input or rendering when an in-game interaction needs it. Keep provider credentials and runtime-specific logic in the local process. |
-| Local orchestration | The persistent Codex App Server adapter resumes a thread per lab/player, interrupts turns and accepts images. Ollama supplies text inference through loopback, and a mock adapter exercises the listener offline. The listener selects features from runtime capabilities. |
+| Local orchestration | The persistent Codex App Server adapter shares one in-memory thread for the connection, interrupts turns and accepts images. Ollama supplies text inference through loopback, and a mock adapter exercises the listener offline. The listener selects features from runtime capabilities. |
 | Speech | The opt-in Windows helper authorizes each push-to-talk hold against the focused lab. The transcript uses the same request handler as chat. Recognition and synthesis can be enabled independently. [Speech controls](voice.md) |
-| World knowledge | Keep stable world and dimension references, spatial observations, creative preferences and edit receipts in Studio-owned storage. A provider thread ID can point to a conversation. The world plan must survive replacing that provider. |
+| World knowledge | Keep stable world and dimension references, spatial observations, creative preferences and edit receipts in Studio-owned storage. The world plan must survive replacing that provider. |
 | Building and artistic knowledge | Tools expose operations such as surveying or committing a difference. Algorithms compute geometry and materials reproducibly. Agent skills explain when to use those operations and how to judge the result from multiple viewpoints. |
 
 These are responsibilities within the evolving product. Split a package or process when the working interaction needs that boundary. [Product vision](product-vision.md) · [Future roadmap](roadmap.md)
@@ -74,3 +74,9 @@ The listener loads the portable artistic skill for a relevant request or an alre
 ## Where native code earns its cost
 
 Keep the first listener, geometry and material computation outside the game. An independent Fabric companion becomes worthwhile for an atomic server-tick comparison and commit, ordered block-change events with attribution, native region locks, or a transaction integrated with WorldEdit's Java history. Native ghost overlays, an independent client render pass, spatial markers, voice keys and a dedicated in-game panel are other candidates after testing existing Axiom or Litematica features. A second client can supply a separate camera at additional runtime cost. An external MCP process alone cannot make a multi-request Minecraft edit atomic. A companion can expose a narrow Minecraft command first. Only add a second MCP protocol if command arguments and result readback prove inadequate.
+
+## Studio, Block & Brush and WorldEdit
+
+The model interprets one turn's measured evidence. The optional [client adapter](../client/src/main/java/dev/worldstudio/menu/StudioPaintRequest.java) invokes Block & Brush's `PaintAtlasV1.describe(List)` on a client tick inside the authorized lab. The report is data. It grants no edit permissions. A nonce pairs each temporary request with its response, and the listener rejects catalog-only or mismatched answers. Only the applied block choices belong to the design. Atlas storage, relationships, weights, candidate construction and pattern scores belong in Block & Brush.
+
+Studio generates the object and checks the footprint. [WorldEdit placement](../scripts/worldedit.mjs) uses a temporary schematic only for eligible new designs. Studio records the intent to place the whole batch before dispatch and the verified result after exact readback. The journal still owns recovery. [Flow and limitations](paint-and-placement.md)

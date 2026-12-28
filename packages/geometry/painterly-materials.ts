@@ -21,7 +21,8 @@ export interface ArtisticIntent {
   revision: number;
   approach: "painterly";
   palette: PaletteName;
-  texture: keyof typeof thresholds;
+  texture: keyof typeof thresholds | "subtle";
+  brushStops?: readonly string[];
   atmosphere: string;
   focalPoint: string;
   regions: object;
@@ -32,8 +33,17 @@ export function validateArtisticIntent(intent: ArtisticIntent | null | undefined
   if (intent==null) return;
   if (intent.version!==1 || intent.approach!=="painterly" || !Number.isSafeInteger(intent.revision) || intent.revision<1)
     throw new RangeError("Use a version 1 painterly intent with an integer revision.");
-  if (!Object.hasOwn(painterlyPalettes,intent.palette) || !Object.hasOwn(thresholds,intent.texture))
+  if (!Object.hasOwn(painterlyPalettes,intent.palette) ||
+      (intent.texture!=="subtle" && !Object.hasOwn(thresholds,intent.texture)))
     throw new RangeError("Choose a registered painterly palette and texture.");
+  if (intent.texture!=="subtle" && intent.brushStops!==undefined)
+    throw new RangeError("Only Subtle uses saved masonry stops.");
+  if (intent.texture==="subtle") {
+    const palette=painterlyPalettes[intent.palette], stops=intent.brushStops;
+    const allowed=new Set<string>(Object.values(palette));
+    if (!Array.isArray(stops) || stops.length!==4 || stops[2]!==palette.base ||
+        stops.some(id=>!allowed.has(id))) throw new RangeError("Use only the saved masonry palette for Subtle.");
+  }
 }
 
 /** Sample a smooth 3D field by interpolating two adjacent seeded noise planes. */
@@ -51,11 +61,18 @@ function field({x,y,z}: Voxel, scale:number, seed:number): number {
  * Foundation height is the lowest designed course in the same local coordinates.
  */
 export function painterlyStone(p:Voxel, intent:ArtisticIntent, foundation:number): string {
-  const palette=painterlyPalettes[intent.palette], levels=thresholds[intent.texture];
+  const palette=painterlyPalettes[intent.palette];
   const macro=field(p,11,67)-.5;
   const medium=field(p,3.4,137)-.5;
   const foundationShade=.085*Math.max(0,1-Math.max(0,p.y-foundation)/6);
   const tone=.90*macro+.44*medium-foundationShade;
+  if (intent.texture==="subtle") {
+    // Block & Brush chose the four materials. Reuse the existing Studio field unchanged.
+    const [shadow,midtone,base,light]=intent.brushStops!;
+    const levels=thresholds.balanced;
+    return tone<levels.shadow ? shadow : tone<levels.midtone ? midtone : tone>levels.light ? light : base;
+  }
+  const levels=thresholds[intent.texture];
   if (tone<levels.shadow) return palette.shadow;
   if (tone<levels.midtone) return palette.midtone;
   if (tone>levels.light) return palette.light;

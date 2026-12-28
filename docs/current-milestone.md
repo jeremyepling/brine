@@ -57,3 +57,9 @@ The live test found 79 tower blocks and two bridge blocks with different tones f
 ## Painterly building foundation
 
 Registered towers and bridges support three curated masonry palettes, quiet to expressive coverage, local art direction and opt-in project style reuse. The real chat scenario creates a tower, quiets its masonry and raises it while preserving its style and a hand edit. It also exercises critique from an actual rendered frame. [Matched views and verification](painterly-results.md) · [Player workflow, material evidence and next deliverables](painterly-building.md)
+
+## Live Block & Brush studies and checked WorldEdit placement
+
+Point and ask what goes with a block, or request a named or custom palette. Block & Brush reads the loaded atlas and returns comparisons, candidate rows and a resolved Subtle finish. The agent interprets the report. A new tower or bridge on a clear site can use WorldEdit while keeping Studio undo. In-game Codex turns stay out of Recents. [Try it](paint-and-placement.md) · [Conversation lifetime](agent-providers.md)
+
+The Fabric 26.3 test built a curved bridge through chat, checked all 172 placements and preserved a later change during undo. Next, compare candidate treatments on a real facade from matched viewpoints before expanding to arbitrary selections.

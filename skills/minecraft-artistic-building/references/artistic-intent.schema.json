@@ -42,8 +42,16 @@
       "enum": [
         "quiet",
         "balanced",
-        "expressive"
+        "expressive",
+        "subtle"
       ]
+    },
+    "brushStops": {
+      "type": "array",
+      "items": {"type":"string","pattern":"^[a-z0-9_]+$"},
+      "description": "Resolved block IDs for shadow, midtone, base and light from the brush",
+      "minItems": 4,
+      "maxItems": 4
     },
     "focalPoint": {
       "type": "string",
@@ -100,6 +108,11 @@
     }
   },
   "allOf": [
+    {
+      "if": {"properties":{"texture":{"const":"subtle"}}},
+      "then": {"required":["brushStops"]},
+      "else": {"not":{"required":["brushStops"]}}
+    },
     {
       "if": {
         "properties": {

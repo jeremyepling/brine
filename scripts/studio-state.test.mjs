@@ -8,6 +8,30 @@ import {parameters,defaults} from "./studio-planner.mjs";
 
 const column={x:9,y:120,top:122,z:86,before:"minecraft:air",after:"minecraft:stone_bricks"};
 const entry={id:"test",key:"hillside",before:null,plan:{origin:{x:9,y:96,z:86},next:defaults,excluded:[]}};
+test("interrupted batch protects every span and never invents ownership",t=>{
+  const store=setup(t), batch=[column,{...column,x:column.x+1}];
+  store.begin("apply",structuredClone(entry));
+  store.callbacks().onBeforeBatch(batch);
+  const resumed=new StudioState(store.directory);
+  resumed.finish(null);
+  assert.deepEqual(resumed.data.uncertainSpans,batch);
+  assert.equal(resumed.data.history.length,0);
+  assert.equal(resumed.data.lastUncertain.columns,2);
+});
+
+test("verified batch yields a single Studio history entry after restart",t=>{
+  const store=setup(t), batch=[column,{...column,x:column.x+1}];
+  store.begin("apply",structuredClone(entry));
+  store.callbacks().onBeforeBatch(batch);
+  store.callbacks().onBatchVerified(batch);
+  store.finish({conflicts:[]});
+  const resumed=new StudioState(store.directory);
+  assert.equal(resumed.data.history.length,1);
+  assert.equal(resumed.data.history[0].backend,"worldedit");
+  assert.deepEqual(resumed.data.history[0].applied,batch);
+  assert.equal(resumed.data.uncertainSpans,undefined);
+});
+
 function setup(t) {
   const dir=mkdtempSync(join(tmpdir(),"studio-journal-test-"));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));

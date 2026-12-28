@@ -37,16 +37,7 @@ The catalog holds 35 source and subject records, including ten studies of inspec
 
 ## Material evidence
 
-The vanilla 26.3 lab listed no optional resource packs. Studio's offline sampler resolved the actual full-cube blockstate, inherited model and face textures for every shipped palette member. It averages opaque pixels in linear light, transforms the average to OKLab and records per-pixel lightness spread and horizontal and vertical neighbor contrast. The first measurement found andesite was lighter than the stone-brick base. Tuff now fills that intermediate shadow step. A test checks the north-face lightness ordering of every shipped ramp against the measured report. Surface pattern and actual lighting still need visual judgment. [Measured faces and archive fingerprint](painterly-palette-26.3.json)
-
-To reproduce in PowerShell, use Python 3.11+ with Pillow installed and Node.js 22.16+.
-
-```powershell
-$blocks = node --experimental-strip-types --input-type=module -e "import {painterlyMaterials} from './packages/geometry/painterly-materials.ts'; console.log(painterlyMaterials.join('\n'))"
-python experiments/palette-metadata.py local/game/versions/26.3/26.3.jar @blocks
-```
-
-Add `--pack <zip>` for each ordinary resource-pack ZIP, lowest priority first. The report identifies each layer by SHA-256. This is an offline sample of curated blocks. Animated or translucent images, multipart or weighted states, rotated or tinted faces, pack filters and versioned overlays need separate handling. The tool lists unsupported models or rejects an unsupported pack. It does not publish Minecraft textures or import an active pack into the game. [Sampler](../experiments/palette-metadata.py)
+Block & Brush supplies the [live atlas study and Subtle material choices](paint-and-placement.md). Studio passes the recipe's eligible block IDs and stores only the material choices applied to a build. Older offline sampler results are historical. For new studies use the loaded client so the same textures inform the player and the agent.
 
 ## Priorities and acceptance
 

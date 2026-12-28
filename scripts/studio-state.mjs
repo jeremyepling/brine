@@ -70,18 +70,27 @@ export class StudioState {
     appendFileSync(join(this.directory,this.data.active.receipt),JSON.stringify(record)+"\n",{flush:true});
   }
   callbacks(signal) {
-    return {signal,onBeforeRun:async run=>this.receipt({before:run}),
+    return {signal,
+      onBeforeBatch:runs=>this.receipt({beforeBatch:runs}),
+      onBatchVerified:runs=>this.receipt({verifiedBatch:runs}),
+      onBeforeRun:async run=>this.receipt({before:run}),
       onProgress:async ({run,changed})=>this.receipt({done:run,changed})};
   }
   finish(result) {
     const {entry,direction,receipt}=this.data.active;
     const objects=entry.kind==="bridge"?this.data.bridges:this.data.towers;
     const file=join(this.directory,receipt);
-    let uncertain=null;
+    let uncertain=null, batch=[];
     const confirmed=[];
     if(existsSync(file)) {
       for(const line of readFileSync(file,"utf8").split("\n").slice(0,-1)) {
         const r=JSON.parse(line);
+        if(r.beforeBatch) batch=r.beforeBatch;
+        if(r.verifiedBatch) {
+          confirmed.push(...r.verifiedBatch);
+          entry.backend="worldedit";
+          batch=[];
+        }
         if(r.before) uncertain=r.before;
         if(r.done) {
           if(r.changed) confirmed.push(r.done);
@@ -89,7 +98,7 @@ export class StudioState {
         }
       }
     }
-    const omitted=[...(result?.conflicts??[]),...(uncertain?[uncertain]:[])];
+    const omitted=[...(result?.conflicts??[]),...batch,...(uncertain?[uncertain]:[])];
     if(direction==="apply") {
       const committed = confirmed.length > 0 || (result && entry.artNoteOnly && entry.plan.count === 0);
       if(committed) {
@@ -119,9 +128,11 @@ export class StudioState {
         }
       }
     }
-    if(uncertain) {
-      (this.data.uncertainSpans??=[]).push(uncertain);
-      this.data.lastUncertain={id:entry.id,run:uncertain};
+    if(batch.length || uncertain) {
+      const pending=batch.length ? batch : [uncertain];
+      (this.data.uncertainSpans??=[]).push(...pending);
+      uncertain=pending[0];
+      this.data.lastUncertain={id:entry.id,run:uncertain,...(batch.length?{columns:batch.length}:{})};
     }
     delete this.data.active;
     this.save();

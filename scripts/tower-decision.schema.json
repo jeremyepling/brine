@@ -19,7 +19,7 @@
   ],
   "properties": {
     "artPalette": {"type":["string","null"],"enum":["warm_limestone","cool_stone","red_brick",null]},
-    "artTexture": {"type":["string","null"],"enum":["quiet","balanced","expressive",null]},
+    "artTexture": {"type":["string","null"],"enum":["quiet","balanced","expressive","subtle",null]},
     "artAtmosphere": {"type":["string","null"]},
     "artFocalPoint": {"type":["string","null"]},
     "artStyleSource": {"type":["string","null"]},

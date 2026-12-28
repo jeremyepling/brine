@@ -1,6 +1,6 @@
 import {spawn} from "node:child_process";
 import {EventEmitter} from "node:events";
-import {mkdir, mkdtemp, readFile, rename, rmdir, writeFile} from "node:fs/promises";
+import {mkdtemp, rmdir} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createInterface} from "node:readline";
@@ -127,10 +127,7 @@ async function runTurn(server,params,signal,onProgress) {
 }
 
 export class CodexRuntime {
-  constructor({directory,world,player,model}) {
-    this.directory=directory;
-    this.record=join(directory,"agent-session.json");
-    this.identity={version:1,provider:"codex",world,player};
+  constructor({model}) {
     this.model=model;
   }
   async connect() {
@@ -143,56 +140,38 @@ export class CodexRuntime {
     try {await server.initialize();return server;}
     catch(e){server.fail(e);throw e;}
   }
-  async openThread(server,ephemeral,onProgress) {
-    if(!ephemeral && this.thread)return this.thread;
+  async openThread(server,isolated) {
+    // All conversations live in memory only. Surveys get a separate throwaway
+    // thread. StudioSession supplies the bounded local transcript after restart.
+    if(!isolated && this.thread)return this.thread;
     const options={cwd:this.cwd,runtimeWorkspaceRoots:[this.cwd],sandbox:"read-only",approvalPolicy:"never",
       baseInstructions:instructions,developerInstructions:instructions,config:server.config};
     if(this.model)options.model=this.model;
-    let saved;
-    if(!ephemeral) {
-      try {saved=JSON.parse(await readFile(this.record,"utf8"));}
-      catch(e){if(e.code!=="ENOENT")throw Error("Studio could not read its Codex session record.");}
-      if(saved && (!Object.entries(this.identity).every(([k,v])=>saved[k]===v) || typeof saved.threadId!=="string"))
-        throw Error("Codex session belongs to another world/player or is invalid.");
-    }
-    let response;
-    if(saved) {
-      onProgress("Resuming the conversation");
-      try {response=await server.request("thread/resume",{...options,threadId:saved.threadId,excludeTurns:true});}
-      catch(e){
-        if(!/no rollout found|thread not found|unable to find.*thread|no such thread|session [\w-]+ is archived\b/i.test(e.message))throw e;
-        onProgress("Saved Codex thread unavailable; using Studio context");
-      }
-    }
-    response??=await server.request("thread/start",{...options,ephemeral,environments:[],dynamicTools:[],selectedCapabilityRoots:[]});
+    const response=await server.request("thread/start",{...options,ephemeral:true,environments:[],dynamicTools:[],selectedCapabilityRoots:[]});
+    if(response.thread.ephemeral!==true)throw Error("Codex did not confirm an in-memory session.");
     if(response.sandbox?.type!=="readOnly" || response.sandbox.networkAccess || response.approvalPolicy!=="never")
       throw Error("Codex did not grant the read-only planner profile.");
     const threadId=response.thread.id;
     const inventory=await server.request("mcpServerStatus/list",{threadId,detail:"toolsAndAuthOnly",limit:1000});
     if(inventory.nextCursor || inventory.data.some(s=>s.runtimeStatus!=="disabled" || Object.keys(s.tools).length))
       throw Error("Codex planner has an unexpected MCP connection; refused to start the turn.");
-    if(!ephemeral){
-      await mkdir(this.directory,{recursive:true});
-      await writeFile(this.record+".tmp",JSON.stringify({...this.identity,threadId})+"\n",{flush:true,mode:0o600});
-      await rename(this.record+".tmp",this.record);
-      this.thread=threadId;
-    }
+    if(!isolated)this.thread=threadId;
     return threadId;
   }
-  async turn({prompt,schema,signal,onProgress,image,ephemeral}) {
+  async turn({prompt,schema,signal,onProgress,image,isolated}) {
     if(this.busy)throw Error("A Codex turn is already in progress.");
     if(this.closed)throw Error("The Codex planner was closed.");
     this.busy=true;
     let server,threadId;
     // No executable turn exists yet. Closing an unresponsive startup is safe;
-    // the next request can reconnect to the previously saved thread.
+    // the next request can recover context from StudioSession.
     const abandonStartup=()=>this.server?.fail(signal.reason);
     signal.addEventListener("abort",abandonStartup,{once:true});
     try {
       signal.throwIfAborted();
       server=await this.connect();
       signal.throwIfAborted();
-      threadId=await this.openThread(server,ephemeral,onProgress);
+      threadId=await this.openThread(server,isolated);
       signal.throwIfAborted();
       const input=[{type:"text",text:prompt,text_elements:[]}];
       if(image)input.push({type:"image",url:"data:"+image.mime+";base64,"+image.bytes.toString("base64")});
@@ -200,7 +179,7 @@ export class CodexRuntime {
       return await runTurn(server,{threadId,input,environments:[],outputSchema:schema,effort:"low"},signal,onProgress);
     } finally {
       signal.removeEventListener("abort",abandonStartup);
-      if(ephemeral && threadId && !server.failure)
+      if(isolated && threadId && !server.failure)
         await server.request("thread/unsubscribe",{threadId}).catch(()=>{});
       this.busy=false;
     }

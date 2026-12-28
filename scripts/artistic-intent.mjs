@@ -1,6 +1,6 @@
 // Object-local art direction travels with the geometry recipe and its undo receipt.
 import {painterlyPalettes} from "../packages/geometry/painterly-materials.ts";
-const textures = new Set(["quiet", "balanced", "expressive"]);
+const textures = new Set(["quiet", "balanced", "expressive", "subtle"]);
 
 export const emptyArtDecision = Object.freeze({
   artPalette: null, artTexture: null, artAtmosphere: null, artFocalPoint: null, artStyleSource: null
@@ -13,7 +13,7 @@ function phrase(value, fallback) {
   return value.trim();
 }
 
-export function withArtisticIntent(params, decision, kind, source, sourceRevision=source?.revision) {
+export function withArtisticIntent(params, decision, kind, source, sourceRevision=source?.revision,finish) {
   const previous = params.artisticIntent;
   if (Object.keys(emptyArtDecision).every(key => decision[key] == null)) return params;
   if (decision.artStyleSource && !source) throw Error("Choose a registered build with saved artistic intent to match.");
@@ -32,6 +32,13 @@ export function withArtisticIntent(params, decision, kind, source, sourceRevisio
     kind, regions: kind === "bridge" ? {masonry: palette, tread: "existing", coping: "existing", parapet: "existing"} :
       {walls: palette, trim: "existing", roof: "existing"}
   };
+  if (texture==="subtle") {
+    if(base?.texture==="subtle" && base.palette===palette)intent.brushStops=[...base.brushStops];
+    else {
+      if(!finish)throw Error("Ask Block & Brush for the Subtle finish first.");
+      intent.brushStops=["shadow","midtone","base","light"].map(role=>finish[role].replace(/^minecraft:/,""));
+    }
+  }
   if (decision.artStyleSource) {
     intent.styleSource = decision.artStyleSource;
     intent.styleSourceRevision = sourceRevision;
@@ -40,7 +47,8 @@ export function withArtisticIntent(params, decision, kind, source, sourceRevisio
     intent.styleSourceRevision = previous.styleSourceRevision;
   }
   if (previous) {
-    if (Object.keys(intent).every(key => key === "regions" || intent[key] === previous[key])) return params;
+    if (Object.keys(intent).every(key => key === "regions" || (key==="brushStops"
+        ? JSON.stringify(intent[key])===JSON.stringify(previous[key]) : intent[key]===previous[key]))) return params;
     intent.revision++;
   }
   return {...params, artisticIntent: intent};
@@ -50,7 +58,8 @@ export function withArtisticIntent(params, decision, kind, source, sourceRevisio
 export function isArtNoteOnly(plan) {
   const old = plan.previous?.artisticIntent, next = plan.next.artisticIntent;
   if (plan.count || !old || !next || old.revision === next.revision ||
-      old.palette !== next.palette || old.texture !== next.texture) return false;
+      old.palette !== next.palette || old.texture !== next.texture ||
+      JSON.stringify(old.brushStops)!==JSON.stringify(next.brushStops)) return false;
   const fields = new Set([...Object.keys(plan.previous), ...Object.keys(plan.next)]);
   return [...fields].every(key => key === "artisticIntent" ||
     JSON.stringify(plan.previous[key]) === JSON.stringify(plan.next[key]));
