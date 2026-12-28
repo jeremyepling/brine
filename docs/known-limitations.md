@@ -1,5 +1,7 @@
 # Known limitations
 
+* **Inventory.** Supplies are limited to the current Creative lab player, twelve plain stacks and empty slots. No merging, item components, targeted grants to others or inventory undo. Registry and space checks precede delivery. Minecraft enforces each item's actual stack limit at write time. An interrupted batch can leave earlier stacks delivered. [Controls](collaborate.md#ask-for-supplies)
+
 * **Artistic painting.** Automatic masonry painting targets registered towers and bridges. The three curated palettes use full, stateless blocks. The offline sampler supports basic pack ZIPs. Focal point and mood are planning metadata. Arbitrary facade selection, automatic hue ramps, cross-world preferences and independent cameras are planned. [Scope and priorities](painterly-building.md)
 
 * **Directional shadows and opening stains.** These finishes operate on registered tower and bridge designs. Their model of openings and overhangs comes from the generated block geometry. Surrounding trees, hand-built awnings and manually cut windows do not participate in the calculation. Checked edits preserve divergent live blocks. The shadow is a fixed material finish and remains in place as the sun or player moves.

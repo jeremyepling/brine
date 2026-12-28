@@ -35,6 +35,14 @@ try {
   const visual=await planner.ask({...context("What is the dominant solid color of this image?"),observeOnly:true},undefined,undefined,square);
   assert.equal(visual.action,"answer");
   assert.match(visual.message,/\bred\b/i);
-  console.log(JSON.stringify({provider:planner.provider,retainedThread:true,recalledAfterProcessRestart:true,
+  const grant=await planner.ask(context("Hey, give me three oak planks, two torches and a lantern."));
+  assert.equal(grant.action,"supplies");
+  assert.deepEqual(Object.fromEntries(grant.items.map(s=>[s.itemId.replace(/^minecraft:/,""),s.count])),
+    {oak_planks:3,torch:2,lantern:1});
+  assert.equal(grant.items.length,3);
+  const question=await planner.ask(context("How can I ask you for those again? Don't give me items now."));
+  assert.equal(question.action,"answer");
+  assert.deepEqual(question.items,[]);
+  console.log(JSON.stringify({provider:planner.provider,translatedSupplies:true,refusedRepeat:true,retainedThread:true,recalledAfterProcessRestart:true,
     surveyDecision:survey.action,interrupted:true,recalledAfterInterruption:true,identifiedImage:true}));
 } finally {await planner.close();}

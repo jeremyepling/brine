@@ -18,4 +18,6 @@
 
 **Painterly foundation.** Keep the portable skill, deterministic masonry function and private world journal as the three integration points. Mood and focal point guide discussion; a typed material recipe controls actual placements. Snapshot explicit project styles so changing one building cannot recolor unrelated work. Fixed, measured vanilla palettes make the first comparisons reproducible. Add automatic pack-aware palette search after a bounded editable facade passes a visual comparison. [Decision and acceptance criteria](painterly-building.md)
 
+**Creative supplies.** Keep a single structured planner action for typed and recognized speech. The model can supply plain item IDs and counts. Studio fixes the recipient, checks the authorized lab and uses a server-side empty-slot condition on each placement. This avoids the overflow drops possible with a simple give command. It costs more bridge calls and needs a free slot per stack. Verify each write with inventory readback. A lost reply stops the batch because retrying could duplicate a grant. Keep inventory out of architectural undo and leave installed tools independent. [Native editing comparison](block-and-brush-comparison.md)
+
 When a decision changes, record the affected milestone, observed need, tradeoff against the vision, and evidence that would warrant reconsideration.

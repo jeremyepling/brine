@@ -5,7 +5,7 @@ import {once} from "node:events";
 import {createPlanner} from "./studio-planner.mjs";
 import {emptyArtDecision} from "./artistic-intent.mjs";
 
-const reply={action:"answer",target:"point",marker:null,previewOnly:false,message:"Consider a quiet stone base.",
+const reply={action:"answer",target:"point",marker:null,items:[],previewOnly:false,message:"Consider a quiet stone base.",
   height:null,radius:null,thickness:null,taper:null,roof:null,roofFinish:null,entrance:null,
   fromMarker:null,toMarker:null,width:null,arch:null,bend:null,weathering:null,drips:null,light:null,continueShadow:false,...emptyArtDecision};
 
@@ -52,6 +52,18 @@ test("Ollama sends a tool-free structured request and rejects malformed designs"
   answer={action:"paint"};
   assert.deepEqual(await p.survey("Change the roof to brown"),answer);
   assert.doesNotMatch(requests[1].body.messages[0].content,/Unique history token/);
+  const request="Please give me one lantern";
+  answer={...reply,action:"supplies",items:[{itemId:"minecraft:lantern",count:1}]};
+  assert.deepEqual(await p.ask({request}),answer);
+  assert.match(requests.at(-1).body.messages[0].content,/"supplyRequestAllowed":true/);
+  const items=answer.items;
+  answer=reply;
+  await p.ask({request,observeOnly:true});
+  assert.match(requests.at(-1).body.messages[0].content,/"supplyRequestAllowed":false/);
+  answer={...reply,items};
+  await assert.rejects(p.ask(context),/Unexpected inventory/);
+  answer={...reply,action:"supplies",items:[{...items[0],command:"give @a stone"}]};
+  await assert.rejects(p.ask({request}),/plain item names/);
   answer={...reply,marker:"example",height:"1000"};
   await assert.rejects(p.ask(context),/invalid height/);
   answer={...reply,command:"ignored"};

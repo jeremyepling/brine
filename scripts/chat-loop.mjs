@@ -9,6 +9,7 @@ import { stripPrefix } from "../local/server/server/channel.js";
 import { connect } from "../experiments/client.mjs";
 import { createPlanner, defaults, parameters } from "./studio-planner.mjs";
 import { createVoice } from "./studio-voice.mjs";
+import { deliverSupplies, supplyRequest } from "./studio-supplies.mjs";
 import { StudioSession, coordinates, inside, selectionName } from "./studio-session.mjs";
 import { surveyBrownRoof } from "./survey-roof.mjs";
 import { StudioState } from "./studio-state.mjs";
@@ -218,6 +219,16 @@ async function design(request,signal,previewOnly,observeOnly=false) {
     shadowQuestion=null;
     const evidence=observeOnly && !image?"Recipe and spatial observations only. ":"";
     acceptNextInput(signal);await reply(evidence+(summary||"Please describe the tower or revision."));return;
+  }
+  if(decision.action==="supplies") {
+    shadowQuestion=null;
+    if(!supplyRequest(request))throw Error("For items, say ‘Give me’ followed by the items and counts.");
+    const result=await deliverSupplies(c,decision.items,{
+      checkContext:context,signal,previewOnly:previewOnly || decision.previewOnly,hotbarOnly:/\bhotbar\b/i.test(request)
+    });
+    acceptNextInput(signal);
+    await reply(result);
+    return;
   }
   if(state.history.at(-1)?.partial) throw Error("Undo the interrupted revision before proposing another edit.");
   if(decision.continueShadow) {
@@ -447,7 +458,7 @@ async function handle(input) {
   if(!body)return;
   const cmd=body.toLowerCase();
   if(cmd==="help") {
-    await say("Ask @studio a question or request a build. Commands include mark NAME, markers, select NAME, select A to B, where, look QUESTION, critique this build, art direction, export schematic, voice on/off, spoken on/off, provider, session, history, status, cancel, redirect REQUEST, preview and undo.");
+    await say("Ask @studio a question, request a build or say give me 32 oak planks and 4 lanterns. Commands include mark NAME, markers, select NAME, select A to B, where, look QUESTION, critique this build, art direction, export schematic, voice on/off, spoken on/off, provider, session, history, status, cancel, redirect REQUEST, preview and undo.");
     return;
   }
   if(cmd==="status" || cmd==="session") {

@@ -13,6 +13,8 @@ World Studio is a local creative lab for **Minecraft Java 26.3 on Fabric**. It c
 
 ## Open the lab
 
+Open **World Studio.cmd** and wait for **Studio ready** in WorldStudioLab. Press **J → Ask Studio…**, type `@studio` followed by your request in chat, or enable `@studio voice on` and hold **F8** to talk. Try **“Give me 3 oak planks, 2 torches and a lantern.”** Use **“Preview give me…”** to check the list first. [Requests and inventory limits](docs/collaborate.md#ask-for-supplies) · [Block & Brush comparison](docs/block-and-brush-comparison.md)
+
 For painterly masonry, aim at ground and ask **“Build a painterly medieval tower in warm limestone.”** Then try **“Make the walls quieter,”** **“Make this tower four blocks taller,”** or **“Critique this build.”** The object remembers its art direction. [Player guide](docs/painterly-building.md) · [In-game comparison](docs/painterly-results.md)
 
 For window streaks, aim at a Studio tower and ask **“Weather this tower.”** To use your position as a light source, aim at a tower or bridge and ask **“Cast a shadow from where I am standing.”** [Artistic skills and examples](docs/current-milestone.md)

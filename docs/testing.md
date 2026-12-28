@@ -9,6 +9,16 @@ node --experimental-strip-types --test $tests.FullName
 
 These tests exercise deterministic tower edits, material revisions, guarded writes, conflicts, lost acknowledgements, restart recovery and undo receipts. They can run with Minecraft closed.
 
+## Creative supplies
+
+Run the Node suite above for request gating, stack bounds, invalid identifiers, full inventories, hotbar placement, late slot conflicts, cancellation and lost acknowledgements. The opt-in `node --experimental-strip-types scripts/check-agent-session.mjs` checks a signed-in Codex conversation, including spoken numbers in text and a negative follow-up, without accessing a microphone or world.
+
+For live testing, use a disposable copy of the Fabric 26.3 lab with its own authenticated bridge, matching port in the copied listener, private session and unpaused Creative player. Leave three slots empty, remove any existing oak planks, torches and lanterns from the fixture player and wait for **Studio ready**. From the test checkout run `node --experimental-strip-types experiments/studio-supplies.mjs --lab-root PATH` with the copied project root. The fixture sends real addressed player chat, verifies exact stacks and checks preview, screenshot inspection and negation against inventory, nearby blocks and the build journal. It cleans up only matching plain stacks in previously empty slots, compares the original inventory and writes a private receipt. Discard the lab copy on any cleanup error.
+
+For human voice acceptance, enable voice, close chat and hold F8 until **Listening**. Say “Preview give me three oak planks, two torches and a lantern.” Release, check the transcript and proposed counts and confirm that no items appeared. Repeat without “preview” in the disposable lab. The synthetic speech check cannot measure microphone quality.
+
+**Observed on Fabric 26.3 with MCPFabric 0.10.0 and Codex.** The fixture delivered three oak planks, two torches and a lantern. Preview, look and negation each left the granted stacks intact. Cleanup restored the full baseline inventory. The local block sample and edit journal stayed unchanged. A separate “put four oak planks in my hotbar” test delivered exactly four in slot zero. Voice on, status and off worked in chat. The Windows recognizer passed with synthetic English audio. Physical F8 and microphone use remain a human check.
+
 ## Painterly art direction
 
 Run the Node tests in `scripts` and `packages/geometry` using Node 22.16+ with `--experimental-strip-types --test`. They cover palette roles, geometry/region preservation, direction, snapshots and checked undo. For visual acceptance, start the real Codex listener in a separate disposable installed lab with an authenticated loopback port distinct from 25639. With its empty reserved sky plot and the client in Creative, run `node --experimental-strip-types experiments/painterly-foundation.mjs --lab-root <copied-lab>`. The case exercises actual chat and records full block comparisons and seven fixed-camera PNGs in that lab. [Setup and safeguards](../experiments/bridge-fixture.mjs) · [Results](painterly-results.md) · [Benchmark matrix](painterly-building.md)

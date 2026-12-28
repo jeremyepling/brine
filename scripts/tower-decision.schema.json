@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "required": [
     "action",
+    "items",
     "previewOnly",
     "target",
     "marker",
@@ -22,11 +23,24 @@
     "artAtmosphere": {"type":["string","null"]},
     "artFocalPoint": {"type":["string","null"]},
     "artStyleSource": {"type":["string","null"]},
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["itemId","count"],
+        "properties": {
+          "itemId": {"type":"string"},
+          "count": {"type":"integer"}
+        }
+      }
+    },
     "previewOnly": {"type":"boolean"},
     "action": {
       "type": "string",
       "enum": [
         "answer",
+        "supplies",
         "revise",
         "new", "new_bridge", "revise_bridge"
       ]

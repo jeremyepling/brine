@@ -1,6 +1,7 @@
 import {readFileSync} from "node:fs";
 import {CodexRuntime} from "./codex-runtime.mjs";
 import {emptyArtDecision} from "./artistic-intent.mjs";
+import {supplyRequest,validateSupplies} from "./studio-supplies.mjs";
 import {towerDefaults, towerLimits} from "../packages/geometry/tower.ts";
 
 const designSchema=JSON.parse(readFileSync(new URL("./tower-decision.schema.json",import.meta.url),"utf8"));
@@ -64,6 +65,7 @@ function designPrompt(context) {
     "Keep message under 450 characters; never claim a proposed edit was applied. The application performs its own world checks and reports the result. Use any relevant previous conversation to resolve references; the supplied current world observation is authoritative.",
     "The painterly executor paints masonry of registered towers and bridges. artPalette chooses warm_limestone, cool_stone or red_brick. Set it to establish a requested painterly style, or to change the masonry palette explicitly. artTexture accepts quiet, balanced or expressive. artAtmosphere and artFocalPoint are short descriptions (up to 96 characters) guiding later design and critique. For an explicit match to a known build, set artStyleSource to its exact styled object key. Ask if the source is ambiguous. A new ordinary functional build starts plain, even near a styled object. Set ALL art fields null on unrelated turns, a geometry-only revision, a roof-only change or a standalone drip/shadow request. On a styled build, 'too noisy' changes only artTexture to quiet. For a new painterly request choose a mood, focal point and palette from the brief. Answer unsupported changes conversationally and scope alternatives accurately. A critique is read-only. When there is no attached image ground visual statements in supplied spatial or recipe evidence.",
     "To match a saved project style use artStyleSource=project only when the player asks to follow it, including adding a structure that fits that established project. projectStyle is a snapshot of its current intent. Ask what to match if no style or exemplar has been identified.",
+    "For an explicit request to give the current player inventory items use action=supplies. Translate everyday material names and spoken numbers into exact plain registry IDs in items, e.g. [{\"itemId\":\"minecraft:oak_planks\",\"count\":32}]. Use one entry per legal stack, at most 12 entries, 1 to 64 each. Split large counts into stacks, honor smaller stack limits, default to one item unless asked for a stack. Preserve specific mod namespaces. If the request is unclear or too large ask a brief question and use answer. Only supply items when supplyRequestAllowed is true. For negation, discussion, quoted examples, or a question about how to use it, answer instead. For every non-supply action use items=[]. Never attach commands, targets, NBT or component data.",
     ...artSkills,
     ...artisticGuidance(context),
     JSON.stringify(context)
@@ -81,10 +83,12 @@ function validate(output,schema) {
   for(const key of schema.required) {
     const value=output[key], field=schema.properties[key];
     const types=Array.isArray(field.type)?field.type:[field.type];
-    const type=value===null?"null":Number.isInteger(value)?"integer":typeof value;
+    const type=value===null?"null":Array.isArray(value)?"array":Number.isInteger(value)?"integer":typeof value;
     if(!Object.hasOwn(output,key) || !types.includes(type) || (field.enum && !field.enum.includes(value)))
       throw Error("Agent returned an invalid "+key+".");
   }
+  if (output.action==="supplies") validateSupplies(output.items);
+  else if (output.items?.length) throw Error("Unexpected inventory items in a design decision.");
   return output;
 }
 
@@ -136,11 +140,12 @@ export function createPlanner({directory,provider="codex",world="sp:WorldStudioL
     if(provider==="mock") {
       report("Preparing the mock reply");
       decision=ephemeral?{action:"inspect"}:{action:"answer",message:"Mock received: "+String(context.request).slice(0,160),
-        target:"point",marker:null,previewOnly:false,height:null,radius:null,taper:null,thickness:null,roof:null,roofFinish:null,entrance:null,
+        target:"point",marker:null,items:[],previewOnly:false,height:null,radius:null,taper:null,thickness:null,roof:null,roofFinish:null,entrance:null,
         fromMarker:null,toMarker:null,width:null,arch:null,bend:null,weathering:null,drips:null,light:null,continueShadow:false,...emptyArtDecision};
     } else {
       const params={schema,ephemeral,signal:cancel,onProgress:report,image:checkedImage(image),
-        prompt:ephemeral?surveyPrompt(request):designPrompt(context)};
+        prompt:ephemeral?surveyPrompt(request):designPrompt({...context,
+          supplyRequestAllowed:!context.observeOnly && supplyRequest(context.request??"")})};
       decision=codex?await codex.turn(params):await ollama(params);
     }
     cancel.throwIfAborted();

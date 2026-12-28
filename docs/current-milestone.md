@@ -1,5 +1,9 @@
 # Milestone 3 — Artistic intelligence
 
+## Collaboration update · Supplies while building
+
+Ask for plain items through chat, the J menu or F8. A verified supply receipt stays separate from architectural edits. [Try the requests](collaborate.md#ask-for-supplies). The [Block & Brush comparison](block-and-brush-comparison.md) identifies a wall between markers as the smallest useful test for a future native editing adapter.
+
 ## First slice · Weathered bridge stone
 
 Aim at a registered Studio bridge and use **J → Ask Studio…**. You can also identify a bridge by its two bank names.

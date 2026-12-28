@@ -10,6 +10,21 @@ Double-click **World Studio.cmd** in the installed project. Enter the disposable
 4. Try `@studio voice on`, close chat, then hold **F8**, speak a short request and release. The HUD echoes the recognized words. For audible answers, use `@studio spoken on`. Both start off. [Voice configuration and controls](voice.md)
 5. Ask `@studio status` while a job runs. Use `@studio redirect <new request>` to interrupt it and start the replacement when it settles. Use `@studio cancel` to stop. If a build has already written blocks, `@studio undo` reverses its confirmed writes where their states still match.
 
+### Ask for supplies
+
+Enter any of these in the Creative lab. Use the full line in chat. Omit `@studio` in **J → Ask Studio…** or when speaking. With chat closed, hold **F8**, wait for **Listening**, speak and release. Windows transcribes on the PC. Codex interprets the words with the same rules as typing.
+
+| Request | Result |
+| --- | --- |
+| `@studio Hey, give me 3 oak planks, 2 torches and a lantern.` | Adds three stacks to empty slots, preferring the hotbar, then verifies the counts. |
+| `@studio put four oak planks in my hotbar` | Uses only empty hotbar slots. |
+| `@studio preview give me a stack of stone and a diamond pickaxe` | Checks item names and space, then lists the proposed stacks. Repeat without “preview” to get them. |
+| `@studio Which blocks would help this wall feel older?` | Discusses the design. You can have a conversation without issuing commands. |
+
+Ask for up to twelve plain stacks. Allow an empty slot per stack and use the normal stack limit for each item. Name the exact registry ID for an installed mod item if the everyday name is ambiguous. Studio only supplies the local Creative player in the lab Overworld. It leaves existing stacks alone and never drops overflow on the ground. It does not run arbitrary slash commands or accept custom item components.
+
+A delivery can stop partway through if a slot fills, an item count fails a game rule or you cancel. Review the confirmed items and your inventory before requesting anything missing. `@studio undo` concerns blocks only. Remove unwanted items in Creative inventory.
+
 ### Using the menu
 
 Press **J** while looking around the lab. To change the shortcut, open **Options → Controls → Key Binds → World Studio → Open World Studio menu**.
