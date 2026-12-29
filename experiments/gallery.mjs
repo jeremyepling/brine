@@ -30,7 +30,7 @@ async function photo(label, eye, target) {
 async function run(a, useSkill=false) {
   const args={worldId,...a};
   const script=await readFile(new URL(selector==="road"?"road.js":"sample.js",import.meta.url),"utf8");
-  const text=useSkill ? await c.tool("run_skill",{name:"studio_sample",args,timeoutSeconds:300}) :
+  const text=useSkill ? await c.tool("run_skill",{name:"brine_sample",args,timeoutSeconds:300}) :
     await c.tool("run_script",{code:script,args,timeoutSeconds:300});
   const result=JSON.parse(text.split("result: ")[1].split("\n")[0]);
   await save({case:selector,args,result,summary:text.split("\n")[0]});
@@ -54,7 +54,7 @@ try {
   await pause(10500); // Let player-facing camera mode feedback fade before image capture.
   if(selector==="tower" || selector==="tower-recapture") {
     const code=await readFile(new URL("sample.js",import.meta.url),"utf8");
-    await c.tool("save_skill",{name:"studio_sample",description:"Parametric architectural samples, uses mc.args",code});
+    await c.tool("save_skill",{name:"brine_sample",description:"Parametric architectural samples, uses mc.args",code});
     const args={sample:"tower",origin:{x:25,y:167,z:42}};
     const original={height:30,radius:7,taper:2,thickness:2,roof:9};
     const variation={height:34,radius:8,taper:3,thickness:1,roof:13};

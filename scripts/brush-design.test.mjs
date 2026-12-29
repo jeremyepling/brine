@@ -96,7 +96,7 @@ test("a new roof layer leaves existing weather and masonry alone, including afte
   assert.equal(brush.calls.length,2);
 });
 
-test("a scoped native edit over an older Studio recipe preserves its skipped slots",async()=>{
+test("a scoped native edit over an older Brine recipe preserves its skipped slots",async()=>{
   const legacy=withArtisticIntent(bridge,{artPalette:"red_brick",artTexture:"expressive"},"bridge");
   const edited=await apply(legacy,{paintSurface:"north",paintTint:"green"},probe());
   const before=[...bridgeCells(legacy)];

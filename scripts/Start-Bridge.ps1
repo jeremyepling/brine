@@ -1,4 +1,4 @@
-param([ValidateSet('studio', 'all', 'build')] [string]$Profile = 'studio')
+param([ValidateSet('brine', 'all', 'build')] [string]$Profile = 'brine')
 $ErrorActionPreference = 'Stop'
 $node = @("$env:ProgramFiles/nodejs/node.exe", (Get-Command node.exe).Source) | Where-Object {
     if (Test-Path -LiteralPath $_) { [version]((& $_ --version).TrimStart('v')) -ge [version]'22.16.0' }

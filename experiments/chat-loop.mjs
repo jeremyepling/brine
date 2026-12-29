@@ -5,7 +5,7 @@ import {setTimeout as delay} from "node:timers/promises";
 import {fileURLToPath} from "node:url";
 import {connect} from "./client.mjs";
 
-// Use the running World Studio listener and its saved tower finish and undo history.
+// Use the running brine listener and its saved tower finish and undo history.
 const world="sp:WorldStudioLab", dimension="minecraft:overworld";
 const local=new URL("../local/",import.meta.url);
 const log=new URL("instance/logs/latest.log",local);
@@ -89,7 +89,7 @@ async function sendAndRead(client,report,message,pattern) {
       }
       await delay(200);
     }
-    throw Error("Timed out waiting for "+pattern+". Last studio reply: "+last);
+    throw Error("Timed out waiting for "+pattern+". Last brine reply: "+last);
   } finally {await file.close();}
 }
 
@@ -112,12 +112,12 @@ async function main() {
     assert.equal(before.get(key(9,136,86)),air);
     const request="Make the roof of the existing hillside watchtower one block taller, from 10 to 11. Keep its current finish and all other dimensions.";
     report.phase="preview";
-    await sendAndRead(client,report,"@studio preview "+request,/^Preview\b/i);
+    await sendAndRead(client,report,"@brine preview "+request,/^Preview\b/i);
     matches(await snapshot(client),before,"Preview wrote blocks");
     assert.deepEqual(historyIds(await state()),prior,"Preview added undo history");
 
     report.phase="direct-edit";
-    const match=await sendAndRead(client,report,"@studio "+request,/^Applied\s+([a-f\d]+)\b/i);
+    const match=await sendAndRead(client,report,"@brine "+request,/^Applied\s+([a-f\d]+)\b/i);
     const editId=match[1];
     report.editId=editId;
     const applied=await state();
@@ -134,7 +134,7 @@ async function main() {
     } finally {
       assert.deepEqual(historyIds(await state()),[...prior,editId],"A different revision is now current; refusing to undo it");
       report.phase="undo";
-      await sendAndRead(client,report,"@studio undo",new RegExp("^Undid "+editId+"\\b","i"));
+      await sendAndRead(client,report,"@brine undo",new RegExp("^Undid "+editId+"\\b","i"));
       matches(await snapshot(client),before,"Undo restoration");
       assert.deepEqual((await state()).history,baseline.history,"Undo must restore the complete preceding history");
     }

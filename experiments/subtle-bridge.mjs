@@ -20,7 +20,7 @@ const undone = /^Undid ([a-f0-9]+): 171 cells changed, 171 verified; 1 changed/i
 let support = false, camera = false;
 
 async function chat(input, accept) {
-  const turn = {message:`@studio ${input}`};
+  const turn = {message:`@brine ${input}`};
   report.turns.push(turn);
   turn.reply = await logReply(local, async () => {
     const sent = await client.tool("send_chat", {message:turn.message});
@@ -29,17 +29,17 @@ async function chat(input, accept) {
     if (!line.startsWith("[AI] ")) return false;
     const body = line.slice(5);
     if (accept.test(body)) return true;
-    if (/^(?:Working|Thinking|Applying|Undoing|Studio ready|Planning|Surveying|Designing)\b/i.test(body)) return false;
+    if (/^(?:Working|Thinking|Applying|Undoing|Brine ready|Planning|Surveying|Designing)\b/i.test(body)) return false;
     throw Error(`Unexpected reply to ${turn.message}: ${body}`);
   });
   return turn.reply.slice(5).match(accept);
 }
 
 try {
-  const [status] = await chat("status", /^Studio ready\. Provider: [^.]+\./i);
+  const [status] = await chat("status", /^Brine ready\. Provider: [^.]+\./i);
   assert.match(status, /Provider: codex\./i, "Start the listener with signed-in Codex");
   const original = await state(), originalSession = await session();
-  assert.equal(originalSession.selection, null, "Start with the Studio selection clear");
+  assert.equal(originalSession.selection, null, "Start with the Brine selection clear");
   assert.ok(!original.active && !original.history.at(-1)?.partial);
   assert.ok(!originalSession.markers.some(m => [west, east].includes(m.name)));
   const blank = await snapshot(client);
@@ -89,7 +89,7 @@ try {
   report.screenshot = "subtle-bridge-oblique.png";
   await writeFile(join(directory, report.screenshot), frame);
 
-  report.phase = "guarded Studio undo";
+  report.phase = "guarded Brine undo";
   const point = worldKey(8, 2, 3), coords = point.replaceAll(",", " ");
   assert.equal(live.get(point), "minecraft:stone_bricks");
   await command(client, `execute if block ${coords} minecraft:stone_bricks run setblock ${coords} ${lantern}`);

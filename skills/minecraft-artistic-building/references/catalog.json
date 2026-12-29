@@ -1,7 +1,7 @@
 {
   "version": 1,
   "checkedOn": "2026-11-26",
-  "purpose": "Search tags or subjects for an attributable study. Use documented to identify the source's claims and studioUse for an original exercise. Inspect visualStudy only where an actual image was seen.",
+  "purpose": "Search tags or subjects for an attributable study. Use documented to identify the source's claims and brineUse for an original exercise. Inspect visualStudy only where an actual image was seen.",
   "rightsPolicy": "link_only means linked for study. No third-party images, thumbnails, transcripts, builds or texture files are included. A public URL does not establish a reuse license. Any code license noted applies to the named repository.",
   "evidence": "An inspected gallery image or thumbnail supports observations about its visible composition only. Technique, authorship and weathering causes require independent documentation. A null field records an unobserved or unresolved feature.",
   "entries": [
@@ -19,7 +19,7 @@
       ],
       "verified": "creator_description_and_thumbnail",
       "documented": "The episode revisits a mountain build to discuss texturing.",
-      "studioUse": "Group a facade into roof, plaster, timber and foundation before comparing individual blocks.",
+      "brineUse": "Group a facade into roof, plaster, timber and foundation before comparing individual blocks.",
       "limits": "Thumbnail is promotional. Exact blocks, actual shadow source and the episode's spoken techniques were not verified.",
       "rights": "link_only",
       "visualStudy": {
@@ -50,7 +50,7 @@
       ],
       "verified": "creator_description_and_thumbnail",
       "documented": "Creator identifies the Big Gate dungeon. Calven separately indexes a Big Gate study at 10:36.",
-      "studioUse": "Test the gate from the uphill path. Leave enough empty sky or cliff around the portal for its outline to read.",
+      "brineUse": "Test the gate from the uphill path. Leave enough empty sky or cliff around the portal for its outline to read.",
       "limits": "Thumbnail cannot separate block color from lighting or determine which stones make the shadow.",
       "rights": "link_only",
       "visualStudy": {
@@ -81,7 +81,7 @@
       ],
       "verified": "creator_description_and_thumbnail",
       "documented": "The creator presents the completed castle and works on an interior.",
-      "studioUse": "Read the roof group from across the valley before choosing foreground details.",
+      "brineUse": "Read the roof group from across the valley before choosing foreground details.",
       "limits": "Only the left panel of the thumbnail was studied. Ground-level weathering and interior blockwork are unresolved.",
       "rights": "link_only",
       "visualStudy": {
@@ -111,7 +111,7 @@
       ],
       "verified": "creator_description",
       "documented": "The episode description identifies work on the Moon base interior. Calven indexes a Season 8 Moon base segment at 5:51.",
-      "studioUse": "Start an organic landmark with a recognizable profile. Test whether the interior still supports movement after carving the shell.",
+      "brineUse": "Start an organic landmark with a recognizable profile. Test whether the interior still supports movement after carving the shell.",
       "limits": "No Moon base frame inspected here. Neither an exact palette nor a curvature method was verified.",
       "rights": "link_only",
       "visualStudy": null
@@ -129,7 +129,7 @@
       ],
       "verified": "creator_metadata_and_secondary_chapter",
       "documented": "The primary episode identifies the Seed of Whimsy. Calven explicitly identifies the Tree of Whimsy at 9:08.",
-      "studioUse": "When studying the completed tree, first trace trunk lean, branch forks, canopy masses and gaps beneath them.",
+      "brineUse": "When studying the completed tree, first trace trunk lean, branch forks, canopy masses and gaps beneath them.",
       "limits": "The primary thumbnail depicts a dark passage. It does not establish the mature tree's crown, palette or branch technique.",
       "rights": "link_only",
       "visualStudy": null,
@@ -152,7 +152,7 @@
       ],
       "verified": "creator_chapters",
       "documented": "Calven calls the analysis a personal interpretation. Published chapters include Moon base (5:51), castle (7:45), Tree of Whimsy (9:08) and Big Gate (10:36).",
-      "studioUse": "Use chapters as pointers for comparing an organic landmark with a gateway and a group of towers.",
+      "brineUse": "Use chapters as pointers for comparing an organic landmark with a gateway and a group of towers.",
       "limits": "Calven's commentary is a secondary source for Bdubs' decisions. Chapters alone cannot establish exact block IDs or the creator's intent.",
       "rights": "link_only",
       "visualStudy": null
@@ -174,7 +174,7 @@
       ],
       "verified": "creator_chapters",
       "documented": "Chapters cover value, hue/saturation, local color, contrast, temperature and harmony. The creator corrects an inversion: white produces a tint and black produces a shade.",
-      "studioUse": "Compare candidate blocks by value at distance, then judge the warm or cool cast next to their actual neighbors.",
+      "brineUse": "Compare candidate blocks by value at distance, then judge the warm or cool cast next to their actual neighbors.",
       "limits": "Chapter and description study. Specific example images, resource packs and placements were not verified.",
       "rights": "link_only",
       "visualStudy": null
@@ -192,7 +192,7 @@
       ],
       "verified": "indexed_creator_metadata",
       "documented": "The indexed creator video identifies a WorldEdit brush gradient tutorial. The creator also references it in a custom-tree tutorial.",
-      "studioUse": "Compare hand-directed brush placement with a seeded field on the same wall sample.",
+      "brineUse": "Compare hand-directed brush placement with a seeded field on the same wall sample.",
       "limits": "Direct video fetch failed here. No commands, brush settings or visual result were verified.",
       "rights": "link_only",
       "visualStudy": null
@@ -210,7 +210,7 @@
       ],
       "verified": "creator_listing",
       "documented": "Creator channel lists a steampunk castle and a fantasy windmill.",
-      "studioUse": "Compare the distance at which a fantasy landmark's identifying silhouette remains legible.",
+      "brineUse": "Compare the distance at which a fantasy landmark's identifying silhouette remains legible.",
       "limits": "No frame of the listed castle was studied. The separate Rubyrock gallery card carries both Shovel241Builds and Graysun marks.",
       "rights": "link_only",
       "visualStudy": null,
@@ -233,7 +233,7 @@
       ],
       "verified": "publisher_gallery",
       "documented": "The gallery lists Paintergigi, Snarple, Shovel241, Ara and TheLoosestOfGooses among its creators. The Bakery describes its hub as a group build.",
-      "studioUse": "Use one image and its credits per comparison. Compare the focal contrast of two buildings with different silhouettes.",
+      "brineUse": "Use one image and its credits per comparison. Compare the focal contrast of two buildings with different silhouettes.",
       "limits": "Roster membership does not identify the author of every adjacent thumbnail.",
       "rights": "link_only",
       "visualStudy": null,
@@ -260,8 +260,8 @@
       ],
       "verified": "gallery_image_inspected",
       "documented": "The Bakery displays this titled presentation card.",
-      "studioUse": "Keep repeated red roofs in one family. Use a cooler foundation to support a lively timber upper story.",
-      "limits": "The two marks are visible; the division of building, rendering and publishing credit is unverified. Studio lighting on the neutral backdrop affects visible hue.",
+      "brineUse": "Keep repeated red roofs in one family. Use a cooler foundation to support a lively timber upper story.",
+      "limits": "The two marks are visible; the division of building, rendering and publishing credit is unverified. Brine lighting on the neutral backdrop affects visible hue.",
       "rights": "link_only",
       "visualStudy": {
         "image": "https://images.squarespace-cdn.com/content/v1/674678cdf7c40961aaa00c55/20c9ca1e-a272-405b-a8db-aa8e0eff443b/RubyRock_Fortress_-_Presentation.png",
@@ -291,7 +291,7 @@
       ],
       "verified": "gallery_image_inspected",
       "documented": "The gallery and card identify the Fenwitch Cabin.",
-      "studioUse": "Reserve the strongest warm accent for a single opening and let connected foliage carry the roof silhouette.",
+      "brineUse": "Reserve the strongest warm accent for a single opening and let connected foliage carry the roof silhouette.",
       "limits": "Image colors describe the finished render. The luminous opening's block IDs and light source are unknown.",
       "rights": "link_only",
       "visualStudy": {
@@ -321,7 +321,7 @@
       ],
       "verified": "creator_portfolio",
       "documented": "Paintergigi describes building houses and landscapes and lists Haunted House and Fairview Farms.",
-      "studioUse": "Compare how a building's approach and surrounding terrain support its intended mood.",
+      "brineUse": "Compare how a building's approach and surrounding terrain support its intended mood.",
       "limits": "No named work on this page was visually scored here.",
       "rights": "Creator states personal use only for builds, with redistribution and commercial use prohibited. Catalog links to the public portfolio.",
       "visualStudy": null
@@ -340,7 +340,7 @@
       ],
       "verified": "creator_profile",
       "documented": "Ara describes creating Minecraft builds for supporters. The Bakery links Ara's architecture account.",
-      "studioUse": "Use a creator-approved exterior reference to compare roof-to-wall proportions and the interval between openings.",
+      "brineUse": "Use a creator-approved exterior reference to compare roof-to-wall proportions and the interval between openings.",
       "limits": "The public profile confirms authorship and activity. No specific example, file, palette or lesson was inspected.",
       "rights": "link_only",
       "visualStudy": null,
@@ -361,7 +361,7 @@
       ],
       "verified": "creator_portfolio",
       "documented": "Snarple credits around 30 builders and describes coordinating the Bakery Hub.",
-      "studioUse": "Evaluate which landmarks orient a person at successive points on a walk. Record where another building eclipses the intended focal point.",
+      "brineUse": "Evaluate which landmarks orient a person at successive points on a walk. Record where another building eclipses the intended focal point.",
       "limits": "Group work requires project- and image-specific attribution. The hub was not visited for this study.",
       "rights": "link_only",
       "visualStudy": null
@@ -380,7 +380,7 @@
       ],
       "verified": "creator_description_and_thumbnail",
       "documented": "The creator describes terraforming her solarpunk base and Tango's starter base across the river.",
-      "studioUse": "Check the intermediate ground between water and grass. Offset ledges and interrupt the boundary with vegetation.",
+      "brineUse": "Check the intermediate ground between water and grass. Offset ledges and interrupt the boundary with vegetation.",
       "limits": "The thumbnail includes text and avatars. Study only the landscape visible in its middle and lower right.",
       "rights": "link_only",
       "visualStudy": {
@@ -411,7 +411,7 @@
       ],
       "verified": "creator_description_and_thumbnail",
       "documented": "The episode presents the opening of Scarland. Episode 44 separately covers the entrance build.",
-      "studioUse": "Study whether the arrival route keeps the dominant opening visible, and which decorative accents compete for attention.",
+      "brineUse": "Study whether the arrival route keeps the dominant opening visible, and which decorative accents compete for attention.",
       "limits": "Thumbnail contains an avatar, ticket, arrow and other graphic overlays. Park-wide sightlines were not measured.",
       "rights": "link_only",
       "visualStudy": {
@@ -447,7 +447,7 @@
       ],
       "verified": "publisher_guide",
       "documented": "The guide compares two limestone arrangements whose connected textures change their apparent edge values. It develops a Byzantine chapel from a plain massing model before applying surface patches.",
-      "studioUse": "Test a limestone pairing in a wall large enough to see several texture variants. Inspect its boundary while squinting and from an angle.",
+      "brineUse": "Test a limestone pairing in a wall large enough to see several texture variants. Inspect its boundary while squinting and from an angle.",
       "limits": "ArdaCraft uses Conquest textures. Block names, coordinates and connected-texture transitions will differ with a vanilla resource pack.",
       "rights": "link_only",
       "visualStudy": null
@@ -468,7 +468,7 @@
       ],
       "verified": "gallery_image_inspected",
       "documented": "The project labels the image Rivendell and credits its building work to a contributor community.",
-      "studioUse": "Give the higher ridgeline the quieter silhouette when vegetation and a large landmark share a valley view. Repeat an earth tone near the architecture to tie it to the hillside.",
+      "brineUse": "Give the higher ridgeline the quieter silhouette when vegetation and a large landmark share a valley view. Repeat an earth tone near the architecture to tie it to the hillside.",
       "limits": "The building is small in this view. Individual stone IDs, wall weathering, and the source of its lighting cannot be established.",
       "rights": "link_only",
       "visualStudy": {
@@ -499,7 +499,7 @@
       ],
       "verified": "project_location_page",
       "documented": "Bree is a named project location. ArdaCraft also lists it along the route documented in Follow Frodo’s Path.",
-      "studioUse": "Gather street-level references before adapting eave heights, roof rhythms and changes in street width to a smaller settlement.",
+      "brineUse": "Gather street-level references before adapting eave heights, roof rhythms and changes in street width to a smaller settlement.",
       "limits": "Village dimensions and a wall palette were not sampled here.",
       "rights": "link_only",
       "visualStudy": null,
@@ -521,7 +521,7 @@
       ],
       "verified": "publisher_guide",
       "documented": "The guide prioritizes value, hue and then texture when ordering stones. It explains how skipped tones and scattered isolated patches interrupt an otherwise continuous facade.",
-      "studioUse": "Choose intermediate stones before painting irregular regions of decay. Check whether their scale suits the width of the whole wall.",
+      "brineUse": "Choose intermediate stones before painting irregular regions of decay. Check whether their scale suits the width of the whole wall.",
       "limits": "The tutorial assumes the project's block collection. Verify all color matches in the active pack.",
       "rights": "link_only",
       "visualStudy": null
@@ -539,7 +539,7 @@
       ],
       "verified": "publisher_guide",
       "documented": "The world organizes architectural examples by region and type and includes general components and a block test area.",
-      "studioUse": "Index an original Studio wall or gate by region, scale and site constraint so the player can find it again.",
+      "brineUse": "Index an original Brine wall or gate by region, scale and site constraint so the player can find it again.",
       "limits": "The organizational idea transfers independently. Third-party builds and reference worlds were not imported.",
       "rights": "link_only",
       "visualStudy": null
@@ -559,7 +559,7 @@
       ],
       "verified": "publisher_guide",
       "documented": "Successive tones bridge contrasting colors in the guide's wall diagrams. Its roof discussion connects gradients and moss to the paths that rain takes.",
-      "studioUse": "Place a drip where water could collect and give its boundary an intermediate material. Inspect a roof at its actual pitch.",
+      "brineUse": "Place a drip where water could collect and give its boundary an intermediate material. Inspect a roof at its actual pitch.",
       "limits": "The examples use a custom pack. Exact texture adjacency and moss shades will vary across packs.",
       "rights": "link_only",
       "visualStudy": null
@@ -582,7 +582,7 @@
       ],
       "verified": "publisher_index",
       "documented": "The index links lessons on color and design, roof and road diagrams, site planning and terrain. It credits TheLoosestOfGooses and WhaleInThePond for the block color collection.",
-      "studioUse": "Consult one relevant topic at a time. For a gate approach, compare the road's movement, the landmark's silhouette and the nearby terrain before choosing individual stones.",
+      "brineUse": "Consult one relevant topic at a time. For a gate approach, compare the road's movement, the landmark's silhouette and the nearby terrain before choosing individual stones.",
       "limits": "This is a curated index. The diagram, video and image authors have separate rights and some credits are incomplete.",
       "rights": "link_only",
       "visualStudy": null
@@ -602,7 +602,7 @@
       ],
       "verified": "publisher_guide",
       "documented": "The guide treats texture, shape and proportion together. Its entity workflow groups shaded pixels to show material and removes unintended banding.",
-      "studioUse": "Translate the principle of readable pixel groups to blocks on a facade. Review at normal play distance before adding detail.",
+      "brineUse": "Translate the principle of readable pixel groups to blocks on a facade. Review at normal play distance before adding detail.",
       "limits": "Model and pixel-art conventions apply at different scales from a building. Lighting directions recommended for an entity texture are not a world lighting model.",
       "rights": "link_only",
       "visualStudy": null
@@ -620,7 +620,7 @@
       ],
       "verified": "publisher_documentation",
       "documented": "Axiom's tool manual includes a Gradient Painter, Gradient Helper, Script Brush and tool masks.",
-      "studioUse": "Use the manual painter for a player's local corrections and inspect them through the Studio adapter before the next revision.",
+      "brineUse": "Use the manual painter for a player's local corrections and inspect them through the Brine adapter before the next revision.",
       "limits": "Documentation access does not establish an automation API, code reuse grant, or bundled right to distribute the mod.",
       "rights": "link_only",
       "visualStudy": null,
@@ -645,7 +645,7 @@
       ],
       "verified": "publisher_documentation",
       "documented": "The authors document vector-based gradients, noise controls, palette commands and light-oriented texturing.",
-      "studioUse": "Compare the way the tool separates a spatial mask from an ordered palette. Prototype an effect on a small bounded region.",
+      "brineUse": "Compare the way the tool separates a spatial mask from an ordered palette. Prototype an effect on a small bounded region.",
       "limits": "Published commands describe a separate extension. Availability in this Fabric instance, licensing for reuse and practical speed were not tested.",
       "rights": "link_only",
       "visualStudy": null,
@@ -668,8 +668,8 @@
       ],
       "verified": "publisher_repository",
       "documented": "Repository lists multiple value, simplex and cellular algorithms, domain warping and fractal options, with JavaScript and other language ports.",
-      "studioUse": "Compare two frequencies on one fixed facade and seed; rank candidates by continuity and fit to the intended weathering. Use a mask tied to the structure for physical effects.",
-      "limits": "The library supplies fields rather than architectural decisions. Studio's current painterly pass uses its existing noise sampler.",
+      "brineUse": "Compare two frequencies on one fixed facade and seed; rank candidates by continuity and fit to the intended weathering. Use a mask tied to the structure for physical effects.",
+      "limits": "The library supplies fields rather than architectural decisions. Brine's current painterly pass uses its existing noise sampler.",
       "rights": "Repository code is MIT. Viewer linked for study. No library code bundled by this catalog.",
       "visualStudy": null,
       "additionalUrls": [
@@ -691,7 +691,7 @@
       ],
       "verified": "publisher_repository",
       "documented": "README describes texture-derived colors, seeded OKLab clustering of reference pixels and matching colors to blocks. It also documents block families and shape filters.",
-      "studioUse": "Extract candidate colors from an authorized image. Test neighboring blocks as actual masonry, including grain, seams and strength of contrast.",
+      "brineUse": "Extract candidate colors from an authorized image. Test neighboring blocks as actual masonry, including grain, seams and strength of contrast.",
       "limits": "An image-derived color match does not infer where to put its blocks or whether an installation has the same textures.",
       "rights": "Repository code is MIT. Source images and Minecraft textures retain their separate rights. Link only.",
       "visualStudy": null
@@ -711,7 +711,7 @@
       ],
       "verified": "publisher_documentation",
       "documented": "The site documents color matching, gradient stops and image clustering in OKLab. Filters include falling blocks and light sources.",
-      "studioUse": "Use a perceptual match as an initial shortlist, then reject materials whose states, light emission or texture seams conflict with the wall.",
+      "brineUse": "Use a perceptual match as an initial shortlist, then reject materials whose states, light emission or texture seams conflict with the wall.",
       "limits": "Site functionality was reviewed from its own documentation. Accuracy on the active resource pack and any API or reuse license are unverified.",
       "rights": "link_only",
       "visualStudy": null
@@ -729,7 +729,7 @@
       ],
       "verified": "publisher_documentation",
       "documented": "The manual documents weighted and uniform random block patterns for selections.",
-      "studioUse": "Keep a weighted-random wall as the control when evaluating a clustered weathering field.",
+      "brineUse": "Keep a weighted-random wall as the control when evaluating a clustered weathering field.",
       "limits": "Expected material proportions do not guarantee a coherent patch shape.",
       "rights": "link_only",
       "visualStudy": null
@@ -748,7 +748,7 @@
       ],
       "verified": "organizer_documentation",
       "documented": "The organizers describe human evaluation of generated settlements on unseen maps using adaptability, functionality, narrative and aesthetics.",
-      "studioUse": "Review a player's route as well as a distant image. Record a concrete observation for each criterion before judging a treatment.",
+      "brineUse": "Review a player's route as well as a distant image. Record a concrete observation for each criterion before judging a treatment.",
       "limits": "This is a settlement evaluation framework. It gives no specific palette or geometry algorithm.",
       "rights": "link_only",
       "visualStudy": null
@@ -766,14 +766,14 @@
       ],
       "verified": "publisher_repository",
       "documented": "The project identifies itself as a Python client for the GDMC HTTP Interface.",
-      "studioUse": "Study how surveying an area before planning can expose constraints for a road or settlement approach.",
-      "limits": "This is an external reference; this catalog makes no compatibility claim for Studio's running game.",
+      "brineUse": "Study how surveying an area before planning can expose constraints for a road or settlement approach.",
+      "limits": "This is an external reference; this catalog makes no compatibility claim for Brine's running game.",
       "rights": "link_only",
       "visualStudy": null
     },
     {
-      "id": "studio-overhead-shadow",
-      "creator": "Minecraft World Studio project",
+      "id": "brine-overhead-shadow",
+      "creator": "brine project",
       "title": "Registered tower · varied overhead-shadow test",
       "url": "../../../screenshots/tower-overhead-shadow-varied.png",
       "tags": [
@@ -786,7 +786,7 @@
       ],
       "verified": "local_capture_inspected",
       "documented": "The capture belongs to the project's registered tower test. The accompanying test receipt records the material revision.",
-      "studioUse": "The dark upper region still spans much of the facade. A critique can ask whether retaining more midtone would keep the eave from dominating the slit windows.",
+      "brineUse": "The dark upper region still spans much of the facade. A critique can ask whether retaining more midtone would keep the eave from dominating the slit windows.",
       "limits": "This test fixture is above the cloud layer. Terrain integration and ground weathering cannot be judged from this shot.",
       "rights": "Existing project capture linked in place. Minecraft assets remain subject to their respective rights.",
       "visualStudy": {
@@ -807,8 +807,8 @@
       ]
     },
     {
-      "id": "studio-river",
-      "creator": "Minecraft World Studio project",
+      "id": "brine-river",
+      "creator": "brine project",
       "title": "Registered bridge · weathered downstream view",
       "url": "../../../screenshots/bridge-weathered-downstream.png",
       "tags": [
@@ -820,7 +820,7 @@
       ],
       "verified": "local_capture_inspected",
       "documented": "The existing bridge-weathering test records sampled water height and changes near the footings.",
-      "studioUse": "Compare both banks from water level and from the approach. Check whether the pale high masonry separates the span from the forest at play distance.",
+      "brineUse": "Compare both banks from water level and from the approach. Check whether the pale high masonry separates the span from the forest at play distance.",
       "limits": "A tree obscures part of the left bank. The dark recess high on the slope also competes for attention.",
       "rights": "Existing project capture linked in place. Minecraft assets remain subject to their respective rights.",
       "visualStudy": {

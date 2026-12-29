@@ -9,7 +9,7 @@ using System.Speech.Recognition;
 using System.Speech.Synthesis;
 using System.Threading;
 
-namespace WorldStudio.Voice
+namespace Brine.Voice
 {
     // One bounded PCM buffer per deliberate press. The wave device is closed
     // before recognition starts, and the sample never leaves process memory.

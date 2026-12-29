@@ -29,7 +29,7 @@ async function we(command,feedback) {
   },line=>feedback.test(line),12000);
 }
 async function paste(runs,pivot,result) {
-  const filename="studio_bridge_trial_"+randomUUID()+".schem", file=join(schems,filename);
+  const filename="brine_bridge_trial_"+randomUUID()+".schem", file=join(schems,filename);
   const start=stamp(), buf=exportSchematic(runs,pivot);
   await mkdir(schems,{recursive:true});
   await writeFile(file,buf,{flag:"wx"});

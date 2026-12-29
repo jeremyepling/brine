@@ -2,18 +2,18 @@
   "case": "curved-bridge-chat",
   "phase": "pass",
   "requests": [
-    "@studio menu mark 9 210 86 Trial West Bank",
-    "@studio menu mark 25 210 86 Trial East Bank",
-    "@studio preview Build a curved stone bridge from Trial West Bank to Trial East Bank. Make its deck 3 blocks wide, its arch rise 2 blocks, and its signed bend +3 blocks.",
-    "@studio Build a curved stone bridge from Trial West Bank to Trial East Bank. Make its deck 3 blocks wide, its arch rise 2 blocks, and its signed bend +3 blocks.",
-    "@studio export schematic",
-    "@studio Widen that same bridge from 3 to 5 blocks. Keep the arch height, bend and bank markers exactly as before.",
-    "@studio Raise the arch of that same bridge by 2 blocks. Keep the width and bend unchanged.",
-    "@studio undo",
-    "@studio undo",
-    "@studio undo",
-    "@studio forget marker Trial West Bank",
-    "@studio forget marker Trial East Bank"
+    "@brine menu mark 9 210 86 Trial West Bank",
+    "@brine menu mark 25 210 86 Trial East Bank",
+    "@brine preview Build a curved stone bridge from Trial West Bank to Trial East Bank. Make its deck 3 blocks wide, its arch rise 2 blocks, and its signed bend +3 blocks.",
+    "@brine Build a curved stone bridge from Trial West Bank to Trial East Bank. Make its deck 3 blocks wide, its arch rise 2 blocks, and its signed bend +3 blocks.",
+    "@brine export schematic",
+    "@brine Widen that same bridge from 3 to 5 blocks. Keep the arch height, bend and bank markers exactly as before.",
+    "@brine Raise the arch of that same bridge by 2 blocks. Keep the width and bend unchanged.",
+    "@brine undo",
+    "@brine undo",
+    "@brine undo",
+    "@brine forget marker Trial West Bank",
+    "@brine forget marker Trial East Bank"
   ],
   "observations": [
     {
@@ -38,7 +38,7 @@
     },
     {
       "phase": "export",
-      "reply": "[AI] Exported the generated bridge design. Load it with //schem load studio_bridge_57b1a8b092.schem, then use //paste -a at your chosen placement point. WorldEdit records its own undo.",
+      "reply": "[AI] Exported the generated bridge design. Load it with //schem load brine_bridge_57b1a8b092.schem, then use //paste -a at your chosen placement point. WorldEdit records its own undo.",
       "wallMs": 533
     },
     {

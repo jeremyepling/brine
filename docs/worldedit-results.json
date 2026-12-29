@@ -211,14 +211,14 @@
   {
     "label": "schematic save",
     "result": {
-      "message": "//schem save studio_probe_1795523475482",
-      "feedback": "studio_probe_1795523475482 saved."
+      "message": "//schem save brine_probe_1795523475482",
+      "feedback": "brine_probe_1795523475482 saved."
     }
   },
   {
     "label": "schematic load",
     "result": {
-      "message": "//schem load studio_probe_1795523475482",
+      "message": "//schem load brine_probe_1795523475482",
       "feedback": "Usage: //schem load <schematic> [format]"
     }
   },

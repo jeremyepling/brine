@@ -42,16 +42,16 @@ def main():
                     return response["result"]
             raise TimeoutError(method)
         try:
-            request("initialize", {"clientInfo": {"name":"worldstudio-check","version":"1"},
+            request("initialize", {"clientInfo": {"name":"brine-check","version":"1"},
                                    "capabilities":{"experimentalApi":True}}, 1)
             request("initialized", {}, None)
             thread = request("thread/start", {"cwd":str(ROOT),"ephemeral":True}, 2)["thread"]["id"]
-            status = request("mcpServerStatus/list", {"threadId":thread,"serverName":"worldstudio"}, 3)
-            tools = next((s["tools"] for s in status["data"] if s["name"] == "worldstudio"), {})
+            status = request("mcpServerStatus/list", {"threadId":thread,"serverName":"brine"}, 3)
+            tools = next((s["tools"] for s in status["data"] if s["name"] == "brine"), {})
             if not tools:
-                raise RuntimeError("Codex did not discover World Studio tools")
+                raise RuntimeError("Codex did not discover brine tools")
             def call(name, arguments, ident):
-                return request("mcpServer/tool/call", {"threadId":thread,"server":"worldstudio",
+                return request("mcpServer/tool/call", {"threadId":thread,"server":"brine",
                                "tool":name,"arguments":arguments}, ident)
             result = call("get_status", {}, 4)
             summary = {"client":"Codex app-server", "count":len(tools), "tools":sorted(tools),

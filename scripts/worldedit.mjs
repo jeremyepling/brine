@@ -35,7 +35,7 @@ export async function placeFresh(client,plan,{local,signal,onBeforeBatch,onBatch
     return r.success && Array.isArray(r.output)?r.output.join("\n"):null;
   };
   const dir=join(local,"instance/config/worldedit/schematics");
-  const name="studio_fresh_"+randomUUID()+".schem",file=join(dir,name);
+  const name="brine_fresh_"+randomUUID()+".schem",file=join(dir,name);
   await mkdir(dir,{recursive:true});
   await writeFile(file,exportSchematic(runs,origin),{flag:"wx"});
   let bound=false,masked=false,cleared=false;

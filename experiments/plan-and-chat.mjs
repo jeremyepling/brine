@@ -11,7 +11,7 @@ try {
   const self = await c.tool("get_self");
   assert.equal(self.dimension, "minecraft:overworld");
   assert.equal(self.gameMode, "creative");
-  const name = "studio_gate_sample";
+  const name = "brine_gate_sample";
   const origin = {x:-70, y:190, z:32};
   const bounds = {from:origin, to:{x:-68,y:191,z:34}, includeAir:true, includeState:true};
   const before = await c.tool("get_blocks_region", bounds);
@@ -29,10 +29,10 @@ try {
   result.blocks = after.blocks.filter(b => b.id !== "minecraft:air");
   assert.equal(result.blocks.length, 5);
   assert.ok(result.blocks.some(b => b.state.includes("facing=east")));
-  const marker = "Studio communication check " + Date.now();
+  const marker = "Brine communication check " + Date.now();
   result.playerChat = await c.tool("send_chat", {message:marker});
-  result.overlay = await c.tool("show_message", {text:"World Studio finished the gate sample.",actionBar:true});
-  result.privateMessage = await c.tool("message_player", {player:"WorldStudio",text:"World Studio private test."});
+  result.overlay = await c.tool("show_message", {text:"brine finished the gate sample.",actionBar:true});
+  result.privateMessage = await c.tool("message_player", {player:"WorldStudio",text:"brine private test."});
   await new Promise(resolve=>setTimeout(resolve,600));
   const recent = await c.tool("get_recent_chat", {limit:30});
   const events = await c.tool("poll_events", {limit:60});

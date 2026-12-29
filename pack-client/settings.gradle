@@ -11,7 +11,7 @@ pluginManagement {
         maven { url = 'https://maven.neoforged.net/releases' }
     }
 }
-rootProject.name = 'worldstudio_menu'
+rootProject.name = 'brine'
 def mc = providers.gradleProperty('mc').get()
 def loader = providers.gradleProperty('platform').get()
 if (!(loader in ['neoforge','fabric'])) throw new GradleException('Select fabric or neoforge')

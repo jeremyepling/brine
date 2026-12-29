@@ -1,8 +1,8 @@
-# Minecraft World Studio — Product Vision and Long-Term Architecture
+# brine — Product Vision and Long-Term Architecture
 
 ## 1. Product vision
 
-Minecraft World Studio is an AI-powered collaborative creative environment that enables humans and AI agents to design, build and continuously develop Minecraft worlds together.
+brine is an AI-powered collaborative creative environment that enables humans and AI agents to design, build and continuously develop Minecraft worlds together.
 
 We are not building a chatbot that happens to execute Minecraft commands. We are building a creative partner that understands spatial context, architecture, artistic composition, terrain, materials and the evolving history of a Minecraft world.
 
@@ -714,7 +714,7 @@ Make sophisticated building iterations safe and natural.
 
 Success means I can collaboratively refine a complex structure over many iterations without losing manual work or repeatedly rebuilding everything.
 
-### Milestone 5 — World-scale creative studio
+### Milestone 5 — World-scale creative brine
 
 Expand from individual structures to coherent worlds.
 

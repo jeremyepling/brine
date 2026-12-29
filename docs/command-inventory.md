@@ -1,6 +1,6 @@
 # Minecraft command inventory
 
-Hold the pack's push-to-talk key or type `@brine` followed by a request in chat. Try `@brine help`, `@brine list commands`, `@brine list commands 2` and `@brine list game rules`. Both `/brine` and `/studio` also accept these requests.
+Hold the pack's push-to-talk key or type `@brine` followed by a request in chat. Try `@brine help`, `@brine list commands`, `@brine list commands 2` and `@brine list game rules`. The /brine command also accepts these requests.
 
 ## What you can ask for now
 
@@ -40,13 +40,13 @@ Hold the pack's push-to-talk key or type `@brine` followed by a request in chat.
 
 **Effects and experience.** Ask for “list effects” for the current 16 supported effects. The default duration is 60 seconds. Use seconds, minutes or an hour, with a maximum of 3600 seconds. Each grant adds at most 100 levels or 10000 points. These actions require their respective command permissions.
 
-**Equipment.** Keep the item in your hand or keep your armor equipped while Studio checks it. Repairs require the same private inventory access as supplies and permission for the item command. An equipment change after the snapshot cancels the repair. The operation leaves the offhand and spare inventory items alone.
+**Equipment.** Keep the item in your hand or keep your armor equipped while Brine checks it. Repairs require the same private inventory access as supplies and permission for the item command. An equipment change after the snapshot cancels the repair. The operation leaves the offhand and spare inventory items alone.
 
-A weather or time change is immediate. To keep the new setting, follow “Clear the weather” with “Freeze weather” and “Set time to noon” with “Freeze time”. Say “Resume weather” or “Resume time” to restart the respective cycle. Difficulty and rules affect the world and persist after quitting. There is no Studio undo for these changes.
+A weather or time change is immediate. To keep the new setting, follow “Clear the weather” with “Freeze weather” and “Set time to noon” with “Freeze time”. Say “Resume weather” or “Resume time” to restart the respective cycle. Difficulty and rules affect the world and persist after quitting. There is no Brine undo for these changes.
 
 ## Rules you can change
 
-Use “turn on”, “turn off”, “enable”, “disable” or “set ... to ...”. The rule names below work across the supported versions. Studio translates them to the local command syntax. On newer releases, [Mojang changed fire spread to a radius](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-11). Turning it off sets 0. Turning it back on restores the default 128, including when a custom radius was previously set.
+Use “turn on”, “turn off”, “enable”, “disable” or “set ... to ...”. The rule names below work across the supported versions. Brine translates them to the local command syntax. On newer releases, [Mojang changed fire spread to a radius](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-11). Turning it off sets 0. Turning it back on restores the default 128, including when a custom radius was previously set.
 
 | Group | Supported names |
 | --- | --- |
@@ -55,17 +55,17 @@ Use “turn on”, “turn off”, “enable”, “disable” or “set ... to 
 | Drops | doMobLoot, doTileDrops, doEntityDrops |
 | Numeric | playersSleepingPercentage (0–100), randomTickSpeed (0–100), spawnRadius (0–128) |
 
-Try “Turn on keep inventory”, “Disable mob griefing”, “Turn off fall damage”, “Set random tick speed to three” or “Set sleeping percentage to 50%”. The numeric bounds are Studio limits.
+Try “Turn on keep inventory”, “Disable mob griefing”, “Turn off fall damage”, “Set random tick speed to three” or “Set sleeping percentage to 50%”. The numeric bounds are Brine limits.
 
 ## How discovery works
 
-The integrated game exports the command roots visible to your player and the world's game rule names in `worldstudio/commands.json` inside that profile. The file refreshes on session or command dispatcher changes and when Studio detects changed access. Live results can include mod commands, aliases and development commands. Client-only commands such as `/studio` can be absent from a server inventory. In the private 1.21.1 NeoForge test, 78 roots were visible, including `hammer`, `config` and `neoforge`.
+The integrated game exports the command roots visible to your player and the world's game rule names in `brine/commands.json` inside that profile. The file refreshes on session or command dispatcher changes and when Brine detects changed access. Live results can include mod commands, aliases and development commands. Client-only commands such as `/brine` can be absent from a server inventory. In the private 1.21.1 NeoForge test, 78 roots were visible, including `hammer`, `config` and `neoforge`.
 
 Discovery provides names for browsing. Execution requires a dedicated action, validated arguments, current permission, and a private focused game. Running arbitrary command text or enabling a mod command just because its name is present would make a similarly named or misheard request capable of much more than intended.
 
 ## Java Edition inventory by purpose
 
-These are all top-level names, including aliases, in the generated reports. The first row covers commands used by Studio or checked for permission for the operations above. The remaining commands stay manual. A particular world may expose fewer commands.
+These are all top-level names, including aliases, in the generated reports. The first row covers commands used by Brine or checked for permission for the operations above. The remaining commands stay manual. A particular world may expose fewer commands.
 
 | Purpose | Command roots |
 | --- | --- |

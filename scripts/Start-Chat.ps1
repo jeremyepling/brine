@@ -10,14 +10,14 @@ $stateDir = Join-Path $root 'local/chat-loop'
 if ($Stop) {
     if (Test-Path -LiteralPath $stateDir) {
         [IO.File]::WriteAllText((Join-Path $stateDir 'stop.request'), '')
-        Write-Output 'Requested a graceful stop of the Studio listener.'
+        Write-Output 'Requested a graceful stop of the Brine listener.'
     }
     return
 }
 $node = @("$env:ProgramFiles/nodejs/node.exe", (Get-Command node.exe -ErrorAction SilentlyContinue).Source) |
     Where-Object { $_ -and (Test-Path -LiteralPath $_) -and [version]((& $_ --version).TrimStart('v')) -ge [version]'22.16.0' } |
     Select-Object -First 1
-if (!$node) { throw 'The Studio listener needs Node.js 22.16 or newer.' }
+if (!$node) { throw 'The Brine listener needs Node.js 22.16 or newer.' }
 $listener = Join-Path $PSScriptRoot 'chat-loop.mjs'
 if (!$Background) {
     & $node --experimental-strip-types $listener
@@ -31,14 +31,14 @@ $process = Start-Process -FilePath $node -ArgumentList ('--experimental-strip-ty
 for ($i=0; $i -lt 35; $i++) {
     if ($process.HasExited) {
         $detail = Get-Content -LiteralPath $stderr -Raw
-        if ($detail -match 'Another World Studio listener is active') {
-            Write-Output 'The Studio listener is already running for this installation.'
+        if ($detail -match 'Another brine listener is active') {
+            Write-Output 'The Brine listener is already running for this installation.'
             return
         }
-        throw ("Studio listener exited. " + $detail)
+        throw ("Brine listener exited. " + $detail)
     }
-    if (Select-String -LiteralPath $stdout -Pattern '^Studio ready' -Quiet) {
-        Write-Output "Studio ready in Minecraft. Listener PID $($process.Id)."
+    if (Select-String -LiteralPath $stdout -Pattern '^Brine ready' -Quiet) {
+        Write-Output "Brine ready in Minecraft. Listener PID $($process.Id)."
         return
     }
     Start-Sleep -Milliseconds 200

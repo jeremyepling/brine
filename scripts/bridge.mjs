@@ -7,8 +7,8 @@ if (config.host !== "127.0.0.1" || config.port !== 25639 || config.requireAuth !
     config.writeDiscoveryFile !== false || !config.token?.trim()) {
   throw new Error("Expected the authenticated, private WorldStudioLab bridge on port 25639.");
 }
-const profile = process.argv[2] ?? "studio";
-const profiles = { studio: "build,player,operator,agent,script,events", all: "all", build: "build" };
+const profile = process.argv[2] ?? "brine";
+const profiles = { brine: "build,player,operator,agent,script,events", all: "all", build: "build" };
 if (!Object.hasOwn(profiles, profile)) throw new Error("Unknown tool profile");
 Object.assign(process.env, {
   MCPFABRIC_URL: "http://127.0.0.1:25639",

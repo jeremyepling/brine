@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {placeFresh} from "./worldedit.mjs";
 
 function lab(t,override=()=>{}) {
-  const local=mkdtempSync(join(tmpdir(),"studio-we-"));
+  const local=mkdtempSync(join(tmpdir(),"brine-we-"));
   t.after(()=>rmSync(local,{recursive:true,force:true}));
   const events=[];
   const runs=Array.from({length:8},(_,x)=>({x,y:100,z:0,top:107,before:"minecraft:air",after:"minecraft:stone_bricks"}));

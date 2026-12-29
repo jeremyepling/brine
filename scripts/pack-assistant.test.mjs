@@ -66,9 +66,9 @@ test("repairs use current equipment identity and never silently target another s
   }
 });
 test("outgoing actions recheck permissions and session, including queries",async t=>{
-  const root=await mkdtemp(join(tmpdir(),"studio-player-"));
+  const root=await mkdtemp(join(tmpdir(),"brine-player-"));
   t.after(()=>rm(root,{force:true,recursive:true}));
-  const dir=join(root,"worldstudio");
+  const dir=join(root,"brine");
   await mkdir(dir);
   const h={session:randomUUID(),pid:823,ready:true,time:Date.now(),creative:false,canGive:false,canControl:false};
   const beat=changes=>writeFile(join(dir,"heartbeat.json"),JSON.stringify({...h,...changes}));

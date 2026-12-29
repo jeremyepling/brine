@@ -11,7 +11,7 @@ using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
 
-namespace WorldStudio.Voice
+namespace Brine.Voice
 {
     internal sealed class GameWindow
     {
@@ -247,7 +247,7 @@ namespace WorldStudio.Voice
             {
                 if(args.Length>=1 && args[0]=="--test")
                 {
-                    string path=@"C:\World Studio\local\instance";
+                    string path=@"C:\brine\local\instance";
                     const string cli="java.exe net.fabricmc.loader.impl.launch.knot.KnotClient --gameDir ";
                     if(!GameWindow.Matches(cli+"\""+path+"\"",path) || GameWindow.Matches(cli+"\""+path+"-other\"",path) ||
                        GameWindow.Matches("java.exe -jar other.jar --gameDir \""+path+"\"",path))

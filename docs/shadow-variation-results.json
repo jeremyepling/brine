@@ -5,91 +5,91 @@
   "observations": [
     {
       "phase": "tower build",
-      "message": "@studio Build a new copper-roof watchtower here with 20-block walls, radius 6, taper 1, wall thickness 1, a 6-block roof and a north entrance.",
+      "message": "@brine Build a new copper-roof watchtower here with 20-block walls, radius 6, taper 1, wall thickness 1, a 6-block roof and a north entrance.",
       "reply": "[AI] Applied f4d1a60f: 799 cells changed, 799 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 22932
     },
     {
       "phase": "tower window-drips",
-      "message": "@studio Add dark rainwater drips beneath the windows of this tower. Keep the walls, roof and openings the same shape.",
+      "message": "@brine Add dark rainwater drips beneath the windows of this tower. Keep the walls, roof and openings the same shape.",
       "reply": "[AI] Applied 00f0698d: 24 cells changed, 24 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 6810
     },
     {
       "phase": "tower shadow source question",
-      "message": "@studio Add cast shadows to this tower",
+      "message": "@brine Add cast shadows to this tower",
       "reply": "[AI] Where should the light come from: your position, the direction you face, directly overhead, or a compass direction?",
       "wallMs": 4162
     },
     {
       "phase": "tower overhead-shadow",
-      "message": "@studio From directly overhead",
+      "message": "@brine From directly overhead",
       "reply": "[AI] Applied b1892ae3: 210 cells changed, 210 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 11012
     },
     {
       "phase": "tower overhead-shadow",
-      "message": "@studio undo",
+      "message": "@brine undo",
       "reply": "[AI] Undid b1892ae3: 209 cells changed, 209 verified; 1 changed since preview or commit and preserved.",
       "wallMs": 6422
     },
     {
       "phase": "tower overhead-shadow",
-      "message": "@studio undo",
+      "message": "@brine undo",
       "reply": "[AI] Undid 00f0698d: 24 cells changed, 24 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 1682
     },
     {
       "phase": "tower overhead-shadow",
-      "message": "@studio undo",
+      "message": "@brine undo",
       "reply": "[AI] Undid f4d1a60f: 799 cells changed, 799 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 15630
     },
     {
       "phase": "tower overhead-shadow",
-      "message": "@studio menu mark 57 62 27 Patina West Bank",
+      "message": "@brine menu mark 57 62 27 Patina West Bank",
       "reply": "[AI] Marked Patina West Bank at 57 62 27 (minecraft:grass_block).",
       "wallMs": 366
     },
     {
       "phase": "tower overhead-shadow",
-      "message": "@studio menu mark 75 62 27 Patina East Bank",
+      "message": "@brine menu mark 75 62 27 Patina East Bank",
       "reply": "[AI] Marked Patina East Bank at 75 62 27 (minecraft:grass_block).",
       "wallMs": 527
     },
     {
       "phase": "bridge build",
-      "message": "@studio Build a curved stone bridge from Patina West Bank to Patina East Bank with total width 5 blocks, arch rise 4 and signed bend +2.",
+      "message": "@brine Build a curved stone bridge from Patina West Bank to Patina East Bank with total width 5 blocks, arch rise 4 and signed bend +2.",
       "reply": "[AI] Applied c7f85a06: 218 cells changed, 218 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 18820
     },
     {
       "phase": "bridge player-shadow",
-      "message": "@studio Cast a shadow on this bridge from where I am standing",
+      "message": "@brine Cast a shadow on this bridge from where I am standing",
       "reply": "[AI] Applied 44c685ae: 9 cells changed, 9 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 5551
     },
     {
       "phase": "bridge player-shadow",
-      "message": "@studio undo",
+      "message": "@brine undo",
       "reply": "[AI] Undid 44c685ae: 8 cells changed, 8 verified; 1 changed since preview or commit and preserved.",
       "wallMs": 1070
     },
     {
       "phase": "bridge player-shadow",
-      "message": "@studio undo",
+      "message": "@brine undo",
       "reply": "[AI] Undid c7f85a06: 218 cells changed, 218 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 14885
     },
     {
       "phase": "bridge player-shadow",
-      "message": "@studio forget marker Patina East Bank",
+      "message": "@brine forget marker Patina East Bank",
       "reply": "[AI] Forgot marker Patina East Bank.",
       "wallMs": 196
     },
     {
       "phase": "bridge player-shadow",
-      "message": "@studio forget marker Patina West Bank",
+      "message": "@brine forget marker Patina West Bank",
       "reply": "[AI] Forgot marker Patina West Bank.",
       "wallMs": 387
     }

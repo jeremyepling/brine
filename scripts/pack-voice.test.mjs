@@ -90,7 +90,7 @@ test("malformed or unavailable catalog cannot grant an item",async()=>{
 });
 
 test("a lookup waits for a fresh request ID, rejects a session change and honors cancellation",async t=>{
-  const root=await mkdtemp(join(tmpdir(),"studio-catalog-")),dir=join(root,"worldstudio");
+  const root=await mkdtemp(join(tmpdir(),"brine-catalog-")),dir=join(root,"brine");
   t.after(()=>rm(root,{recursive:true,force:true}));
   await mkdir(dir);
   const h={pid:77,ready:true,time:Date.now(),session:randomUUID(),creative:false,canGive:true};
@@ -116,11 +116,11 @@ test("a lookup waits for a fresh request ID, rejects a session change and honors
 });
 
 test("profile mail is scoped to the original session, process, readiness and current mode",async t=>{
-  const dir=await mkdtemp(join(tmpdir(),"studio-voice-"));
+  const dir=await mkdtemp(join(tmpdir(),"brine-voice-"));
   t.after(()=>rm(dir,{recursive:true,force:true}));
-  await mkdir(join(dir,"worldstudio"));
+  await mkdir(join(dir,"brine"));
   const h={pid:77,ready:true,time:Date.now(),session:randomUUID(),creative:false,canGive:true};
-  const save=data=>writeFile(join(dir,"worldstudio/heartbeat.json"),JSON.stringify({...h,...data}));
+  const save=data=>writeFile(join(dir,"brine/heartbeat.json"),JSON.stringify({...h,...data}));
   await save({time:0}); assert.equal(await heartbeat(dir),null);
   for(const change of [{session:randomUUID()},{pid:78},{ready:false},{canGive:false}]){
     await save(change);
@@ -128,7 +128,7 @@ test("profile mail is scoped to the original session, process, readiness and cur
   }
   await save({});
   assert.equal(await post(dir,h,{message:"a"}),true);
-  const reply=JSON.parse(await readFile(join(dir,"worldstudio/reply.json")));
+  const reply=JSON.parse(await readFile(join(dir,"brine/reply.json")));
   assert.equal(reply.session,h.session);
   assert.equal(reply.message,"a");
   assert.match(reply.id,/^[a-f0-9-]{36}$/);

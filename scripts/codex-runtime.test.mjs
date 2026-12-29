@@ -7,7 +7,7 @@ function protocol(ephemeral) {
   return {calls,config:{},async request(method,params) {
     calls.push({method,params});
     if(method==="mcpServerStatus/list")return {data:[]};
-    assert.equal(method,"thread/start","Studio must never resume or archive an old Codex thread");
+    assert.equal(method,"thread/start","Brine must never resume or archive an old Codex thread");
     assert.equal(params.ephemeral,true);
     assert.equal(params.approvalPolicy,"never");
     assert.equal(params.sandbox,"read-only");

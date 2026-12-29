@@ -23,7 +23,7 @@ test("read-only study addresses a named recipe, held view or explicit blocks",()
 });
 
 async function fixture(t,ask=(dir,signal)=>queryAtlas(dir,["stone"],signal)) {
-  const dir=await mkdtemp(join(tmpdir(),"studio-atlas-"));
+  const dir=await mkdtemp(join(tmpdir(),"brine-atlas-"));
   t.after(()=>rm(dir,{recursive:true,force:true}));
   const controller=new AbortController();
   const reply=ask(dir,controller.signal);

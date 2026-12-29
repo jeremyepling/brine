@@ -1,6 +1,6 @@
 # Installing and using the local client
 
-For current live studies add [Block & Brush and the Studio menu adapter](paint-and-placement.md#installation) to the isolated client. This optional add-on is separate from the original test manifest.
+For current live studies add [Block & Brush and the Brine menu adapter](paint-and-placement.md#installation) to the isolated client. This optional add-on is separate from the original test manifest.
 
 This evaluation uses Minecraft Java 26.3, Fabric Loader 0.20.1, Fabric API 0.167.0+26.3, MCPFabric 0.10.0+26.3, WorldEdit 7.4.6 and Axiom 6.1.5. All four mod files have published Fabric builds for 26.3, a current Frenchies target. The client log reports the versions and WorldEdit's Fabric platform registering. Axiom showed its welcome screen on first world entry. [Release URLs and SHA-512 hashes](../scripts/mods-26.3.json)
 
@@ -22,11 +22,11 @@ On a fresh install choose **Singleplayer → Create New World** (an empty instan
 
 To request builds directly in game, run `.\scripts\Start-Chat.ps1 -Background` with the lab open and a signed-in Codex CLI. [In-game building](in-game-building.md)
 
-Use **Esc → Save and Quit to Title → Quit Game** to stop. For a backup, close the client fully and copy the entire local/instance/saves/WorldStudioLab directory into a new private local/backups folder. Keep all dimension and player subdirectories. To verify restoration without affecting current work, copy the backup into a new, distinct save folder while the client is closed, then open that copy intentionally and check landmarks. A copy has a different MCPFabric world identity. The Studio evaluation scripts pin sp:WorldStudioLab.
+Use **Esc → Save and Quit to Title → Quit Game** to stop. For a backup, close the client fully and copy the entire local/instance/saves/WorldStudioLab directory into a new private local/backups folder. Keep all dimension and player subdirectories. To verify restoration without affecting current work, copy the backup into a new, distinct save folder while the client is closed, then open that copy intentionally and check landmarks. A copy has a different MCPFabric world identity. The Brine evaluation scripts pin sp:WorldStudioLab.
 
 ## Updating the in-game menu
 
-The installer builds the client-only World Studio menu with JDK 25 using the pinned game's libraries. To update the menu in an existing installation, run `./scripts/Build-StudioMenu.ps1` in PowerShell 7, then fully quit Minecraft and reopen **World Studio.cmd**. If upgrading a running Studio listener, use `./scripts/Start-Chat.ps1 -Stop` while it is idle and wait for it to exit before relaunching.
+The installer builds the client-only brine menu with JDK 25 using the pinned game's libraries. To update the menu in an existing installation, run `./scripts/Build-BrineMenu.ps1` in PowerShell 7, then fully quit Minecraft and reopen **brine.cmd**. If upgrading a running Brine listener, use `./scripts/Start-Chat.ps1 -Stop` while it is idle and wait for it to exit before relaunching.
 
 ## Bridge and permissions
 

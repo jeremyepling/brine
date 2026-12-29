@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from "node:fs";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {aimedFace,boundary,connectedFace,planSurface,surfaceTarget} from "./existing-surface.mjs";
-import {StudioState} from "./studio-state.mjs";
+import {BrineState} from "./brine-state.mjs";
 import {applyDesign,reverseDesign} from "./tower.mjs";
 
 const stone="minecraft:stone", lantern="minecraft:sea_lantern", air="minecraft:air";
@@ -25,7 +25,7 @@ const brush={
 };
 
 function lab(t) {
-  const dir=mkdtempSync(join(tmpdir(),"studio-face-"));
+  const dir=mkdtempSync(join(tmpdir(),"brine-face-"));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const blocks=new Map();
   for(let x=0;x<5;x++)for(let y=1;y<=4;y++)blocks.set(key(pos(x,y,0)),stone);
@@ -62,7 +62,7 @@ function lab(t) {
       default:assert.fail(name);
     }
   }};
-  let store=new StudioState(dir);
+  let store=new BrineState(dir);
   function plan(d=tint,opts={}) {
     const site={hit,player,managed:()=>false,...opts};
     site.paintTarget=surfaceTarget(store.data,site);
@@ -78,7 +78,7 @@ function lab(t) {
       return result;
     } finally {
       store.finish(result);
-      store=new StudioState(dir);
+      store=new BrineState(dir);
     }
   }
   return {plan,edit,blocks,client,get state(){return store.data;}};

@@ -2,9 +2,9 @@ import {fileURLToPath} from "node:url";
 import {Client} from "../local/server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js";
 import {StdioClientTransport} from "../local/server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 
-// Use the pinned Studio bridge and its instance-specific credentials.
+// Use the pinned Brine bridge and its instance-specific credentials.
 export async function connect() {
-  const client = new Client({name:"world-studio-evaluation",version:"1"});
+  const client = new Client({name:"brine-evaluation",version:"1"});
   await client.connect(new StdioClientTransport({
     command:process.execPath, args:[fileURLToPath(new URL("../scripts/bridge.mjs",import.meta.url)), "all"],
     stderr:"inherit"

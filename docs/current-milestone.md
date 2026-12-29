@@ -1,16 +1,20 @@
 # Milestone 3 — Artistic intelligence
 
+## brine 0.1.8
+
+The pack companion and the separate building lab now use brine for the repository, mod ID, commands, namespace and Workbench key. The lab retains its existing singleplayer account and save identity so authorization and saved designs still match. Use matching clients and hosts. See [upgrades](pack-voice.md#upgrades).
+
 ## Voice and test packs
 
 0.1.7 connects chat and push-to-talk to live references. Ambiguous references prefer the crosshair, then the main hand. A request for more items must preserve the original stack and stop if the reference changes. [Try it](pack-voice.md#point-or-hold).
 
 In 0.1.6, [activity history](pack-voice.md#activity-journal) connects player input, local or Codex decisions, and the executor's result. Check real outcomes separately from player satisfaction. Prioritize repeated failures and missing capabilities using private playtest evidence.
 
-The managed pack companion is now **brine**. Version 0.1.5 adds per-player saved places, return travel, position and structure queries, status effects, experience and equipment repairs. A blocked trip must preserve the last departure. A repair must preserve the stack and all components except damage. Hold the voice key or type `@brine`, `/brine` or the original `/studio` followed by a request. [World controls](command-inventory.md) run as the player with commands enabled. A grant or a held item can receive compatible enchantments. A stale hand, excessive level or conflict must leave all stacks unchanged. Studio resolves item names and stack sizes from the current singleplayer game, including Create Ultimate Selection 2 on 1.21.1 NeoForge. An ambiguous name should prompt for a mod name without delivering any part of the request. The full painter stays in the dedicated lab. [Try pack voice](pack-voice.md).
+The managed pack companion is now **brine**. Version 0.1.5 adds per-player saved places, return travel, position and structure queries, status effects, experience and equipment repairs. A blocked trip must preserve the last departure. A repair must preserve the stack and all components except damage. Hold the voice key or type `@brine`, `/brine` or the original `/brine` followed by a request. [World controls](command-inventory.md) run as the player with commands enabled. A grant or a held item can receive compatible enchantments. A stale hand, excessive level or conflict must leave all stacks unchanged. Brine resolves item names and stack sizes from the current singleplayer game, including Create Ultimate Selection 2 on 1.21.1 NeoForge. An ambiguous name should prompt for a mod name without delivering any part of the request. The full painter stays in the dedicated lab. [Try pack voice](pack-voice.md).
 
 ## Paint existing builds
 
-A pointed wall or bounded selection can now receive a native brush treatment even without a Studio recipe. Keep the footprint through a second pass and skip changes made by hand. The acceptance test uses a flat facade and a hollow stepped tower, checks the entire plot and reverses both passes. [Player walkthrough](paint-and-placement.md#paint-a-wall-you-built) · [Repeatable test](testing.md#existing-build-paint)
+A pointed wall or bounded selection can now receive a native brush treatment even without a Brine recipe. Keep the footprint through a second pass and skip changes made by hand. The acceptance test uses a flat facade and a hollow stepped tower, checks the entire plot and reverses both passes. [Player walkthrough](paint-and-placement.md#paint-a-wall-you-built) · [Repeatable test](testing.md#existing-build-paint)
 
 ## Collaboration update · Supplies while building
 
@@ -18,19 +22,19 @@ Ask for plain items through chat, the J menu or F8. A verified supply receipt st
 
 ## First slice · Weathered bridge stone
 
-Aim at a registered Studio bridge and use **J → Ask Studio…**. You can also identify a bridge by its two bank names.
+Aim at a registered Brine bridge and use **J → Ask Brine…**. You can also identify a bridge by its two bank names.
 
 1. Ask **“Give this bridge darker, weathered stone near the waterline. Keep the upper stonework lighter and the walking surface quiet. Preserve the shape and my hand-placed blocks.”**
 2. Ask **“Make the weathering subtler.”** The strongest parts of the original patches remain, with more of the original stone showing through.
-3. Use **@studio undo** to return to the stronger finish. A second undo restores the original stone where the live blocks still match Studio’s work.
+3. Use **@brine undo** to return to the stronger finish. A second undo restores the original stone where the live blocks still match Brine’s work.
 
 The first paint pass surveys water below the actual deck. Low masonry takes on dark tuff brick and polished tuff, while smooth stone catches the light higher up. A shared noise field gives neighboring blocks related values and keeps the patches in place between revisions. The walking lane keeps its original material. Both finishes use the original coordinates and can be exported with the registered bridge. [Material selection](../packages/geometry/materials.ts) · [Building and exporting a bridge](milestone-2.md)
 
-The survey checks down to eight blocks below the lower landing. The most frequently observed exposed water elevation becomes the reference for this bridge. A dry crossing gets a quieter foundation treatment. Studio saves the sampled elevation with the finish so later edits can reproduce it.
+The survey checks down to eight blocks below the lower landing. The most frequently observed exposed water elevation becomes the reference for this bridge. A dry crossing gets a quieter foundation treatment. Brine saves the sampled elevation with the finish so later edits can reproduce it.
 
 ### River crossing playtest
 
-Studio built the bridge through chat and found water at Y62. The full finish changed 58 of its 218 placed blocks. Tuff bricks and polished tuff averaged Y63.3, while smooth stone averaged Y67.1. The subtler pass kept 16 of those accents in place and restored 42 blocks to their original material. Both undos preserved the cut copper at the west landing. The fixture placed that block with a conditional Minecraft command to simulate a hand edit. An independent readback checked all 4,914 cells after each revision and confirmed the river was restored after cleanup. [Exact chat, palette counts and undo results](bridge-weathering-results.json)
+Brine built the bridge through chat and found water at Y62. The full finish changed 58 of its 218 placed blocks. Tuff bricks and polished tuff averaged Y63.3, while smooth stone averaged Y67.1. The subtler pass kept 16 of those accents in place and restored 42 blocks to their original material. Both undos preserved the cut copper at the west landing. The fixture placed that block with a conditional Minecraft command to simulate a hand edit. An independent readback checked all 4,914 cells after each revision and confirmed the river was restored after cleanup. [Exact chat, palette counts and undo results](bridge-weathering-results.json)
 
 | Original | Weathered | Subtle |
 | --- | --- | --- |
@@ -38,13 +42,13 @@ Studio built the bridge through chat and found water at Y62. The full finish cha
 
 ## Window drips and cast shadows
 
-Aim at a registered windowed tower and open **J → Ask Studio…**. Try **“Weather this tower with drips below its windows.”** The masonry darkens just below the sills and lightens down the wall over a distance derived from the building height.
+Aim at a registered windowed tower and open **J → Ask Brine…**. Try **“Weather this tower with drips below its windows.”** The masonry darkens just below the sills and lightens down the wall over a distance derived from the building height.
 
-For a separate material pass, ask **“Add cast shadows to this tower.”** Studio asks where the light comes from. Reply **“From directly overhead”** or name a compass direction. To position the light yourself, stand above the masonry you want to shade, where the light should originate and say **“Cast a shadow on this bridge from where I am standing.”** The listener records a light point relative to the build. Moving afterward leaves the finish in place. Choosing your facing direction uses your compass heading at a raised angle.
+For a separate material pass, ask **“Add cast shadows to this tower.”** Brine asks where the light comes from. Reply **“From directly overhead”** or name a compass direction. To position the light yourself, stand above the masonry you want to shade, where the light should originate and say **“Cast a shadow on this bridge from where I am standing.”** The listener records a light point relative to the build. Moving afterward leaves the finish in place. Choosing your facing direction uses your compass heading at a raised angle.
 
-New cast shadows have irregular clusters along the edges of the darker stone. To update an older uniform shadow while keeping its light source, ask **“Break up the shadow bands on this tower.”** Studio saves the finish with the build.
+New cast shadows have irregular clusters along the edges of the darker stone. To update an older uniform shadow while keeping its light source, ask **“Break up the shadow bands on this tower.”** Brine saves the finish with the build.
 
-The two instructions combine on the same build. The renderer tests the registered design’s occupied blocks, including its projecting roof or deck, and the editor checks live block states before painting. Use **@studio undo** for each pass. [Weathering skill](../skills/minecraft-weathering/SKILL.md) · [Cast-shadow skill](../skills/minecraft-cast-shadows/SKILL.md)
+The two instructions combine on the same build. The renderer tests the registered design’s occupied blocks, including its projecting roof or deck, and the editor checks live block states before painting. Use **@brine undo** for each pass. [Weathering skill](../skills/minecraft-weathering/SKILL.md) · [Cast-shadow skill](../skills/minecraft-cast-shadows/SKILL.md)
 
 In an offline comparison, the same sill produced a two-block streak on a 12-block wall and a six-block streak on a 40-block wall. A plate projecting from a wall cast three material bands below it. Moving the light to the opposite side removed that shadow. [Geometry regression cases](../packages/geometry/architectural-materials.test.mjs)
 
@@ -72,6 +76,6 @@ Registered towers and bridges support three curated masonry palettes, quiet to e
 
 ## Live Block & Brush studies and checked WorldEdit placement
 
-Point and ask what goes with a block, or request a named or custom palette. Block & Brush reads the loaded atlas and offers measured palette choices, eight pattern descriptions, surface selectors and native paint plans. The agent interprets the report. A new tower or bridge on a clear site can use WorldEdit while keeping Studio undo. In-game Codex turns stay out of Recents. [Try it](paint-and-placement.md) · [Conversation lifetime](agent-providers.md)
+Point and ask what goes with a block, or request a named or custom palette. Block & Brush reads the loaded atlas and offers measured palette choices, eight pattern descriptions, surface selectors and native paint plans. The agent interprets the report. A new tower or bridge on a clear site can use WorldEdit while keeping Brine undo. In-game Codex turns stay out of Recents. [Try it](paint-and-placement.md) · [Conversation lifetime](agent-providers.md)
 
 The live Fabric 26.3 test built a curved bridge, revised its full masonry and then changed only 41 north-facing blocks twice. A later lantern survived undo. [Compare the four views](paint-and-placement.md#four-turn-bridge-test). Next, compare the same treatments on a tall facade, where value spacing, surface depth and material transitions are easier to judge.

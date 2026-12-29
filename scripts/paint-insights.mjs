@@ -73,7 +73,7 @@ async function exchange(directory,payload,signal,attempts=120) {
       if(message.error)throw Error(String(message.error).slice(0,160));
       return message.report;
     }
-    throw Error("No live atlas reply. Check the Studio client and Block & Brush in this lab.");
+    throw Error("No live atlas reply. Check the Brine client and Block & Brush in this lab.");
   } finally {
     for(const file of [request,temp,response])await unlink(file).catch(()=>{});
   }
@@ -88,7 +88,7 @@ export function requestedRow(request,site,style,catalog) {
   const name=explicit?.[1]?.trim().toLowerCase().replaceAll(" ","_")??style;
   if(explicit&&name&&Object.hasOwn(painterlyPalettes,name))return recipeRow(name,catalog);
   const row=explicit?.[1]?explicit[1].toLowerCase().split(/,|\band\b/).map(s=>s.trim().replace(/\s+/g,"_")):[site.hit?.id];
-  if(!row[0])throw Error("Point at a block or list swatches after @studio palette.");
+  if(!row[0])throw Error("Point at a block or list swatches after @brine palette.");
   return row;
 }
 

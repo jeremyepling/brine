@@ -95,7 +95,7 @@ try {
     await fill(block,false);
     const copied=await we("/copy",/blocks affected/i);
     if(!copied.output.some(l=>l.replaceAll(",","").includes(size+" blocks affected"))) throw Error("Clipboard copy size mismatch");
-    const fixture="studio_bench_"+Date.now();
+    const fixture="brine_bench_"+Date.now();
     const saved=await we("/schem save "+fixture,/saved/i);
     if(!/saved/i.test(saved.output?.join(" "))) throw Error("Schematic save failed");
     await we("clearclipboard",/clipboard cleared/i);
@@ -118,7 +118,7 @@ try {
   else if (backend==="worldedit" || backend==="console-we") { await setSelection(); result.feedback=await we("/set "+block,/operation completed/i); }
   else if (backend==="schematic") result.feedback=await we("/paste -o",/has been pasted/i);
   else {
-    const plan = "studio_bench_"+size;
+    const plan = "brine_bench_"+size;
     await call("build_plan",{name:plan,origin,palette:{G:block},layers:Array.from({length:h},()=>Array(d).fill("G".repeat(w)))});
     let status = await call("build_structure",{name:plan,method:"set",maxSeconds:120,waitSeconds:50});
     while (status.includes("poll job_status") || /\brunning\b/i.test(status.split("\n")[0])) {

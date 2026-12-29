@@ -1,6 +1,6 @@
-"""Live Studio player assistant fixture for private 1.21.1 NeoForge.
+"""Live Brine player assistant fixture for private 1.21.1 NeoForge.
 
-Make a fresh Temp/worldstudio-player-assistant-* copy with game/saves/playtest
+Make a fresh Temp/brine-player-assistant-* copy with game/saves/playtest
 and project. Use the closed Survival pack-controls baseline with frozen time,
 commands enabled and two free hotbar slots. Leave the voice host stopped.
 Run prepare while closed, outbound during the first guarded ScriptedClient,
@@ -29,9 +29,9 @@ import uuid
 
 controls = runpy.run_path(str(Path(__file__).with_name("check-pack-controls.py")))
 require, wait, now, snapshot = (controls[key] for key in ("require", "wait", "now", "snapshot"))
-PACK = "studio_assistant_fixture"
-OBJECTIVE = "studio_assist"
-TAG = "studio_assistant_ready"
+PACK = "brine_assistant_fixture"
+OBJECTIVE = "brine_assist"
+TAG = "brine_assistant_ready"
 EQUIPMENT = {
     "weapon.mainhand": ("diamond_pickaxe", "Fixture pickaxe", 87),
     "armor.head": ("diamond_helmet", "Fixture helmet", 34),
@@ -78,7 +78,7 @@ def fixture_pack(world, plan):
     spare = f"hotbar.{plan['spare']}"
     path = world / "datapacks" / PACK
     path.mkdir()
-    write_json(path / "pack.mcmeta", {"pack": {"pack_format": 48, "description": "Studio assistant live fixture"}})
+    write_json(path / "pack.mcmeta", {"pack": {"pack_format": 48, "description": "Brine assistant live fixture"}})
 
     def text(path, value):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -105,7 +105,7 @@ def fixture_pack(world, plan):
         setup.append(f'item replace entity @s {target} with minecraft:{item}'
                      f'[minecraft:damage={wear},minecraft:custom_name=\'"{name}"\','
                      'minecraft:enchantments={levels:{"minecraft:unbreaking":3}},'
-                     f'minecraft:custom_data={{studioFixture:"{name}"}}]')
+                     f'minecraft:custom_data={{brineFixture:"{name}"}}]')
     setup.extend([f"tag @s add {TAG}", "say assistant-fixture seeded"])
     function("seed", setup)
 
@@ -148,8 +148,8 @@ def fixture_pack(world, plan):
 
 
 def prepare(root, world, enable_structures=False):
-    require(not (root / "game/worldstudio").exists() and not (root / "game/logs").exists(),
-            "Prepare a fresh, closed copy without old Studio mailboxes or logs")
+    require(not (root / "game/brine").exists() and not (root / "game/logs").exists(),
+            "Prepare a fresh, closed copy without old Brine mailboxes or logs")
     data = snapshot(world)
     player = data["Player"]
     require(data["allowCommands"] and player["playerGameType"] == 0
@@ -193,7 +193,7 @@ def prepare(root, world, enable_structures=False):
     write_json(root / "assistant-plan.json", plan)
     fixture_pack(world, plan)
     for path, blob in replacements.items():
-        temp = path.with_suffix(".studio-assistant-tmp")
+        temp = path.with_suffix(".brine-assistant-tmp")
         with temp.open("xb") as out:
             out.write(blob)
         os.replace(temp, path)
@@ -202,7 +202,7 @@ def prepare(root, world, enable_structures=False):
 
 class Driver:
     def __init__(self, root, excluded_session=None):
-        self.directory = root / "game/worldstudio"
+        self.directory = root / "game/brine"
         self.log = root / "game/logs/latest.log"
         h = wait("ready, private Survival player", lambda: (h if (h := self.heartbeat()).get("session")
                  and h["session"] != excluded_session and h.get("canGive") and h.get("canControl")
@@ -259,7 +259,7 @@ class Driver:
         key = self.send("reply.json", message="Fixture", action=dict(options, kind=kind, value=value))
         result = None
         if expect:
-            result = self.observe(r"\[(?:brine|Studio)\] [^\r\n]*(?:" + expect + r")[^\r\n]*", offset, timeout)
+            result = self.observe(r"\[(?:brine|Brine)\] [^\r\n]*(?:" + expect + r")[^\r\n]*", offset, timeout)
         return key, result
 
     def probe(self, name):
@@ -272,7 +272,7 @@ class Driver:
 def require_coords(text, point):
     x, y, z = map(math.floor, point)
     require(re.search(rf"(?<![\d.\-]){x}(?:\.\d+)?\s*[, ]\s*{y}(?:\.\d+)?\s*[, ]\s*{z}(?:\.\d+)?(?![\d.])", text),
-            f"Studio returned wrong coordinates for {point}")
+            f"Brine returned wrong coordinates for {point}")
 
 
 def locate_village(driver, enabled):
@@ -358,7 +358,7 @@ def saved_player(root, world, point, plan):
         custom_name = json.loads(components.pop("minecraft:custom_name"))
         require(custom_name in (name, {"text": name}), f"Name lost from {key}")
         require(components == {"minecraft:enchantments": {"levels": {"minecraft:unbreaking": 3}},
-                               "minecraft:custom_data": {"studioFixture": name}}, f"Components changed in {key}")
+                               "minecraft:custom_data": {"brineFixture": name}}, f"Components changed in {key}")
     return dict(pos=player["Pos"], xp=player["XpLevel"], inventory=normalized(list(inventory.values())))
 
 
@@ -436,10 +436,10 @@ if __name__ == "__main__":
         parser.error("--locate-village is only valid during prepare")
     root = args.root.resolve(strict=True)
     require(root == args.root.absolute() and root.parent.name.lower() == "temp"
-            and root.name.startswith("worldstudio-player-assistant-") and (root / "project").is_dir(),
-            "Need a private Temp/worldstudio-player-assistant-* copy")
+            and root.name.startswith("brine-player-assistant-") and (root / "project").is_dir(),
+            "Need a private Temp/brine-player-assistant-* copy")
     world = root / "game/saves/playtest"
-    require(world.resolve(strict=True) == world and (root / "game/worldstudio").resolve() == root / "game/worldstudio",
+    require(world.resolve(strict=True) == world and (root / "game/brine").resolve() == root / "game/brine",
             "Linked game directories, saves or mailboxes are disallowed")
     if args.step == "prepare":
         prepare(root, world, args.locate_village)

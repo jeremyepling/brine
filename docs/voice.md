@@ -1,8 +1,8 @@
-# Speak to World Studio in Minecraft
+# Speak to brine in Minecraft
 
-In the running WorldStudioLab, type `@studio voice on`. Close chat, face the location you want to refer to, hold **F8** and wait for **Listening** before you speak. Release F8 to send the utterance. For a first test, say “What am I looking at?” The listener routes the recognized words through the same collaboration handler as an addressed chat message. Keep the game focused while transcription completes.
+In the running WorldStudioLab, type `@brine voice on`. Close chat, face the location you want to refer to, hold **F8** and wait for **Listening** before you speak. Release F8 to send the utterance. For a first test, say “What am I looking at?” The listener routes the recognized words through the same collaboration handler as an addressed chat message. Keep the game focused while transcription completes.
 
-Use `@studio spoken on` for spoken replies. Recognition and playback have separate switches. Use `@studio voice off` to disarm input or `@studio spoken off` to stop playback. `@studio voice status` and `@studio spoken status` report the choices. Both features start off on a fresh install. The last choices survive restarting the listener.
+Use `@brine spoken on` for spoken replies. Recognition and playback have separate switches. Use `@brine voice off` to disarm input or `@brine spoken off` to stop playback. `@brine voice status` and `@brine spoken status` report the choices. Both features start off on a fresh install. The last choices survive restarting the listener.
 
 ## Windows setup
 
@@ -22,11 +22,11 @@ The listener creates `local/chat-loop/voice.json` when you enable or disable a s
 }
 ```
 
-Each provider field accepts `windows` or `off`. An empty `culture` selects the first installed desktop recognizer. Set `voiceName` to the exact name of an installed desktop voice to choose a particular speaker. The Windows helper supplies the in-game hold gesture. The Minecraft instance and the agent runtime stay independent of the selected voice. Raw audio uses a bounded in-memory PCM buffer and goes to the local recognizer. The transcript becomes ordinary Studio input and may be sent as text to the configured agent. [Windows speech recognition](https://learn.microsoft.com/en-us/dotnet/api/system.speech.recognition.speechrecognitionengine) · [Windows speech synthesis](https://learn.microsoft.com/en-us/dotnet/api/system.speech.synthesis.speechsynthesizer)
+Each provider field accepts `windows` or `off`. An empty `culture` selects the first installed desktop recognizer. Set `voiceName` to the exact name of an installed desktop voice to choose a particular speaker. The Windows helper supplies the in-game hold gesture. The Minecraft instance and the agent runtime stay independent of the selected voice. Raw audio uses a bounded in-memory PCM buffer and goes to the local recognizer. The transcript becomes ordinary Brine input and may be sent as text to the configured agent. [Windows speech recognition](https://learn.microsoft.com/en-us/dotnet/api/system.speech.recognition.speechrecognitionengine) · [Windows speech synthesis](https://learn.microsoft.com/en-us/dotnet/api/system.speech.synthesis.speechsynthesizer)
 
 ## What the listener checks
 
-The key is polled only when the foreground window belongs to a Fabric Java client with the exact private `--gameDir` from the Studio installation. Audio capture needs a fresh key-down and a successful lab-context check. The listener renews that check during the hold and checks the world again before dispatching a transcript. Changing windows, leaving the lab, losing authorization or stopping the listener disarms capture and discards the interrupted utterance. A hold is limited to 30 seconds; release and press again to retry. Audio feedback is interrupted before the microphone opens. Clear, short utterances give the Windows dictation engine a better chance of recognizing block names and locations.
+The key is polled only when the foreground window belongs to a Fabric Java client with the exact private `--gameDir` from the Brine installation. Audio capture needs a fresh key-down and a successful lab-context check. The listener renews that check during the hold and checks the world again before dispatching a transcript. Changing windows, leaving the lab, losing authorization or stopping the listener disarms capture and discards the interrupted utterance. A hold is limited to 30 seconds; release and press again to retry. Audio feedback is interrupted before the microphone opens. Clear, short utterances give the Windows dictation engine a better chance of recognizing block names and locations.
 
 If recognition cannot start, check the configured speech language, the Windows default input device and permission for desktop apps to use the microphone. If playback fails, check the Windows default output device and the selected desktop voice. Text commands continue to work while either device is unavailable. The current release provides the Windows speech backend. Additional recognizers and synthesizers can be integrated at the listener boundary.
 
@@ -35,7 +35,7 @@ If recognition cannot start, check the configured speech language, the Windows d
 From the repository root, run these checks with Node.js 22.16 or newer.
 
 ```powershell
-node --test scripts/studio-voice.test.mjs
+node --test scripts/brine-voice.test.mjs
 node scripts/check-voice.mjs
 ```
 

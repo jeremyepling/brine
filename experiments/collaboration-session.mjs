@@ -55,7 +55,7 @@ async function roof(client) {
 }
 async function hud(client,body,pattern,timeoutMs=15000) {
   const cursor=(await stat(log)).size;
-  const sent=await client.tool("send_chat",{message:"@studio "+body});
+  const sent=await client.tool("send_chat",{message:"@brine "+body});
   assert.ok(sent.sent && !sent.asCommand,"Chat did not enter the player chat path");
   const step={input:body};
   phase.steps.push(step);
@@ -86,8 +86,8 @@ async function hud(client,body,pattern,timeoutMs=15000) {
   } finally {await file.close();}
 }
 async function requireIdle(client) {
-  const reply=await hud(client,"status",/^(Working:|Studio ready\.)/i);
-  assert.match(reply,/^Studio ready\./i,"Listener has a running request; stop this test before restart");
+  const reply=await hud(client,"status",/^(Working:|Brine ready\.)/i);
+  assert.match(reply,/^Brine ready\./i,"Listener has a running request; stop this test before restart");
   await history();
 }
 async function restartListener(client) {
@@ -105,7 +105,7 @@ async function restartListener(client) {
     await delay(150);
   }
   const {stdout}=await invoke("-Background");
-  assert.match(stdout,/Studio ready in Minecraft/i,"New listener did not reconnect to WorldStudioLab");
+  assert.match(stdout,/Brine ready in Minecraft/i,"New listener did not reconnect to WorldStudioLab");
   await requireIdle(client);
 }
 async function main() {
@@ -151,7 +151,7 @@ async function main() {
       assert.deepEqual(restored.markers,marked.markers);
       assert.deepEqual(restored.selection,marked.selection);
       await hud(client,"Which test code were we using before reconnecting? Reply with the code only.",phrase,150000);
-      phase.recalledFromStudioLog=true;
+      phase.recalledFromBrineLog=true;
     }
   } catch(error) {
     phase.error=String(error);

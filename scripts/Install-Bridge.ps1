@@ -21,11 +21,11 @@ if (!$node) { throw 'Install Node.js 22.16 or newer.' }
 $configDir = Join-Path $root '.codex'
 New-Item -ItemType Directory -Force -Path $configDir | Out-Null
 $config = Join-Path $configDir 'config.toml'
-$section = "[mcp_servers.worldstudio]"
+$section = "[mcp_servers.brine]"
 $entry = @"
 $section
 command = '$node'
-args = ['$(Join-Path $PSScriptRoot 'bridge.mjs')', 'studio']
+args = ['$(Join-Path $PSScriptRoot 'bridge.mjs')', 'brine']
 tool_timeout_sec = 330
 startup_timeout_sec = 30
 enabled_tools = ['agent_brief', 'get_status', 'list_capabilities', 'get_self', 'look_at', 'raycast', 'describe_scene', 'get_block', 'get_blocks_region', 'find_blocks', 'map_view', 'observe', 'surroundings', 'screenshot', 'set_block', 'fill_blocks', 'run_command', 'build_plan', 'build_structure', 'build_verify', 'send_chat', 'show_message', 'message_player', 'get_recent_chat', 'poll_events', 'run_script', 'save_skill', 'run_skill', 'list_skills', 'remember', 'recall', 'memory_update', 'job_status', 'job_cancel']
@@ -33,7 +33,7 @@ enabled_tools = ['agent_brief', 'get_status', 'list_capabilities', 'get_self', '
 if (Test-Path -LiteralPath $config) {
     $old = [IO.File]::ReadAllText($config)
     if ($old.Contains($entry)) { return }
-    if ($old -match '(?m)^\s*\[mcp_servers\.worldstudio[.\]]') { throw 'An existing worldstudio entry needs review.' }
+    if ($old -match '(?m)^\s*\[mcp_servers\.brine[.\]]') { throw 'An existing brine entry needs review.' }
     Copy-Item -LiteralPath $config -Destination "$config.$([DateTime]::UtcNow.ToString('yyyyMMddHHmmssffff')).bak"
 }
 Add-Content -LiteralPath $config -Value ("`n" + $entry) -Encoding utf8

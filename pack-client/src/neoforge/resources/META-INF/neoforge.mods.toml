@@ -2,11 +2,11 @@ modLoader="javafml"
 loaderVersion="[4,)"
 license="MIT"
 [[mods]]
-modId="worldstudio_menu"
+modId="brine"
 version="${version}"
 displayName="brine"
 description="A local voice and chat companion for private singleplayer. Type @brine help."
-[[dependencies.worldstudio_menu]]
+[[dependencies.brine]]
 modId="minecraft"
 type="required"
 versionRange="[${minecraft}]"

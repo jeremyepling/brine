@@ -1,6 +1,6 @@
 import {randomBytes} from "node:crypto";
 import {brushMaterials} from "../packages/geometry/painterly-materials.ts";
-import {inside} from "./studio-session.mjs";
+import {inside} from "./brine-session.mjs";
 import {appendRun,boundsOf,checkSite,scan} from "./tower.mjs";
 import {withArtisticIntent} from "./artistic-intent.mjs";
 import {finishNative} from "./brush-design.mjs";
@@ -12,7 +12,7 @@ const shift=(p,axis,d)=>({...p,[axis]:p[axis]+d});
 const point=({x,y,z})=>({x,y,z});
 const air=new Set(["minecraft:air","minecraft:cave_air","minecraft:void_air"]);
 const plain=new Set(brushMaterials.map(id=>"minecraft:"+id));
-const narrow="Mark two corners and use @studio select A to B to limit the surface.";
+const narrow="Mark two corners and use @brine select A to B to limit the surface.";
 const span=points=>boundsOf(points.map(p=>({...p,top:p.y})));
 const adjacent=function*(p,dims) {
   for(const axis of dims)for(const d of [-1,1])yield shift(p,axis,d);

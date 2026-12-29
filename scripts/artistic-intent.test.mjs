@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import {readFileSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {artisticGuidance} from "./studio-planner.mjs";
+import {artisticGuidance} from "./brine-planner.mjs";
 import {withArtisticIntent,isArtNoteOnly,emptyArtDecision} from "./artistic-intent.mjs";
 import {towerCells} from "../packages/geometry/tower.ts";
-import {StudioState} from "./studio-state.mjs";
+import {BrineState} from "./brine-state.mjs";
 import {painterlyPalettes,painterlyMaterials} from "../packages/geometry/painterly-materials.ts";
 
 const plain={height:18};
@@ -33,15 +33,15 @@ test("intent belongs to a single building, including when a player explicitly bo
 });
 
 test("saved project style snapshots survive reopen, remain opt-in and restore independently of objects",t=>{
-  const dir=mkdtempSync(join(tmpdir(),"studio-project-art-"));
+  const dir=mkdtempSync(join(tmpdir(),"brine-project-art-"));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const store=new StudioState(dir);
+  const store=new BrineState(dir);
   store.data.towers.east={params:first};
   store.saveProjectStyle("east");
   store.data.towers.east.params=quiet;
   assert.equal(store.projectStyle.intent.texture,"balanced");
   store.saveProjectStyle("east");
-  const resumed=new StudioState(dir);
+  const resumed=new BrineState(dir);
   const {intent,revision}=resumed.projectStyle;
   assert.equal(revision,2);
   assert.equal(withArtisticIntent(plain,emptyArtDecision,"tower"),plain);
@@ -53,13 +53,13 @@ test("saved project style snapshots survive reopen, remain opt-in and restore in
   assert.equal(copy.artisticIntent.texture,"quiet");
   assert.equal(resumed.restoreProjectStyle(),undefined);
   assert.throws(()=>resumed.saveProjectStyle("unknown"),/Aim at/);
-  assert.equal(new StudioState(dir).saveProjectStyle("east").revision,3);
+  assert.equal(new BrineState(dir).saveProjectStyle("east").revision,3);
 });
 
 test("a descriptive art revision survives reopen and can be undone without writing a block",t=>{
-  const dir=mkdtempSync(join(tmpdir(),"studio-art-"));
+  const dir=mkdtempSync(join(tmpdir(),"brine-art-"));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const store=new StudioState(dir);
+  const store=new BrineState(dir);
   const origin={x:12,y:34,z:56}, before={origin,params:first,exclude:[]};
   const next=withArtisticIntent(first,{artFocalPoint:"the eastern gate"},"tower");
   const plan={previous:first,next,origin,excluded:[],runs:[],count:0};
@@ -69,14 +69,14 @@ test("a descriptive art revision survives reopen and can be undone without writi
   store.data.towers.east=before;
   store.begin("apply",{key:"east",id:"focus",before,plan,artNoteOnly:true});
   store.finish({conflicts:[]});
-  const resumed=new StudioState(dir);
+  const resumed=new BrineState(dir);
   assert.deepEqual(resumed.data.towers.east.params,next);
   const entry=resumed.data.history.at(-1);
   assert.deepEqual(entry.applied,[]);
   resumed.begin("undo",entry);resumed.finish(null);
   assert.deepEqual(resumed.data.towers.east.params,next);
   resumed.begin("undo",entry);resumed.finish({conflicts:[]});
-  assert.deepEqual(new StudioState(dir).data.towers.east,before);
+  assert.deepEqual(new BrineState(dir).data.towers.east,before);
 });
 
 test("route portable art knowledge for a selected styled build and attach critique guidance read-only",()=>{
@@ -118,12 +118,12 @@ test("Subtle preserves the supplied finish through edits and leaves the roof int
     assert.deepEqual(painted.filter(p=>p.y>=height),baseline.filter(p=>p.y>=height));
     assert.deepEqual(new Set(painted.filter(p=>p.y<height).map(p=>p.material)),new Set(ids));
   }
-  const dir=mkdtempSync(join(tmpdir(),"studio-stops-"));
+  const dir=mkdtempSync(join(tmpdir(),"brine-stops-"));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const store=new StudioState(dir);
+  const store=new BrineState(dir);
   store.data.towers.test={params:warm};
   store.saveProjectStyle("test");
-  const {intent}=new StudioState(dir).projectStyle;
+  const {intent}=new BrineState(dir).projectStyle;
   const bridge=withArtisticIntent({},{artStyleSource:"project"},"bridge",intent).artisticIntent;
   assert.deepEqual(bridge.brushStops,Object.values(responses.warm_limestone));
   assert.notEqual(bridge.brushStops,intent.brushStops);

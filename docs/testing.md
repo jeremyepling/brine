@@ -13,7 +13,7 @@ These tests exercise deterministic tower edits, material revisions, guarded writ
 
 Run the Node suite above for request gating, stack bounds, invalid identifiers, full inventories, hotbar placement, late slot conflicts, cancellation and lost acknowledgements. The opt-in `node --experimental-strip-types scripts/check-agent-session.mjs` checks a signed-in Codex conversation, including spoken numbers in text and a negative follow-up, without accessing a microphone or world.
 
-For live testing, use a disposable copy of the Fabric 26.3 lab with its own authenticated bridge, matching port in the copied listener, private session and unpaused Creative player. Leave three slots empty, remove any existing oak planks, torches and lanterns from the fixture player and wait for **Studio ready**. From the test checkout run `node --experimental-strip-types experiments/studio-supplies.mjs --lab-root PATH` with the copied project root. The fixture sends real addressed player chat, verifies exact stacks and checks preview, screenshot inspection and negation against inventory, nearby blocks and the build journal. It cleans up only matching plain stacks in previously empty slots, compares the original inventory and writes a private receipt. Discard the lab copy on any cleanup error.
+For live testing, use a disposable copy of the Fabric 26.3 lab with its own authenticated bridge, matching port in the copied listener, private session and unpaused Creative player. Leave three slots empty, remove any existing oak planks, torches and lanterns from the fixture player and wait for **Brine ready**. From the test checkout run `node --experimental-strip-types experiments/brine-supplies.mjs --lab-root PATH` with the copied project root. The fixture sends real addressed player chat, verifies exact stacks and checks preview, screenshot inspection and negation against inventory, nearby blocks and the build journal. It cleans up only matching plain stacks in previously empty slots, compares the original inventory and writes a private receipt. Discard the lab copy on any cleanup error.
 
 For human voice acceptance, enable voice, close chat and hold F8 until **Listening**. Say “Preview give me three oak planks, two torches and a lantern.” Release, check the transcript and proposed counts and confirm that no items appeared. Repeat without “preview” in the disposable lab. The synthetic speech check cannot measure microphone quality.
 
@@ -33,7 +33,7 @@ Use `node --experimental-strip-types experiments/architectural-patina.mjs --lab-
 
 In a disposable copy with its own authenticated port, the original riverbanks and the feature listener running, use `node --experimental-strip-types experiments/bridge-weathering.mjs --lab-root <copied-project>`. The case exercises addressed player chat, two finish strengths, a protected block and undo, with fixed-camera captures at each finish. [Player instructions](current-milestone.md)
 
-Historical behavior before in-memory mode. The initial run encountered an archived Codex conversation before construction. A separate signed-in App Server check used a copy of that archived session reference and verified automatic creation, permission checks and persistence of a fresh planner thread. Studio keeps its local bridge records and recent chat across that transition.
+Historical behavior before in-memory mode. The initial run encountered an archived Codex conversation before construction. A separate signed-in App Server check used a copy of that archived session reference and verified automatic creation, permission checks and persistence of a fresh planner thread. Brine keeps its local bridge records and recent chat across that transition.
 
 ### Curved bridge and backend comparison
 
@@ -48,7 +48,7 @@ The chat case records exact requests and checks the bank approaches, curvature, 
 
 ### Parametric tower revisions
 
-Start the listener and game in a disposable Studio copy with its own authenticated loopback port and a clear selection. Run `node experiments/parametric-tower.mjs --lab-root <copied-project>`. The fixture uses addressed chat to build a small copper tower, raises its roof by four blocks, moves the entrance to the south, and undoes the revisions. It checks each state against an independent shape calculation, including a hand-placed sea lantern in the roof and air around the building. The private receipt contains the chat text, verified edit counts and timings.
+Start the listener and game in a disposable Brine copy with its own authenticated loopback port and a clear selection. Run `node experiments/parametric-tower.mjs --lab-root <copied-project>`. The fixture uses addressed chat to build a small copper tower, raises its roof by four blocks, moves the entrance to the south, and undoes the revisions. It checks each state against an independent shape calculation, including a hand-placed sea lantern in the roof and air around the building. The private receipt contains the chat text, verified edit counts and timings.
 
 ### Hillside roof revision
 
@@ -66,9 +66,9 @@ Run the no-block-edit collaboration case with the normal listener active: `node 
 
 ## Native marker menu
 
-To check the menu, use a disposable Studio installation with its own listener and aim at solid ground in Creative. Run `node experiments/marker-menu.mjs --lab-root <copied-project>`. Press the bound menu key at each of its two prompts. The fixture operates the native widgets, compares the saved point to an independent raycast, selects it, captures the screens and restores the previous marker state.
+To check the menu, use a disposable Brine installation with its own listener and aim at solid ground in Creative. Run `node experiments/marker-menu.mjs --lab-root <copied-project>`. Press the bound menu key at each of its two prompts. The fixture operates the native widgets, compares the saved point to an independent raycast, selects it, captures the screens and restores the previous marker state.
 
-The Fabric 26.3 run passed on November 24, 2026. Two J keypresses opened the menu. Saving created a point at the independently measured block `(-34, 115, 40)`. Picking **Use this point** set the listener's selection to that marker. Cleanup restored the previous marker list and selection. [In-game menu capture](../screenshots/studio-marker-menu.png)
+The Fabric 26.3 run passed on November 24, 2026. Two J keypresses opened the menu. Saving created a point at the independently measured block `(-34, 115, 40)`. Picking **Use this point** set the listener's selection to that marker. Cleanup restored the previous marker list and selection. [In-game menu capture](../screenshots/brine-marker-menu.png)
 
 ## Human acceptance
 
@@ -76,12 +76,12 @@ For Milestone 1, record an hour of actual building from the player's perspective
 
 ## Loaded paint atlas, placement and private sessions
 
-1. Run the Node tests above, including `codex-runtime.test.mjs`, `paint-insights.test.mjs`, `studio-state.test.mjs` and `worldedit.test.mjs`. The signed-in session check verifies a fresh in-memory thread can recall a test nickname from the saved local message window. Confirm no new planner chat in Recents.
-2. In a private Fabric 26.3 lab copy with a separate authenticated loopback port, build the current menu client and install Block & Brush. Use an empty bridge plot, a fresh listener directory and singleplayer Creative. Run `node --experimental-strip-types experiments/studio-paint-study.mjs --lab-root PATH`. The reply should relate brighter gold to a focal use. The journal and all 9,234 cells must stay unchanged. Require a loaded atlas response and no new persisted thread ID.
-3. Run `node --experimental-strip-types experiments/subtle-bridge.mjs --lab-root PATH` with the same private listener. This changes the test lab to clear noon, uses two named markers and compares the entire plot with a curved bridge on the default resources. Check the backend and ordered finish roles. It changes a deck block to a lantern, checks that Studio undo preserves it, removes the fixture and confirms baseline restoration. [Live result](paint-and-placement.md#live-example)
+1. Run the Node tests above, including `codex-runtime.test.mjs`, `paint-insights.test.mjs`, `brine-state.test.mjs` and `worldedit.test.mjs`. The signed-in session check verifies a fresh in-memory thread can recall a test nickname from the saved local message window. Confirm no new planner chat in Recents.
+2. In a private Fabric 26.3 lab copy with a separate authenticated loopback port, build the current menu client and install Block & Brush. Use an empty bridge plot, a fresh listener directory and singleplayer Creative. Run `node --experimental-strip-types experiments/brine-paint-study.mjs --lab-root PATH`. The reply should relate brighter gold to a focal use. The journal and all 9,234 cells must stay unchanged. Require a loaded atlas response and no new persisted thread ID.
+3. Run `node --experimental-strip-types experiments/subtle-bridge.mjs --lab-root PATH` with the same private listener. This changes the test lab to clear noon, uses two named markers and compares the entire plot with a curved bridge on the default resources. Check the backend and ordered finish roles. It changes a deck block to a lantern, checks that Brine undo preserves it, removes the fixture and confirms baseline restoration. [Live result](paint-and-placement.md#live-example)
 4. The isolated executor fixture `node --experimental-strip-types experiments/fast-placement.mjs --lab-root PATH` separately tests the player clipboard and player history. Run on a disposable copy. A previous user's clipboard is never a test fixture.
 
-5. In a fresh, empty private plot run `node --experimental-strip-types experiments/intent-bridge.mjs --lab-root PATH`. Use the matching Studio client, current Block & Brush, Codex provider and clear selection. This creates a bridge, switches from quiet patches to a lightening gradient, tints just its north masonry and then fades that side from blackstone to moss. Compare the full plot after each step and the north envelope independently. Inspect the four matching views, the private paint receipts, the undo sequence and the surviving manual lantern.
+5. In a fresh, empty private plot run `node --experimental-strip-types experiments/intent-bridge.mjs --lab-root PATH`. Use the matching Brine client, current Block & Brush, Codex provider and clear selection. This creates a bridge, switches from quiet patches to a lightening gradient, tints just its north masonry and then fades that side from blackstone to moss. Compare the full plot after each step and the north envelope independently. Inspect the four matching views, the private paint receipts, the undo sequence and the surviving manual lantern.
 
 ## Existing build paint
 
@@ -91,11 +91,11 @@ For Minecraft, prepare the private 26.3 lab above with the matching menu and lis
 
 ### Pack voice
 
-Run `node --test scripts/pack-voice.test.mjs scripts/studio-voice.test.mjs` and `node scripts/check-voice.mjs`. The latter uses synthetic speech. Build each target through the workspace runner as shown in [pack voice](pack-voice.md). The packClient task runs the shared Java tests. In a disposable private client verify HUD delivery, denial without permission, an authorized plain stack, a replay and a stale session. Check for exactly one enabled jar per profile with the artifact SHA-512. For an end-to-end hardware test hold the profile key, say “give me four stone” and release. Switch out of Minecraft mid-hold and verify no delayed request is accepted.
+Run `node --test scripts/pack-voice.test.mjs scripts/brine-voice.test.mjs` and `node scripts/check-voice.mjs`. The latter uses synthetic speech. Build each target through the workspace runner as shown in [pack voice](pack-voice.md). The packClient task runs the shared Java tests. In a disposable private client verify HUD delivery, denial without permission, an authorized plain stack, a replay and a stale session. Check for exactly one enabled jar per profile with the artifact SHA-512. For an end-to-end hardware test hold the profile key, say “give me four stone” and release. Switch out of Minecraft mid-hold and verify no delayed request is accepted.
 
 #### Live registry check
 
-In a disposable singleplayer client with a test mod, request a stack of an unstackable modded tool by its displayed name and a stack of ender pearls. Verify one tool and the current pearl limit. Inspect `worldstudio/catalog.json` locally for the resolved IDs, translated names, mod labels and limits. Ask again after a language change and confirm a new request ID and current translations. Change the installed item set only in a separate test instance and relaunch. An absent item or duplicate display name should leave all slots untouched. Repeat with a mod qualifier to resolve the ambiguity. Replay a consumed reply and submit a mismatched expected stack size separately. Neither may add items.
+In a disposable singleplayer client with a test mod, request a stack of an unstackable modded tool by its displayed name and a stack of ender pearls. Verify one tool and the current pearl limit. Inspect `brine/catalog.json` locally for the resolved IDs, translated names, mod labels and limits. Ask again after a language change and confirm a new request ID and current translations. Change the installed item set only in a separate test instance and relaunch. An absent item or duplicate display name should leave all slots untouched. Repeat with a mod qualifier to resolve the ambiguity. Replay a consumed reply and submit a mismatched expected stack size separately. Neither may add items.
 
 The Node pack voice tests also simulate registry replacement, limits of 1, 16, 64 and 99, dropped list entries, cancellation and session changes. The shared Java tests cover request freshness, replay and changed limits. Use the 1.21.1 Fabric Gradle target for that build so Loom runs on its supported JDK while emitting Java 21 bytecode.
 
@@ -103,13 +103,13 @@ The Node pack voice tests also simulate registry replacement, limits of 1, 16, 6
 
 Run `node --test scripts/pack-controls.test.mjs scripts/pack-voice.test.mjs` for parsing, session changes, limits, ambiguous registry entries, typed file replay and the voice-disabled host loop. The shared Java matrix includes the action allowlist, cross-version rule names, conflicting enchantments and hand identity checks.
 
-In a private NeoForge 1.21.1 test copy follow `scripts/check-pack-controls.py`. Run `prepare ROOT` before the guarded scripted client starts, `drive ROOT` while connected, and `verify ROOT` after a clean save and exit. The script requires an isolated temporary copy and a spare hotbar slot. Verify the exact saved tool components, unchanged unrelated slots, mode, daylight, fire spread and weather. Separately run the local host against a fresh private profile with voice disabled, submit `/studio set the time to midnight` from the chat screen and verify 18000 ticks with daylight cycling disabled.
+In a private NeoForge 1.21.1 test copy follow `scripts/check-pack-controls.py`. Run `prepare ROOT` before the guarded scripted client starts, `drive ROOT` while connected, and `verify ROOT` after a clean save and exit. The script requires an isolated temporary copy and a spare hotbar slot. Verify the exact saved tool components, unchanged unrelated slots, mode, daylight, fire spread and weather. Separately run the local host against a fresh private profile with voice disabled, submit `/brine set the time to midnight` from the chat screen and verify 18000 ticks with daylight cycling disabled.
 
 For 0.1.4 the private NeoForge 1.21.1 run passed both checks. It discovered 78 command roots and 42 enchantments. All other targets received build and unit checks. The Windows helper passed synthetic speech. Physical microphone and full third-party pack gameplay remain untested.
 
 #### brine in a test pack
 
-Run `node --test scripts/pack-assistant.test.mjs scripts/pack-controls.test.mjs scripts/pack-voice.test.mjs` and the complete Studio suite. The pack tests check that only a leading standalone mention is intercepted, including mixed case, whitespace, commas and colons. Verify both loader manifests still advertise the same mod ID and display lowercase brine.
+Run `node --test scripts/pack-assistant.test.mjs scripts/pack-controls.test.mjs scripts/pack-voice.test.mjs` and the complete Brine suite. The pack tests check that only a leading standalone mention is intercepted, including mixed case, whitespace, commas and colons. Verify both loader manifests still advertise the same mod ID and display lowercase brine.
 
 Use the guarded, muted scripted client with the matching built jar in a private NeoForge 1.21.1 game directory. `scripts/check-pack-assistant.py` expects the same authorized Survival baseline as the controls smoke case with two free hotbar slots. Follow the fixture header and point each phase at the same disposable root.
 
@@ -132,3 +132,7 @@ The packaged 0.1.6 NeoForge 1.21.1 client passed this test in a private Survival
 ### Contextual references
 
 Run `scripts/pack-context.test.mjs` with the full Node suite and FocusTest in the shared Java matrix. The isolated NeoForge 1.21.1 fixture is [TypedCheck.java](../experiments/pack-context/TypedCheck.java). Follow the header and [checker instructions](../scripts/check-pack-context.py). After shutdown use `python -B scripts/check-pack-context.py ROOT` with the private run root. In Survival with a named pearl stack selected while facing a crafting table, “what is this” must identify the table. Check the separate hand answer, live 2×2 recipe, stale slot refusal, fresh 16-pearl retry, and “give me 3 of these” delivering tables. Verify the original named stack, saved inventory, session and journal. Do not commit the private histories or saves.
+
+## brine rename and upgrade
+
+Use the installed Workbench Invoke-MinecraftParity.ps1 with the brine checkout and Full scope. Check the exact mod ID, game, loader, version and entry point in every jar. Run check-pack-context.py on the private 1.21.1 NeoForge fixture with the matching host. Compare the installed bytes against the tested client. TravelTest covers reading a legacy place file and subsequent writes without losing the old copy. Verify the lab jar separately in its own profile.

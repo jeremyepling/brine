@@ -5,15 +5,15 @@ import {join,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {setTimeout as sleep} from "node:timers/promises";
 import {CodexRuntime} from "./codex-runtime.mjs";
-import {spokenInteger,supplyRequest,planPackSupplies,simpleGive,giveInput,enchantingRequest,planEnchantments} from "./studio-supplies.mjs";
-import {createVoice} from "./studio-voice.mjs";
+import {spokenInteger,supplyRequest,planPackSupplies,simpleGive,giveInput,enchantingRequest,planEnchantments} from "./brine-supplies.mjs";
+import {createVoice} from "./brine-voice.mjs";
 
 const schema={type:"object",additionalProperties:false,required:["message","items"],properties:{
   message:{type:"string"},items:{type:"array",items:{type:"object",additionalProperties:false,
     required:["name","quantity","unit"],properties:{
       name:{type:"string"},quantity:{type:"integer"},unit:{enum:["items","stacks"],type:"string"}
     }}}}};
-const stateRoot=process.env.WORLDSTUDIO_VOICE_STATE??fileURLToPath(new URL("../local/pack-voice/",import.meta.url));
+const stateRoot=process.env.BRINE_VOICE_STATE??fileURLToPath(new URL("../local/pack-voice/",import.meta.url));
 
 // Only these intents can reach the integrated server. A chat answer, including
 // anything returned by Codex, can never be a command. Keep version spelling in Java.
@@ -39,7 +39,7 @@ const quantities={
 // consumes the typed mention before it reaches the local host.
 function addressedText(input) {
   const text=input.trim().replace(/[.!?]+$/,"").trim();
-  const address=text.match(/^(?:(?:hey|hi|ok|okay)[, ]+)?(?:@?brine|@?studio)(?:$|[:,\s]+)/i);
+  const address=text.match(/^(?:(?:hey|hi|ok|okay)[, ]+)?@?brine(?:$|[:,\s]+)/i);
   return address?text.slice(address[0].length).trim()||"help":text;
 }
 
@@ -68,7 +68,7 @@ function gameRule(text) {
 
 function directPhrase(input) {
   return input.trim().toLowerCase().replace(/’/g,"'").replace(/\s+/g," ")
-    .replace(/^(?:(?:hey|hi|studio|codex|please|okay|ok)[, ]+)+/,"")
+    .replace(/^(?:(?:hey|hi|brine|codex|please|okay|ok)[, ]+)+/,"")
     .replace(/^(?:can|could|would|will) you (?:please )?/,"")
     .replace(/(?:,? please)?[.!?]*$/,"").replace(/^(?:\/\s*|slash )/,"");
 }
@@ -397,7 +397,7 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
 function completeExtraction(text,items) {
   if(!Array.isArray(items))return false;
   const normalize=s=>s.toLowerCase().replace(/[.!?]+(?=\s|$)/g,"").replace(/\s+/g," ").trim();
-  let rest=" "+normalize(text).replace(/^(?:(?:hey|hi|studio|codex|please|okay|ok)[,\s]+)+/,"")
+  let rest=" "+normalize(text).replace(/^(?:(?:hey|hi|brine|codex|please|okay|ok)[,\s]+)+/,"")
     .replace(/,?\s+please$/,"").replace(/[,;]\s*/g," , ")+" ";
   for(const item of items) {
     if(typeof item?.name!=="string" || !item.name.trim())return false;
@@ -411,12 +411,12 @@ function completeExtraction(text,items) {
 // A new request for every grant picks up the current language, loaded items and stack components.
 // Only a reply to this nonce from this player's current session can authorize the lookup.
 export async function liveCatalog(root,session,signal,full=false) {
-  const dir=join(root,"worldstudio"),id=randomUUID(),time=Date.now();
+  const dir=join(root,"brine"),id=randomUUID(),time=Date.now();
   const tmp=join(dir,id+".tmp"),target=join(dir,"catalog.json");
   async function check() {
     signal?.throwIfAborted();
     const h=await heartbeat(root);
-    if(!sameSession(session,h) || !h.ready || !h.canGive)throw Error("Studio session changed.");
+    if(!sameSession(session,h) || !h.ready || !h.canGive)throw Error("Brine session changed.");
   }
   await check();
   try{
@@ -443,7 +443,7 @@ export async function liveCatalog(root,session,signal,full=false) {
 
 export async function heartbeat(root,now=Date.now()) {
   try {
-    const file=join(root,"worldstudio","heartbeat.json");
+    const file=join(root,"brine","heartbeat.json");
     if((await stat(file)).size>16384)return null;
     const h=JSON.parse(await readFile(file,"utf8"));
     if(!Number.isSafeInteger(h.time) || Math.abs(now-h.time)>2500 || !Number.isSafeInteger(h.pid) || h.pid<=0 ||
@@ -455,7 +455,7 @@ export async function heartbeat(root,now=Date.now()) {
 export function sameSession(a,b){return Boolean(a && b && a.pid===b.pid && a.session===b.session);}
 
 export async function post(root,session,data,signal) {
-  const dir=join(root,"worldstudio"),file=join(dir,"reply.json");
+  const dir=join(root,"brine"),file=join(dir,"reply.json");
   // Keep the previous reply intact until consumed. Expired files are safe to replace.
   for(let retry=0;retry<20;retry++) {
     const pending=await stat(file).catch(()=>null);
@@ -480,7 +480,7 @@ export async function post(root,session,data,signal) {
 // File requests are local to the game directory. Claim once, remember IDs
 // for this session, and never move queued text from one world to another.
 export async function readTyped(root,session,seen,withId=false) {
-  const dir=join(root,"worldstudio"),claim=join(dir,randomUUID()+".claim");
+  const dir=join(root,"brine"),claim=join(dir,randomUUID()+".claim");
   try {await rename(join(dir,"text-request.json"),claim);}
   catch(e){if(e.code==="ENOENT")return;throw e;}
   try{
@@ -498,7 +498,7 @@ export async function readTyped(root,session,seen,withId=false) {
 
 async function commands(root,session) {
   try{
-    const file=join(root,"worldstudio","commands.json");
+    const file=join(root,"brine","commands.json");
     if((await stat(file)).size>1024*1024)return;
     const current=JSON.parse(await readFile(file,"utf8"));
     if(current.session!==session.session || !Array.isArray(current.commands))return;
@@ -633,7 +633,7 @@ export async function watch(profiles,signal) {
   try{
     while(!signal.aborted){
       for(const [key,root] of Object.entries(profiles)){
-        if(!/^[a-z0-9-]+$/.test(key))throw Error("Invalid Studio profile.");
+        if(!/^[a-z0-9-]+$/.test(key))throw Error("Invalid Brine profile.");
         const h=await heartbeat(root),old=active.get(key);
         if(old && !sameSession(h,old.h)){await old.close();active.delete(key);}
         if(h?.ready && !active.has(key))active.set(key,await attach(root,key,h));
@@ -648,9 +648,9 @@ if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).
   const config=JSON.parse((await readFile(process.argv[2],"utf8")).replace(/^\uFEFF/,""));
   const stop=new AbortController();
   // A successful main deployment switches hosts between runs without killing unrelated Node processes.
-  const marker=process.env.WORLDSTUDIO_REVISION_FILE;
+  const marker=process.env.BRINE_REVISION_FILE;
   if(marker)setInterval(async()=>{
-    try{if((await readFile(marker,"utf8")).trim()!==process.env.WORLDSTUDIO_REVISION)stop.abort();}
+    try{if((await readFile(marker,"utf8")).trim()!==process.env.BRINE_REVISION)stop.abort();}
     catch{stop.abort();}
   },2500).unref();
   for(const event of ["SIGINT","SIGTERM"])process.on(event,()=>stop.abort());

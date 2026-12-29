@@ -101,7 +101,7 @@ export function painterlyStone(p:Voxel, intent:ArtisticIntent, foundation:number
   const foundationShade=.085*Math.max(0,1-Math.max(0,p.y-foundation)/6);
   const tone=.90*macro+.44*medium-foundationShade;
   if (intent.texture==="subtle") {
-    // Block & Brush chose the four materials. Reuse the existing Studio field unchanged.
+    // Block & Brush chose the four materials. Reuse the existing Brine field unchanged.
     const [shadow,midtone,base,light]=intent.brushStops!;
     const levels=thresholds.balanced;
     return tone<levels.shadow ? shadow : tone<levels.midtone ? midtone : tone>levels.light ? light : base;

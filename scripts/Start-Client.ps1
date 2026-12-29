@@ -16,7 +16,7 @@ try {
     try { $listener.Connect('127.0.0.1',25639); $occupied=$true } catch [Net.Sockets.SocketException] {}
     if ($occupied) {
         if ($WithChat) {
-            Write-Output 'Port 25639 is in use. Studio will connect when the authorized lab is open.'
+            Write-Output 'Port 25639 is in use. Brine will connect when the authorized lab is open.'
             return
         }
         throw 'Port 25639 already has a listener. Use the running instance or stop it first.'

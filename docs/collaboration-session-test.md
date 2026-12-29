@@ -2,17 +2,17 @@
 
 ## Scripted player chat
 
-**Case** `in-game-collaboration-session`. Run from the installed World Studio project on Windows with Fabric 26.3, Node 22.16+ and PowerShell 7 on PATH. Open the disposable `WorldStudioLab` in Creative, resume the Overworld, aim steadily at a solid block near the hillside tower and wait for **Studio ready**. Use a quiet interval with the listener idle and no other player requests in flight. The test sends its own messages through the normal player chat sender.
+**Case** `in-game-collaboration-session`. Run from the installed brine project on Windows with Fabric 26.3, Node 22.16+ and PowerShell 7 on PATH. Open the disposable `WorldStudioLab` in Creative, resume the Overworld, aim steadily at a solid block near the hillside tower and wait for **Brine ready**. Use a quiet interval with the listener idle and no other player requests in flight. The test sends its own messages through the normal player chat sender.
 
 ```powershell
 node experiments/collaboration-session.mjs --restart
 ```
 
-The full case performs a graceful listener stop and starts it again with the project's background launcher. The Minecraft client stays open. The shorter invocation, `node experiments/collaboration-session.mjs`, exercises the marker and conversation checks on the existing listener. Use the full invocation to verify recall from the private Studio log.
+The full case performs a graceful listener stop and starts it again with the project's background launcher. The Minecraft client stays open. The shorter invocation, `node experiments/collaboration-session.mjs`, exercises the marker and conversation checks on the existing listener. Use the full invocation to verify recall from the private Brine log.
 
 | Check | Observable success |
 | --- | --- |
-| Mark the pointed block | The in-game reply names the unique trial marker and gives the coordinates independently measured by a bridge raycast. Listing shows it, selection changes to it, and `@studio where` identifies the aim and selection. |
+| Mark the pointed block | The in-game reply names the unique trial marker and gives the coordinates independently measured by a bridge raycast. Listing shows it, selection changes to it, and `@brine where` identifies the aim and selection. |
 | Converse | The player introduces a random test code and later asks for it without including the code in the question. The answer in the Minecraft HUD contains the original code. |
 | Reconnect | A fresh listener reports ready, discovers the saved marker and selection, and answers the follow-up with the same code. No saved thread ID is required. |
 | Restore the lab | The fixture restores the previous selection through chat and forgets only its trial marker. Its ending marker list and edit history match the baseline. All 2,700 sampled block states around the current roof match their before snapshot. |

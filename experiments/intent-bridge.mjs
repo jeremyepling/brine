@@ -19,7 +19,7 @@ const masonry = fixedMesh.filter(cell => cell.material === "andesite");
 let support = false, camera = false;
 
 async function chat(input, accept) {
-  const turn = {message:`@studio ${input}`};
+  const turn = {message:`@brine ${input}`};
   report.turns.push(turn);
   turn.reply = await logReply(local, async () => {
     const sent = await client.tool("send_chat", {message:turn.message});
@@ -127,10 +127,10 @@ async function capture(filename) {
 }
 
 try {
-  const [status] = await chat("status", /^Studio ready\. Provider: [^.]+\./i);
+  const [status] = await chat("status", /^Brine ready\. Provider: [^.]+\./i);
   assert.match(status, /Provider: codex\./i, "Start the listener with signed-in Codex");
   const original = await read("state.json"), originalSession = await read("session.json");
-  assert.equal(originalSession.selection, null, "Start with the Studio selection clear");
+  assert.equal(originalSession.selection, null, "Start with the Brine selection clear");
   assert.ok(!original.active && !original.history.at(-1)?.partial);
   assert.ok(!originalSession.markers.some(m => [west, east].includes(m.name)));
   const blank = await snapshot(client);
@@ -206,7 +206,7 @@ try {
   assert.deepEqual(restoredFade.history, faded.history);
   assert.deepEqual(restoredFade.bridges, faded.bridges);
 
-  report.phase = "guarded Studio undo";
+  report.phase = "guarded Brine undo";
   const point = changed[0], coords = point.replaceAll(",", " ");
   assert.notEqual(fade.get(point), air);
   await command(client, `execute if block ${coords} ${fade.get(point)} run setblock ${coords} ${lantern}`);

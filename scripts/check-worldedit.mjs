@@ -20,7 +20,7 @@ async function scan(from,to){
 }
 const a=xyz(-35,170,-35), b=xyz(-32,171,-34), p=xyz(-26,176,-27);
 const pos=n=>[n.x,n.y,n.z].join(",");
-const diskName="studio_probe_"+Date.now();
+const diskName="brine_probe_"+Date.now();
 try{
   const screen=await tool("get_screen");if(screen.lastWorldId!=="sp:WorldStudioLab"||!screen.inWorld)throw Error("Wrong world");
   const area=await scan(xyz(-38,167,-39),xyz(-16,180,-19));if(area.count)throw Error("Initial test footprint must be empty");

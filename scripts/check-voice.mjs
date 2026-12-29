@@ -4,9 +4,9 @@ import {mkdtemp,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {promisify} from "node:util";
-import {compileVoiceHost} from "./studio-voice.mjs";
+import {compileVoiceHost} from "./brine-voice.mjs";
 
-const temp=await mkdtemp(join(tmpdir(),"worldstudio-speech-test-"));
+const temp=await mkdtemp(join(tmpdir(),"brine-speech-test-"));
 try {
   const exe=await compileVoiceHost(temp);
   const {stdout}=await promisify(execFile)(exe,["--test","en-US"],{windowsHide:true,timeout:35000});

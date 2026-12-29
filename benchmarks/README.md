@@ -31,9 +31,9 @@ Each method started with the same design and world state in a disposable Fabric 
 | Build a tower | 375 | 31.18 s | 639 | 0.64 s | 15 |
 | Move the doorway to the opposite side | 27 | 3.39 s | 79 | 2.38 s | 53 |
 
-Guarded fills check world, player and block state as the edit progresses. The WorldEdit path pastes changed solid blocks with `//paste -a -o` and handles intentional removals with separate guarded fills. Both methods excluded a manual edit present at planning time. After the edit, the fixture placed a lantern on a changed block. Studio undo preserved the lantern on both revision workloads. WorldEdit undo restored its previous block there.
+Guarded fills check world, player and block state as the edit progresses. The WorldEdit path pastes changed solid blocks with `//paste -a -o` and handles intentional removals with separate guarded fills. Both methods excluded a manual edit present at planning time. After the edit, the fixture placed a lantern on a changed block. Brine undo preserved the lantern on both revision workloads. WorldEdit undo restored its previous block there.
 
-Use a schematic for a fresh placement where the destination is clear. Use Studio's guarded editor for conversational revisions where the player may continue building. These are single measurements on one PC with zero model calls. The MCP counts include checks and readback. This run did not measure frame times, server tick duration or memory.
+Use a schematic for a fresh placement where the destination is clear. Use Brine's guarded editor for conversational revisions where the player may continue building. These are single measurements on one PC with zero model calls. The MCP counts include checks and readback. This run did not measure frame times, server tick duration or memory.
 
 To reproduce, launch a disposable lab copy and run `node --experimental-strip-types benchmarks/bridge-backends.mjs --lab-root <copied-project>`. [Harness](bridge-backends.mjs)
 

@@ -7,13 +7,13 @@ apply from: 'shared.gradle'
 neoForge {
     version = pins.neo
     mods {
-        worldstudio_menu { sourceSet sourceSets.main }
+        brine { sourceSet sourceSets.main }
     }
     runs {
         client {
             client()
-            gameDirectory = file(findProperty('studioRunDir') ?: 'run')
-            if (project.hasProperty('studioClientArgs')) programArguments.addAll(project.studioClientArgs.split(' ').toList())
+            gameDirectory = file(findProperty('brineRunDir') ?: 'run')
+            if (project.hasProperty('brineClientArgs')) programArguments.addAll(project.brineClientArgs.split(' ').toList())
         }
     }
 }

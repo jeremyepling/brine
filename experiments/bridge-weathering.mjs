@@ -42,7 +42,7 @@ async function survey() {
 }
 
 async function chat(input,pattern) {
-  const message = "@studio "+input, started = performance.now();
+  const message = "@brine "+input, started = performance.now();
   const event = {phase:report.phase,message};
   report.requests.push(event);
   const line = await logReply(local,async () => {
@@ -52,7 +52,7 @@ async function chat(input,pattern) {
     if (!line.startsWith("[AI] ")) return false;
     const text = line.slice(5);
     if (pattern.test(text)) return true;
-    if (/^(Working|Thinking|Applying|Undoing|Studio ready|Planning|Previewing|Surveying|Exporting|Designing)\b/i.test(text)) return false;
+    if (/^(Working|Thinking|Applying|Undoing|Brine ready|Planning|Previewing|Surveying|Exporting|Designing)\b/i.test(text)) return false;
     throw Error("Unexpected reply to "+message+": "+line);
   });
   event.reply = line;

@@ -2,7 +2,7 @@
 
 Use a disposable 1.21.1 NeoForge ScriptedClient with the typed ChatScreen
 fixture in experiments/pack-context/TypedCheck.java and a copy of the authorized Survival saves/playtest baseline. Install
-the 0.1.7 client and start the matching host with a private typed profile.
+the current pack client and start the matching host with a private typed profile.
 Disable recognition and give the JVM and host the same empty BRINE_HISTORY_DIR
 at ROOT/history. Save the guarded launcher output to ROOT/typed-client.log.
 
@@ -18,6 +18,7 @@ import runpy
 from uuid import UUID
 
 
+VERSION = (Path(__file__).resolve().parents[1] / "pack-client/version.txt").read_text().strip()
 controls = runpy.run_path(str(Path(__file__).with_name("check-pack-controls.py")))
 require, snapshot = (controls[key] for key in ("require", "snapshot"))
 
@@ -42,8 +43,8 @@ def check_client(root, log):
             and "Minecraft playtest: all sound muted" in launcher,
             "Expected the protected, muted scripted client")
     require("Minecraft 1.21.1 (minecraft)" in log and "(neoforge)" in log
-            and re.search(r"^\s+brine 0\.1\.7 \(worldstudio_menu\)$", log, re.MULTILINE),
-            "Expected Brine 0.1.7 on Minecraft 1.21.1 NeoForge")
+            and re.search(rf"^\s+brine {re.escape(VERSION)} \(brine\)$", log, re.MULTILINE),
+            f"Expected brine {VERSION} on Minecraft 1.21.1 NeoForge")
     require("CONTEXT_INITIAL table=0,202,3 held=minecraft:ender_pearl count=2 swap=minecraft:stick" in launcher,
             "Missing controlled crosshair and inventory setup")
     markers = re.findall(r"^CONTEXT_(SUBMITTED|VERIFIED) (\d+) (.+)$", launcher, re.MULTILINE)
@@ -68,7 +69,7 @@ def check_client(root, log):
 
 
 def check_history(root, ids):
-    heartbeat = json.loads((root / "game/worldstudio/heartbeat.json").read_text(encoding="utf8"))
+    heartbeat = json.loads((root / "game/brine/heartbeat.json").read_text(encoding="utf8"))
     session = heartbeat["session"]
     grouped = defaultdict(list)
     for path in sorted((root / "history").glob("*.jsonl")):
@@ -91,7 +92,7 @@ def check_history(root, ids):
         request, decision, result = events
         context = dict(source="chat", text=prompt, world="playtest", profile="game", mode="survival",
                        dimension="minecraft:overworld", minecraft="1.21.1", loader="neoforge",
-                       version="0.1.7", canGive=True, canControl=True)
+                       version=VERSION, canGive=True, canControl=True)
         for key, value in context.items():
             require(request.get(key) == value, f"Turn {index} has wrong request {key}")
         require(decision.get("profileKey") == "typed" and decision.get("route") == "local",

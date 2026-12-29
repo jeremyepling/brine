@@ -3,11 +3,11 @@ import {mkdtemp,readFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {randomBytes} from "node:crypto";
-import {StudioSession} from "./studio-session.mjs";
-import {createPlanner} from "./studio-planner.mjs";
+import {BrineSession} from "./brine-session.mjs";
+import {createPlanner} from "./brine-planner.mjs";
 
 // Signed-in, opt-in test. Uses a fresh private session and never opens Minecraft.
-const directory=await mkdtemp(join(tmpdir(),"worldstudio-session-check-"));
+const directory=await mkdtemp(join(tmpdir(),"brine-session-check-"));
 const token="Cairn-"+randomBytes(4).toString("hex");
 const file=join(directory,"agent-session.json");
 const context=request=>({request,site:{hit:null,selected:null,markers:[]},towers:{},recent:[]});
@@ -15,7 +15,7 @@ const opts={directory,world:"runtime-test",player:"test"};
 let planner=createPlanner(opts);
 try {
   const scope={world:opts.world,player:opts.player,dimension:"minecraft:overworld"};
-  const log=new StudioSession(directory,scope);
+  const log=new BrineSession(directory,scope);
   const reminder="Remember the exact project nickname "+token+". This is only a conversation.";
   const first=await planner.ask(context(reminder));
   log.record("user",reminder);
@@ -24,7 +24,7 @@ try {
   await assert.rejects(readFile(file),{code:"ENOENT"});
   await planner.close();
   planner=createPlanner(opts);
-  const second=await planner.ask({...context("What exact nickname did I ask you to remember last turn?"),recent:new StudioSession(directory,scope).recent});
+  const second=await planner.ask({...context("What exact nickname did I ask you to remember last turn?"),recent:new BrineSession(directory,scope).recent});
   assert.equal(second.action,"answer");
   assert.ok(second.message.includes(token),"Previous turn was not recalled.");
   await assert.rejects(readFile(file),{code:"ENOENT"});

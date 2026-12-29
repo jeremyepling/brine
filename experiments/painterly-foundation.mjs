@@ -39,14 +39,14 @@ async function survey(){
   return map;
 }
 async function chat(input,accept){
-  const message="@studio "+input, started=performance.now(),event={phase:report.phase,message};
+  const message="@brine "+input, started=performance.now(),event={phase:report.phase,message};
   report.inputs.push(event);
   const reply=await logReply(local,async()=>{
     const r=await client.tool("send_chat",{message});assert.ok(r.sent && !r.asCommand);
   },line=>{
     if(!line.startsWith("[AI] "))return false;
     const body=line.slice(5);
-    if(/^(Working|Thinking|Applying|Undoing|Studio ready|Planning|Previewing|Surveying|Designing)\b/i.test(body))return false;
+    if(/^(Working|Thinking|Applying|Undoing|Brine ready|Planning|Previewing|Surveying|Designing)\b/i.test(body))return false;
     if(accept.test(body))return true;
     throw Error("Unexpected reply to "+message+": "+body);
   });

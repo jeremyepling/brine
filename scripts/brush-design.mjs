@@ -21,7 +21,7 @@ const gradients=["vertical","horizontal"];
 const effects=["ground","shadow","runoff"];
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
-// Studio resolves references and owns bounds and replay. The brush chooses the actual blocks.
+// Brine resolves references and owns bounds and replay. The brush chooses the actual blocks.
 export async function finishNative(next,base,d,kind,{catalog,compose}) {
   const art=next.artisticIntent, old=base.artisticIntent;
   if(!art)return next;

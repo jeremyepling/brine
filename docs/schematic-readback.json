@@ -5,7 +5,7 @@
   ],
   "load": [
     "Clipboard cleared.",
-    "studio_probe_1795523475482.schem loaded. Paste it with //paste"
+    "brine_probe_1795523475482.schem loaded. Paste it with //paste"
   ],
   "emptied": {
     "command": "fill -35 170 -35 -32 171 -34 air",

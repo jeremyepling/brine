@@ -8,7 +8,7 @@ import {parseArgs} from "node:util";
 
 // Drive the installed listener in a separate lab copy with its own port and state.
 const {values}=parseArgs({options:{"lab-root":{type:"string"}}});
-assert.ok(values["lab-root"],"Supply --lab-root PATH to a disposable Studio copy with a running listener.");
+assert.ok(values["lab-root"],"Supply --lab-root PATH to a disposable Brine copy with a running listener.");
 const root=resolve(values["lab-root"]), local=join(root,"local");
 const config=JSON.parse((await readFile(join(local,"instance/config/mcpfabric.config.json"),"utf8")).replace(/^\uFEFF/,""));
 assert.ok(config.host==="127.0.0.1" && config.requireAuth && Number.isInteger(config.port) && config.port!==25639,
@@ -93,8 +93,8 @@ async function revision(input, direction, prior, undoId) {
           last=line.split("[CHAT] [AI] ").at(-1).trim();
           const receipt=last.match(/^(Applied|Undid) ([a-f0-9]+): (\d+) cells changed, (\d+) verified/);
           if (!receipt) {
-            if (/^(Working|Thinking|Applying|Undoing|Studio ready)\b/.test(last)) continue;
-            throw Error("Expected "+direction+" after "+input+"; Studio replied "+last);
+            if (/^(Working|Thinking|Applying|Undoing|Brine ready)\b/.test(last)) continue;
+            throw Error("Expected "+direction+" after "+input+"; Brine replied "+last);
           }
           const [,verb,id,written,verified]=receipt;
           assert.equal(verb,direction);
@@ -108,7 +108,7 @@ async function revision(input, direction, prior, undoId) {
       }
       await delay(180);
     }
-    throw Error("Timed out waiting for "+direction+". Last Studio reply: "+last);
+    throw Error("Timed out waiting for "+direction+". Last Brine reply: "+last);
   } finally {await file.close();}
 }
 
@@ -121,7 +121,7 @@ try {
   assert.equal(self.gameMode,"creative");
   const baseline=await state();
   const session=JSON.parse(await readFile(join(local,"chat-loop/session.json"),"utf8"));
-  assert.equal(session.selection,null,"Clear the copied lab's Studio selection before running.");
+  assert.equal(session.selection,null,"Clear the copied lab's Brine selection before running.");
   assert.ok(!baseline.active && !baseline.history.at(-1)?.partial && !baseline.towers[towerKey]);
   const empty=await snapshot();
   assert.ok([...empty.values()].every(s=>s===air),"The fixture needs an empty sky plot.");
@@ -129,7 +129,7 @@ try {
   await command("setblock 9 210 86 minecraft:stone keep");
   await command("tp WorldStudio 9.5 211 86.5 0 90");
   report.phase="create";
-  const created=await revision("@studio Build a new copper-roof watchtower here with 12-block walls, radius 5, taper 1, wall thickness 1, a 6-block roof and a north entrance.","Applied",ids(baseline));
+  const created=await revision("@brine Build a new copper-roof watchtower here with 12-block walls, radius 5, taper 1, wall thickness 1, a 6-block roof and a north entrance.","Applied",ids(baseline));
   assert.deepEqual(created.state.towers[towerKey].origin,origin);
   const raw=await snapshot();
   checkShape(raw,6,"north",false);
@@ -137,7 +137,7 @@ try {
   const before=await snapshot();
   checkShape(before,6,"north",true);
   report.phase="raise-roof";
-  const raised=await revision("@studio Make the roof of the tower we just built four blocks taller. Leave the walls and doorway exactly as they are.","Applied",ids(created.state));
+  const raised=await revision("@brine Make the roof of the tower we just built four blocks taller. Leave the walls and doorway exactly as they are.","Applied",ids(created.state));
   const taller=await snapshot();
   checkShape(taller,10,"north",true);
   const roofDelta=changes(before,taller);
@@ -145,7 +145,7 @@ try {
   assert.ok(roofDelta.length && roofDelta.every(p=>Number(p.split(",")[1])>=height));
 
   report.phase="move-door";
-  const moved=await revision("@studio Move the entrance of that same tower to the south side and close its north entrance. Keep the roof and other dimensions as they are.","Applied",ids(raised.state));
+  const moved=await revision("@brine Move the entrance of that same tower to the south side and close its north entrance. Keep the roof and other dimensions as they are.","Applied",ids(raised.state));
   const south=await snapshot();
   checkShape(south,10,"south",true);
   const doorDelta=changes(taller,south);
@@ -155,15 +155,15 @@ try {
   assert.equal(south.get(key(0,0,5)),air);
 
   report.phase="undo-door";
-  await revision("@studio undo","Undid",ids(moved.state),moved.id);
+  await revision("@brine undo","Undid",ids(moved.state),moved.id);
   assert.deepEqual(await snapshot(),taller);
   report.phase="undo-roof";
-  await revision("@studio undo","Undid",ids(raised.state),raised.id);
+  await revision("@brine undo","Undid",ids(raised.state),raised.id);
   assert.deepEqual(await snapshot(),before);
   // Remove only the fixture's manual override before undoing creation.
   await command("execute if block 9 228 86 minecraft:sea_lantern run setblock 9 228 86 minecraft:waxed_weathered_cut_copper");
   report.phase="undo-create";
-  const restored=await revision("@studio undo","Undid",ids(created.state),created.id);
+  const restored=await revision("@brine undo","Undid",ids(created.state),created.id);
   assert.deepEqual(restored.state.history,baseline.history);
   assert.ok(!restored.state.towers[towerKey]);
   await command("execute if block 9 210 86 minecraft:stone run setblock 9 210 86 minecraft:air");

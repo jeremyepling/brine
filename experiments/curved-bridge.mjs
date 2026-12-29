@@ -14,7 +14,7 @@ const west="Trial West Bank",east="Trial East Bank";
 let camera=false,support=false;
 async function chat(input,pattern) {
   const start=performance.now();
-  const message="@studio "+input;
+  const message="@brine "+input;
   report.requests.push(message);
   const reply=await logReply(local,async()=>{
     const r=await client.tool("send_chat",{message});assert.ok(r.sent && !r.asCommand);
@@ -22,7 +22,7 @@ async function chat(input,pattern) {
     if(!line.startsWith("[AI] "))return false;
     const body=line.slice(5);
     if(pattern.test(body))return true;
-    if(/^(Working|Thinking|Applying|Undoing|Studio ready|Planning|Previewing|Surveying|Exporting)\b/i.test(body))return false;
+    if(/^(Working|Thinking|Applying|Undoing|Brine ready|Planning|Previewing|Surveying|Exporting)\b/i.test(body))return false;
     throw Error("Unexpected reply to "+message+": "+body);
   });
   report.observations.push({phase:report.phase,reply,wallMs:Math.round(performance.now()-start)});
@@ -76,8 +76,8 @@ try {
   assert.equal(raw.get(worldKey(8,2,-3)),air);
   report.phase="export";
   const exported=await chat("export schematic",/^Exported the generated bridge design\./);
-  const filename=exported.match(/\/\/schem load (studio_bridge_[a-f0-9]{10}\.schem)\b/)?.[1];
-  assert.ok(filename,"Studio should return the generated bridge file name");
+  const filename=exported.match(/\/\/schem load (brine_bridge_[a-f0-9]{10}\.schem)\b/)?.[1];
+  assert.ok(filename,"Brine should return the generated bridge file name");
   const file=join(local,"instance/config/worldedit/schematics",filename);
   try {
     const bytes=await readFile(file);

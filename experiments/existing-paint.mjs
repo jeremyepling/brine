@@ -129,7 +129,7 @@ const undone = /^Undid ([a-f0-9]+): (\d+) cells changed, (\d+) verified; (\d+) c
 let moved = false;
 
 async function chat(input, accept) {
-  const turn = {message: "@studio " + input};
+  const turn = {message: "@brine " + input};
   report.turns.push(turn);
   turn.reply = await logReply(local, async () => {
     const sent = await client.tool("send_chat", {message: turn.message});
@@ -314,11 +314,11 @@ async function restorePose() {
 }
 
 try {
-  const [status] = await chat("status", /^Studio ready\. Provider: [^.]+\./i);
+  const [status] = await chat("status", /^Brine ready\. Provider: [^.]+\./i);
   assert.match(status, /Provider: codex\./i, "Start the listener with signed-in Codex");
   const original = await read("state.json");
   const session = await read("session.json");
-  assert.equal(session.selection, null, "Start with the Studio selection clear");
+  assert.equal(session.selection, null, "Start with the Brine selection clear");
   assert.ok(!original.active && !original.pending && !original.history.at(-1)?.partial);
   assert.deepEqual(original.surfaces ?? {}, {}, "Use a fresh listener without a remembered surface");
   const blank = await snapshot(client);

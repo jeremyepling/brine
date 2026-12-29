@@ -78,13 +78,13 @@ try {
     assert.deepEqual(report.events.slice(i, i + 3), ["journal before paste", "console paste", "batch verified"]);
   }
 
-  report.phase = "guarded Studio undo";
+  report.phase = "guarded Brine undo";
   // Simulate a later hand edit inside the bridge, after all placement checks.
   await command(client, `execute if block ${coords} ${laid.get(manualPoint)} run setblock ${coords} ${lantern}`);
   const undo = await applyDesign(client, reverseDesign(result.applied));
   const keptLantern = new Map(baseline).set(manualPoint, lantern);
   const keptBoth = new Map(keptLantern).set(sentinel, marker);
-  compare(await snapshot(client), keptBoth, "Studio undo with later lantern");
+  compare(await snapshot(client), keptBoth, "Brine undo with later lantern");
   assert.equal(undo.verified, cells - 1);
   assert.equal(undo.skipped, 1);
 

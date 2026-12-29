@@ -35,7 +35,7 @@ const supports = [], markers = [];
 let original, previous, active, hand, day, tickSpeed;
 
 async function chat(input,pattern) {
-  const message="@studio "+input, start=performance.now(), event={phase:report.phase,message};
+  const message="@brine "+input, start=performance.now(), event={phase:report.phase,message};
   report.observations.push(event);
   const reply=await logReply(local,async()=>{
     const sent=await client.tool("send_chat",{message}); assert.ok(sent.sent && !sent.asCommand);
@@ -43,7 +43,7 @@ async function chat(input,pattern) {
     if (!line.startsWith("[AI] ")) return false;
     const body=line.slice(5);
     if (pattern.test(body)) return true;
-    if (/^(Working|Thinking|Applying|Undoing|Studio ready|Planning|Previewing|Surveying|Designing)\b/i.test(body)) return false;
+    if (/^(Working|Thinking|Applying|Undoing|Brine ready|Planning|Previewing|Surveying|Designing)\b/i.test(body)) return false;
     throw Error("Unexpected response to "+message+": "+body);
   });
   event.reply=reply; event.wallMs=Math.round(performance.now()-start);

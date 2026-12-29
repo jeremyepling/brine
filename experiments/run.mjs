@@ -23,11 +23,11 @@ try {
     if (action === "save") {
       const screen = await client.tool("get_screen");
       if (!screen.inWorld || screen.lastWorldId !== args.worldId || args.worldId!=="sp:WorldStudioLab") throw Error("Wrong skill world");
-      console.log(await client.tool("save_skill",{name:"studio_"+name,description:"Studio disposable-world experiment, reads mc.args",code}));
+      console.log(await client.tool("save_skill",{name:"brine_"+name,description:"Brine disposable-world experiment, reads mc.args",code}));
     } else {
       const r = action === "run"
         ? await client.tool("run_script",{code,args,timeoutSeconds:300})
-        : await client.tool("run_skill",{name:"studio_"+name,args,timeoutSeconds:300});
+        : await client.tool("run_skill",{name:"brine_"+name,args,timeoutSeconds:300});
       console.log(r);
     }
   }

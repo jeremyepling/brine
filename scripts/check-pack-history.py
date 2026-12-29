@@ -73,7 +73,7 @@ def verify(root):
     client_log = (root / "typed-client.log").read_text(encoding="utf8", errors="replace")
     log = (game / "logs/latest.log").read_text(encoding="utf8", errors="replace")
     require("Minecraft 1.21.1 (minecraft)" in log and "(neoforge)" in log, "Expected Minecraft 1.21.1 NeoForge")
-    loaded = re.search(r"^\s+brine (\S+) \(worldstudio_menu\)$", log, re.MULTILINE)
+    loaded = re.search(r"^\s+brine (\S+) \(brine\)$", log, re.MULTILINE)
     require(loaded, "Missing loaded Brine version in game log")
     require("Minecraft playtest: mouse capture blocked" in client_log
             and "Minecraft playtest: all sound muted" in client_log,
@@ -94,7 +94,7 @@ def verify(root):
     require("All dimensions are saved" in log and "Stopping server" in log
             and data["DayTime"] % 24000 == 18000 and data["GameRules"]["doDaylightCycle"] == "false",
             "Expected a clean save at frozen midnight")
-    heartbeat = json.loads((game / "worldstudio/heartbeat.json").read_text(encoding="utf8"))
+    heartbeat = json.loads((game / "brine/heartbeat.json").read_text(encoding="utf8"))
     check_history(root / "history", world.name, game.name, heartbeat["session"], loaded.group(1))
     print("BRINE HISTORY VERIFIED: private typed command set and saved 18000 ticks with one correlated journal turn")
 

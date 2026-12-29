@@ -1,8 +1,8 @@
-"""Studio 1.21.1 NeoForge smoke case on a disposable copy of saves/playtest.
+"""Brine 1.21.1 NeoForge smoke case on a disposable copy of saves/playtest.
 
 Run 'prepare ROOT' while closed, then 'drive ROOT' during the guarded client,
 then 'verify ROOT' after a normal save and shutdown. ROOT must be a fresh
-Temp/worldstudio-voice-controls-* directory containing game and project.
+Temp/brine-voice-controls-* directory containing game and project.
 The baseline needs commands, Survival, a free hotbar slot and frozen time
 and weather. This exercises the integrated player boundary, not speech input.
 """
@@ -32,7 +32,7 @@ def snapshot(world):
 
 
 def prepare(root, world):
-    require(not (root / "game/worldstudio").exists(), "Prepare a fresh copy before launch")
+    require(not (root / "game/brine").exists(), "Prepare a fresh copy before launch")
     data = snapshot(world)
     player = data["Player"]
     require(data["allowCommands"] and player["playerGameType"] == 0, "Need authorized Survival")
@@ -58,7 +58,7 @@ def prepare(root, world):
     with (root / "controls-before.json").open("x", encoding="utf8") as out:
         json.dump({"slot": slot, "inventory": player["Inventory"]}, out)
     for path, blob in changed.items():
-        temp = path.with_suffix(".studio-tmp")
+        temp = path.with_suffix(".brine-tmp")
         with temp.open("xb") as out:
             out.write(blob)
         os.replace(temp, path)
@@ -81,7 +81,7 @@ def wait(label, check, seconds=15):
 
 def drive(root):
     require((root / "controls-before.json").is_file(), "Run prepare before launch")
-    directory = root / "game/worldstudio"
+    directory = root / "game/brine"
 
     def read(name):
         try:
@@ -182,7 +182,7 @@ def verify(root, world):
     require(held["components"]["minecraft:enchantments"]["levels"] == expected, "Incorrect enchantments")
     log = (root / "game/logs/latest.log").read_text(encoding="utf8", errors="replace")
     for command in ("weather rain", "weather clear"):
-        require(any(tag + " Applied /" + command in log for tag in ("[brine]", "[Studio]")), "Missing outcome for " + command)
+        require(any(tag + " Applied /" + command in log for tag in ("[brine]", "[Brine]")), "Missing outcome for " + command)
     print("SAVE_VERIFIED", len(others), "original stacks preserved,", expected)
 
 
@@ -192,10 +192,10 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     args = parser.parse_args()
     base = args.root.resolve(strict=True)
-    require(base.parent.name.lower() == "temp" and base.name.startswith("worldstudio-voice-controls-")
-            and (base / "project").is_dir(), "Need isolated Temp/worldstudio-voice-controls-*")
+    require(base.parent.name.lower() == "temp" and base.name.startswith("brine-voice-controls-")
+            and (base / "project").is_dir(), "Need isolated Temp/brine-voice-controls-*")
     save = base / "game/saves/playtest"
-    require(save.resolve(strict=True) == save and (base / "game/worldstudio").resolve() == base / "game/worldstudio",
+    require(save.resolve(strict=True) == save and (base / "game/brine").resolve() == base / "game/brine",
             "Linked worlds or mailboxes are not allowed")
     if args.step == "prepare":
         prepare(base, save)

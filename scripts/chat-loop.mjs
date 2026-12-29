@@ -7,12 +7,12 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { stripPrefix } from "../local/server/server/channel.js";
 import { connect } from "../experiments/client.mjs";
-import { createPlanner, defaults, parameters } from "./studio-planner.mjs";
-import { createVoice } from "./studio-voice.mjs";
-import { deliverSupplies, supplyRequest, giveInput } from "./studio-supplies.mjs";
-import { StudioSession, coordinates, inside, selectionName } from "./studio-session.mjs";
+import { createPlanner, defaults, parameters } from "./brine-planner.mjs";
+import { createVoice } from "./brine-voice.mjs";
+import { deliverSupplies, supplyRequest, giveInput } from "./brine-supplies.mjs";
+import { BrineSession, coordinates, inside, selectionName } from "./brine-session.mjs";
 import { surveyBrownRoof } from "./survey-roof.mjs";
-import { StudioState } from "./studio-state.mjs";
+import { BrineState } from "./brine-state.mjs";
 import { previewTower, previewBridge, applyDesign, reverseDesign, recordedParameters, designRuns, boundsOf, surveyBridgeWaterline } from "./tower.mjs";
 import {bridgeParameters,bridgeDefaults} from "../packages/geometry/bridge.ts";
 import {architecturalFinish} from "./architectural-finish.mjs";
@@ -33,11 +33,11 @@ const local=realpathSync(fileURLToPath(new URL("../local/",import.meta.url)));
 const dir=join(local,argv.length?"chat-loop-test-"+argv[1]:"chat-loop");
 // One listener per bridge, including fixtures. Windows releases the named pipe on exit.
 const lock=createServer(socket=>socket.destroy());
-const lockName="\\\\.\\pipe\\worldstudio-chat-"+createHash("sha256").update(local.toLowerCase()).digest("hex").slice(0,20);
-await new Promise((resolve,reject)=>{ lock.once("error",()=>reject(Error("Another World Studio listener is active."))); lock.listen(lockName,resolve); });
-const store=new StudioState(dir), state=store.data;
+const lockName="\\\\.\\pipe\\brine-chat-"+createHash("sha256").update(local.toLowerCase()).digest("hex").slice(0,20);
+await new Promise((resolve,reject)=>{ lock.once("error",()=>reject(Error("Another brine listener is active."))); lock.listen(lockName,resolve); });
+const store=new BrineState(dir), state=store.data;
 const scope={world:WORLD,dimension:DIM,player:"WorldStudio"};
-const session=new StudioSession(dir,scope,state.turns);
+const session=new BrineSession(dir,scope,state.turns);
 const makePlanner=(provider,model=session.data.models?.[provider])=>
   createPlanner({directory:dir,provider,model,world:WORLD,player:scope.player});
 let planner=makePlanner(session.data.provider);
@@ -60,8 +60,8 @@ const voice=createVoice({directory:dir,instanceDirectory:join(local,"instance"),
   onStatus:async message=>{if(online && !stopping)await say(message);},
   onText:async text=>{
     if(!online || stopping)return;
-    const body=compact(text).replace(/^@?studio\b[:,]?\s*/i,"").replace(/[.!?]+$/,"").trim();
-    if(body.startsWith("/") && !/^\/give\b/i.test(body)){await say("Voice takes Studio requests. Type Minecraft slash commands in chat.");return;}
+    const body=compact(text).replace(/^@?brine\b[:,]?\s*/i,"").replace(/[.!?]+$/,"").trim();
+    if(body.startsWith("/") && !/^\/give\b/i.test(body)){await say("Voice takes Brine requests. Type Minecraft slash commands in chat.");return;}
     await dispatch(body,true);
   }});
 
@@ -119,7 +119,7 @@ async function saveMarker(name,hit,move) {
 
 async function menuMarker(body) {
   const match=body.match(/^menu (mark|move) (-?\d+) (-?\d+) (-?\d+) (.+)$/i);
-  if(!match)throw Error("Reopen the Studio menu and choose a block and marker name.");
+  if(!match)throw Error("Reopen the Brine menu and choose a block and marker name.");
   const [,action,rawX,rawY,rawZ,name]=match;
   const [x,y,z]=[rawX,rawY,rawZ].map(Number);
   const self=await context();
@@ -218,7 +218,7 @@ function acceptNextInput(signal) {
 async function design(request,signal,previewOnly,observeOnly=false) {
   const site=await survey();
   const objects=Object.fromEntries(Object.entries(state.towers).map(([key,t])=>[key,{origin:t.origin,params:recordedParameters(key,t,state.history)}]));
-  await say(`Working with ${planner.provider}. Use @studio cancel or @studio redirect <request>.`);
+  await say(`Working with ${planner.provider}. Use @brine cancel or @brine redirect <request>.`);
   let image;
   if(observeOnly) {
     if(planner.capabilities.images) {
@@ -325,7 +325,7 @@ async function design(request,signal,previewOnly,observeOnly=false) {
   signal.throwIfAborted();
   busy.label="applying "+p.id;
   lastPreview=null;
-  await say(`Applying ${plan.count} block changes at ${coordinates(plan.origin)}. ${plan.protectedCount} protected. Use @studio cancel to stop.`);
+  await say(`Applying ${plan.count} block changes at ${coordinates(plan.origin)}. ${plan.protectedCount} protected. Use @brine cancel to stop.`);
   await edit("apply",p,signal);
 }
 
@@ -423,7 +423,7 @@ async function planTower(site,objects,decision,brush) {
     const radius=next.radius+t.params.radius+2;
     if(Math.abs(origin.x-t.origin.x)<=radius && Math.abs(origin.z-t.origin.z)<=radius &&
       origin.y<t.origin.y+t.params.height+t.params.roof && origin.y+next.height+next.roof>t.origin.y)
-      throw Error("That footprint overlaps another Studio tower. Select a different site.");
+      throw Error("That footprint overlaps another Brine tower. Select a different site.");
   }
   const plan=await previewTower(c,origin,before?base:null,next,{exclude:[...(before?.exclude??[]),...(state.uncertainSpans??[])]});
   if(Object.values(state.bridges).some(b=>intersects(b.bounds,plan.bounds)))throw Error("The tower footprint overlaps a registered bridge.");
@@ -433,7 +433,7 @@ async function planTower(site,objects,decision,brush) {
 function checkSelection(plan) {
   const region=session.region();
   if(region && plan.runs.some(r=>!inside(region,r) || !inside(region,{...r,y:r.top})))
-    throw Error("That edit crosses the selected region. Change the selection or use @studio select clear.");
+    throw Error("That edit crosses the selected region. Change the selection or use @brine select clear.");
 }
 
 async function edit(direction,entry,signal) {
@@ -467,7 +467,7 @@ async function edit(direction,entry,signal) {
   const art=direction==="apply"?entry.plan.next?.artisticIntent:entry.before?.params?.artisticIntent;
   const finish=(direction==="apply" && entry.kind==="bridge"?bridgeFinish(plan):"")+
     (art?` Art direction v${art.revision}: ${paintSummary(art)}.`:"");
-  const engine=result.backend==="worldedit"?" WorldEdit placed this design. Use @studio undo.":"";
+  const engine=result.backend==="worldedit"?" WorldEdit placed this design. Use @brine undo.":"";
   await reply(`${verb} ${entry.id}: ${receipt.written} cells changed, ${result.verified} verified; ${result.skipped} changed since preview or commit and preserved.${engine}${finish}`);
 }
 async function surveyedEdit(request,signal) {
@@ -494,7 +494,7 @@ function start(label,work) {
   busy=task;
   task.done=work(abort.signal).catch(async e=>{
     console.error(label,e.message);
-    const advice=state.history.at(-1)?.partial?" Type @studio undo to recover confirmed writes.":"";
+    const advice=state.history.at(-1)?.partial?" Type @brine undo to recover confirmed writes.":"";
     const unknown=state.lastUncertain;
     const detail=unknown?` Inspect ${unknown.columns?unknown.columns+" uncertain runs starting":"the uncertain column"} at ${unknown.run.x} ${unknown.run.y} ${unknown.run.z}.`:"";
     const error=abort.signal.aborted?"Cancelled.":e.message.startsWith("Codex could not")?"Codex could not finish the design turn. Check the listener log.":e.message;
@@ -506,7 +506,7 @@ function start(label,work) {
 }
 function recoveryNote() {
   const messages=[];
-  if(state.history.at(-1)?.partial) messages.push("An interrupted revision has confirmed writes. Use @studio undo.");
+  if(state.history.at(-1)?.partial) messages.push("An interrupted revision has confirmed writes. Use @brine undo.");
   const r=state.lastUncertain?.run;
   if(r) messages.push("An unacknowledged column is protected. Inspect "+r.x+" "+r.y+" "+r.z+" through y="+r.top+".");
   return messages.join(" ");
@@ -540,19 +540,19 @@ async function handle(input) {
   }
   const cmd=body.toLowerCase();
   if(cmd==="help") {
-    await say("Ask @studio a question, request a build or say give me 32 oak planks and 4 lanterns. Commands include palette BLOCK, BLOCK, mark NAME, markers, select NAME, select A to B, where, look QUESTION, critique this build, art direction, why, export schematic, voice on/off, spoken on/off, provider, session, history, status, cancel, redirect REQUEST, preview and undo.");
+    await say("Ask @brine a question, request a build or say give me 32 oak planks and 4 lanterns. Commands include palette BLOCK, BLOCK, mark NAME, markers, select NAME, select A to B, where, look QUESTION, critique this build, art direction, why, export schematic, voice on/off, spoken on/off, provider, session, history, status, cancel, redirect REQUEST, preview and undo.");
     return;
   }
   if(cmd==="status" || cmd==="session") {
     await say(busy ? "Working: "+(busy.progress??busy.label) :
-      `Studio ready. Provider: ${planner.provider}. Selection: ${selectionName(session.data.selection)}. ${session.count} saved messages. ${recoveryNote() || "Use @studio help for commands."}`);
+      `Brine ready. Provider: ${planner.provider}. Selection: ${selectionName(session.data.selection)}. ${session.count} saved messages. ${recoveryNote() || "Use @brine help for commands."}`);
     return;
   }
   if(cmd==="cancel" || cmd==="stop") {
     shadowQuestion=null;
     voice.quiet();
     if(busy) {busy.next=null;busy.abort.abort();await say("Stopping the current request.");}
-    else {lastPreview=null;await say("Studio is idle.");}
+    else {lastPreview=null;await say("Brine is idle.");}
     return;
   }
   const redirect=body.match(/^redirect\s+(.+)$/i);
@@ -566,7 +566,7 @@ async function handle(input) {
   }
   const speech=cmd.match(/^(voice|spoken)(?:\s+(on|off|status))?$/);
   if(speech) {await say(await voice.configure(speech[1],speech[2]??"status"));return;}
-  if(busy) {await say("One request is active. Use @studio status, @studio cancel or @studio redirect <request>.");return;}
+  if(busy) {await say("One request is active. Use @brine status, @brine cancel or @brine redirect <request>.");return;}
   if(/^(save project style|save this as (?:the |our )?project style)$/.test(cmd)) {
     const style=store.saveProjectStyle((await survey()).selected);
     await say(`Project style v${style.revision} saved from ${style.source}. Ask for a new tower or bridge in the project style.`);return;
@@ -607,7 +607,7 @@ async function handle(input) {
       kind=bridge?"bridge":"tower";origin=object.origin;
       params=bridge?object.params:recordedParameters(key,object,state.history);
     }
-    const name="studio_"+kind+"_"+randomBytes(5).toString("hex");
+    const name="brine_"+kind+"_"+randomBytes(5).toString("hex");
     const folder=join(local,"instance","config","worldedit","schematics");
     const bytes=exportSchematic(designRuns(kind,origin,params),origin);
     await mkdir(folder,{recursive:true});
@@ -619,8 +619,8 @@ async function handle(input) {
     const [name,model,...extra]=body.slice(8).trim().split(/\s+/);
     if(!name) {await say("Provider: "+planner.provider+". Available: codex, mock, ollama MODEL.");return;}
     if(!["codex","mock","ollama"].includes(name) || extra.length || (model && !/^[\w./:-]{1,120}$/.test(model)) || (model && name==="mock"))
-      throw Error("Choose @studio provider codex, mock, or ollama MODEL.");
-    if(name==="ollama" && !model && !session.data.models?.ollama)throw Error("Include your installed local model: @studio provider ollama MODEL.");
+      throw Error("Choose @brine provider codex, mock, or ollama MODEL.");
+    if(name==="ollama" && !model && !session.data.models?.ollama)throw Error("Include your installed local model: @brine provider ollama MODEL.");
     if(name!==planner.provider || (model && model!==session.data.models?.[name])) {
       const replacement=makePlanner(name,model??session.data.models?.[name]);
       await planner.close();
@@ -631,7 +631,7 @@ async function handle(input) {
     await say("Provider: "+planner.provider+".");return;
   }
   if(cmd==="history") {
-    await say(session.recent.slice(-3).map(t=>(t.role==="user"?"You":"Studio")+": "+t.text.slice(0,124)).join(" | ") || "No saved conversation yet.");return;
+    await say(session.recent.slice(-3).map(t=>(t.role==="user"?"You":"Brine")+": "+t.text.slice(0,124)).join(" | ") || "No saved conversation yet.");return;
   }
   if(cmd==="where") {
     const {hit}=await viewRay();
@@ -668,11 +668,11 @@ async function handle(input) {
     start("surveying",s=>surveyedEdit(body,s));return;
   }
   if(/^(approve|reject)\b/.test(cmd)) {
-    await say("Build requests apply directly. Type @studio followed by the change you want.");return;
+    await say("Build requests apply directly. Type @brine followed by the change you want.");return;
   }
   if(cmd==="undo") {
     const last=state.history.at(-1);
-    if(!last){await say("No Studio revision to undo.");return;}
+    if(!last){await say("No Brine revision to undo.");return;}
     lastPreview=null;start("undoing "+last.id,s=>edit("undo",last,s));return;
   }
   if(cmd==="preview") {
@@ -683,7 +683,7 @@ async function handle(input) {
       acceptNextInput(signal);
       await say(previewText(p));
     });
-    else await say("Type @studio preview followed by the change you want to see.");
+    else await say("Type @brine preview followed by the change you want to see.");
     return;
   }
   const previewOnly=/^preview\s/i.test(body);
@@ -710,7 +710,7 @@ try {
         await context();
         cursor=(await c.tool("poll_events",{limit:1})).lastId;
         state.cursor=cursor;store.save(); online=true;voice.connect();
-        await say(("Studio ready. Type @studio followed by a request. Use @studio status for help. "+recoveryNote()).trim());
+        await say(("Brine ready. Type @brine followed by a request. Use @brine status for help. "+recoveryNote()).trim());
       }
       const batch=await c.tool("poll_events",{types:["chat","left_world"],sinceId:cursor,limit:500});
       if(batch.lastId<cursor) { disconnect();continue; }
@@ -720,7 +720,7 @@ try {
         if(e.type==="left_world") {disconnect();break;}
         const d=e.data;
         if(e.type!=="chat" || d?.kind!=="chat" || d.self!==true || d.sender!=="WorldStudio" || typeof d.text!=="string") continue;
-        const input=stripPrefix(d.text,"@studio");
+        const input=stripPrefix(d.text,"@brine");
         if(!input) continue;
         // Consume before dispatch so a crash cannot replay a build request.
         state.cursor=cursor;store.save();
@@ -728,7 +728,7 @@ try {
       }
       await sleep(300);
     } catch(e) {
-      if(online) {console.error("Studio disconnected:",e.message);disconnect();}
+      if(online) {console.error("Brine disconnected:",e.message);disconnect();}
       await sleep(1200);
     }
   }

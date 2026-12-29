@@ -4,11 +4,11 @@ import { Client } from "../local/server/node_modules/@modelcontextprotocol/sdk/d
 import { StdioClientTransport } from "../local/server/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
-for (const profile of ["all", "build", "studio"]) {
+for (const profile of ["all", "build", "brine"]) {
   const transport = new StdioClientTransport({
     command: process.execPath, args: [file("./bridge.mjs"), profile], stderr: "pipe"
   });
-  const client = new Client({name:"studio-inventory",version:"1"});
+  const client = new Client({name:"brine-inventory",version:"1"});
   try {
     await client.connect(transport);
     let cursor;

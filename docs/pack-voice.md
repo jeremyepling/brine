@@ -4,7 +4,7 @@ In an enrolled profile, enter private singleplayer and wait for the **[brine]** 
 
 In chat type `@brine set the time to midnight` and press Enter. Only a leading, standalone address is captured. Capitalization is optional. `@Brine, take me home` and `@brine: help` both work. A mention in the middle of normal chat stays ordinary chat. With the client mod loaded, the leading address is reserved even when a request cannot run. Wait for brine's greeting before using it. On installations without the mod, an ordinary mention can be visible to others.
 
-For command input, `/brine` and `/studio` both work with the same local host. Windows transcribes speech locally. Direct controls and simple supplies run locally. General questions and more complicated requests can send text to a private Codex session. See the [command inventory](command-inventory.md) for examples and limits. The standalone Creative lab retains its own `@studio` chat path.
+For command input, `/brine` works with the same local host. Windows transcribes speech locally. Direct controls and simple supplies run locally. General questions and more complicated requests can send text to a private Codex session. See the [command inventory](command-inventory.md) for examples and limits. The standalone Creative lab retains its own `@brine` chat path.
 
 | Say or type after `@brine` | Result |
 | --- | --- |
@@ -32,15 +32,15 @@ Use the name shown in the game. If two items share that name, repeat the whole r
 
 The pack client scans the loaded registry for each request. Restart Minecraft after adding, removing or updating mods so Minecraft loads the new pack. For language or in-game data changes, let the reload finish and ask again. No index rebuild or list of mods to maintain. Use “with” to add up to 16 distinct enchantments on one item type. Give an Arabic numeral, Roman numeral through X, English number through ten or “max” after each enchantment. The default is level one. Names, maximum levels and compatibility come from the loaded game. brine rejects a conflict, a downgrade or a stale held item without applying any of the requested changes. Keep the intended item selected until the reply. It cannot choose custom potion contents or arbitrary component variants.
 
-For an exact count, `/give @s minecraft:stone 32` is accepted as brine input. The lab supports `@studio /give @s minecraft:stone 32` in chat. A raw Minecraft slash command in regular chat still uses Minecraft's command handler. brine accepts only self delivery and plain item IDs. brine accepts validated enchantment names and levels. Neither input path accepts raw item components, arbitrary command execution, repository access or permission changes.
+For an exact count, `/give @s minecraft:stone 32` is accepted as brine input. The lab supports `@brine /give @s minecraft:stone 32` in chat. A raw Minecraft slash command in regular chat still uses Minecraft's command handler. brine accepts only self delivery and plain item IDs. brine accepts validated enchantment names and levels. Neither input path accepts raw item components, arbitrary command execution, repository access or permission changes.
 
 ## Installation and operation
 
-The installed Minecraft workspace manages the pack jars separately from the standalone 26.3 Fabric lab. The pack client has its own source and shares the lab menu ID `worldstudio_menu`. Use one per instance. Keep the lab menu in the lab.
+The installed Minecraft workspace manages the pack jars separately from the standalone 26.3 Fabric lab. The pack client has its own source and shares the lab menu ID `brine`. Use one per instance. Keep the lab menu in the lab.
 
-From the installed workspace use `./Sync-WorldStudio.ps1 -InstallTasks` after publishing Studio main. This installs two current-user scheduled tasks. One refreshes the managed test profiles on verified local main publication. The other runs the Windows listener. Use `./Sync-WorldStudio.ps1 -Status` to inspect them. Close Minecraft before updating Ultimate Selection. A busy profile retries later. The listener loads a private copy of the speech, item and Codex code from the deployed revision. Exports contain the client jar. Credentials, voice settings, player state and local tools stay on this PC.
+From the installed workspace use `./Sync-WorldStudio.ps1 -InstallTasks` after publishing Brine main. This installs two current-user scheduled tasks. One refreshes the managed test profiles on verified local main publication. The other runs the Windows listener. Use `./Sync-WorldStudio.ps1 -Status` to inspect them. Close Minecraft before updating Ultimate Selection. A busy profile retries later. The listener loads a private copy of the speech, item and Codex code from the deployed revision. Exports contain the client jar. Credentials, voice settings, player state and local tools stay on this PC.
 
-Edit `local/pack-voice/<profile>/voice.json` while the game is closed to choose another function key or turn recognition off. Profile keys are `ultimate`, `fabric-2612`, `neoforge-2612` and `fabric-263`. Disable both **Minecraft World Studio** tasks and stop the pack voice task in Task Scheduler to suspend the integration. The original Ultimate Selection personal overlay task remains separate.
+Edit `local/pack-voice/<profile>/voice.json` while the game is closed to choose another function key or turn recognition off. Profile keys are `ultimate`, `fabric-2612`, `neoforge-2612` and `fabric-263`. Disable both **brine** tasks and stop the pack voice task in Task Scheduler to suspend the integration. The original Ultimate Selection personal overlay task remains separate.
 
 ## Point or hold
 
@@ -63,7 +63,7 @@ Chat uses the view at submission. Voice uses the latest game sample when speech 
 
 **On by default in brine 0.1.6.** In private singleplayer, play normally. After a request, type `@brine that was wrong`, `@brine that worked`, `@brine that's not what I meant`, `@brine remember this as a problem` or `@brine I wish you could do that`. Voice works too. This marks the previous non-feedback request in the same active session. Changing worlds or dimensions, respawning or restarting the host resets that link. The latest rating appears in the report. Feedback never repeats or undoes a command.
 
-Ask Codex in the local Studio project to “Review my last week of brine history, group the requests that didn't work, and show me examples before suggesting fixes.” The in-game assistant has no file access. In a terminal at the Studio checkout, use any of these commands.
+Ask Codex in the local Brine project to “Review my last week of brine history, group the requests that didn't work, and show me examples before suggesting fixes.” The in-game assistant has no file access. In a terminal at the Brine checkout, use any of these commands.
 
 ```powershell
 node scripts/brine-history.mjs --days 7
@@ -85,9 +85,15 @@ node scripts/brine-history.mjs --resume
 Set the next shipped patch in `pack-client/version.txt`. The pack uses Gradle 9.8.1, Java 21 for 1.21.1 and Java 25 for the other lines. The local wrapper cache or Gradle on PATH supplies the executable. From the installed workspace, repeat for 1.21.1, 26.1.2, 26.3 and 26.4.1 on Fabric and NeoForge.
 
 ```powershell
-./Invoke-MinecraftCheck.ps1 -Kind Build -MinecraftVersion 1.21.1 -Checkout ../minecraft-world-studio -Run {
+./Invoke-MinecraftCheck.ps1 -Kind Build -MinecraftVersion 1.21.1 -Checkout ../brine -Run {
     ./scripts/Build-PackClient.ps1 -Target 1.21.1 -Loader neoforge
 }
 ```
 
 The host accepts only a fresh pulse from an enrolled profile. During a hold it checks foreground Java identity and the current session. The launcher can use a JVM argument file. Session identity uses the active process ID and the companion's random session ID. Profile files are a trusted local boundary. Keep untrusted programs out of enrolled profiles. Responses expire in 15 seconds. No transcript in a pack file is interpreted as a command.
+
+## Upgrades
+
+Close Minecraft before switching to 0.1.8. Install one brine client for your game and loader. Remove the prior worldstudio_menu jar from active mods. Workbench backs up the old jar in managed profiles. Restart the matching voice host and use @brine or /brine. The old /studio alias is retired. The host and client now exchange requests in the profile's brine directory. Never copy old pending requests into it.
+
+The local .brine/history journal stays in place. Existing player-specific worldstudio-places files remain readable. After a successful change the new brine-places file takes precedence. The original stays available for recovery. In the building lab, start brine.cmd and use @brine. The save WorldStudioLab and its authorized player WorldStudio retain their original identities.

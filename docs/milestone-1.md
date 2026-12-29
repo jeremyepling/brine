@@ -1,13 +1,13 @@
 # Milestone 1 — In-game collaboration
 
-**Implemented in the Windows Fabric 26.3 lab. Human acceptance is open.** Start **World Studio.cmd**, type `@studio help` and try an hour building in WorldStudioLab. The player decides whether the in-game conversation, pointing, speech and interruption are comfortable enough for regular use. [Player guide](collaborate.md) · [Hour-long acceptance case](collaboration-session-test.md)
+**Implemented in the Windows Fabric 26.3 lab. Human acceptance is open.** Start **brine.cmd**, type `@brine help` and try an hour building in WorldStudioLab. The player decides whether the in-game conversation, pointing, speech and interruption are comfortable enough for regular use. [Player guide](collaborate.md) · [Hour-long acceptance case](collaboration-session-test.md)
 
 | Experience | Implementation |
 | --- | --- |
-| Keep a conversation | Codex App Server keeps an in-memory thread. Studio restores recent messages across listener restarts. It also saves provider-independent messages and world references in private storage. |
-| Refer to the world | Press **J** for the rebindable Studio menu. Save a crosshair target, locate it by its white sparkles, select a point or two corners, or attach the current framebuffer for a read-only critique. Chat commands remain available. |
+| Keep a conversation | Codex App Server keeps an in-memory thread. Brine restores recent messages across listener restarts. It also saves provider-independent messages and world references in private storage. |
+| Refer to the world | Press **J** for the rebindable Brine menu. Save a crosshair target, locate it by its white sparkles, select a point or two corners, or attach the current framebuffer for a read-only critique. Chat commands remain available. |
 | Control the work | Direct build requests retain checked writes and undo. Explicit previews are read-only. The HUD reports activity and block progress. Cancel or redirect an active turn from chat or recognized speech. |
-| Choose input and output | Text is available throughout. F8 push-to-talk and spoken replies are independently opt-in. The Windows helper checks the focused Studio instance and lab authorization. |
+| Choose input and output | Text is available throughout. F8 push-to-talk and spoken replies are independently opt-in. The Windows helper checks the focused Brine instance and lab authorization. |
 | Choose an agent | Codex is the default. The mock adapter supports offline tests. The Ollama adapter accepts a compatible installed local model through loopback. Image-capable turns currently use Codex. |
 
 ## Evidence and remaining acceptance

@@ -1,7 +1,7 @@
 import {gzipSync} from "node:zlib";
 
 // The Fabric 26.3 WorldEdit export fixture uses Sponge v3, data version 5023.
-// Studio designs contain ordinary block states, with no entities or block entities.
+// Brine designs contain ordinary block states, with no entities or block entities.
 function short(n) {
   const b=Buffer.alloc(2);
   b.writeInt16BE(n);
@@ -32,14 +32,14 @@ export function exportSchematic(runs,origin) {
     to.x=Math.max(to.x,x);to.y=Math.max(to.y,top);to.z=Math.max(to.z,z);
   }
   const width=to.x-from.x+1,height=to.y-from.y+1,length=to.z-from.z+1;
-  if(Math.max(width,height,length)>32767 || width*height*length>1000000)throw Error("Schematic exceeds Studio bounds.");
+  if(Math.max(width,height,length)>32767 || width*height*length>1000000)throw Error("Schematic exceeds Brine bounds.");
   const palette=new Map([["minecraft:air",0]]);
   const data=Buffer.alloc(width*height*length);
   for(const r of runs) {
     if(!palette.has(r.after))palette.set(r.after,palette.size);
     const id=palette.get(r.after);
-    // All Studio materials fit a one-byte positive VarInt.
-    if(id>=128)throw Error("Studio schematic palette exceeds 128 states.");
+    // All Brine materials fit a one-byte positive VarInt.
+    if(id>=128)throw Error("Brine schematic palette exceeds 128 states.");
     for(let y=r.y;y<=r.top;y++)data[((y-from.y)*length+r.z-from.z)*width+r.x-from.x]=id;
   }
   const blocks=compound("Blocks",[

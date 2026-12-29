@@ -1,16 +1,16 @@
-# Building and painting with Studio
+# Building and painting with Brine
 
-Aim at solid ground and use **J → Ask Studio…**. Start with “Build a painterly medieval tower in warm limestone. Give it a copper roof and make the entrance the focal point.” In normal Minecraft chat, prefix the request with `@studio`. A tower and a curved bridge between named banks are the two executable subjects in this release.
+Aim at solid ground and use **J → Ask Brine…**. Start with “Build a painterly medieval tower in warm limestone. Give it a copper roof and make the entrance the focal point.” In normal Minecraft chat, prefix the request with `@brine`. A tower and a curved bridge between named banks are the two executable subjects in this release.
 
 | What you want | What to say in Minecraft |
 | --- | --- |
-| Give existing Studio masonry a direction | `@studio Paint this tower in cool weathered stone. Keep the roof.` |
-| Simplify a busy surface | `@studio The walls are too noisy. Make them quieter.` |
-| Preserve the style through a proportion change | `@studio Make this tower four blocks taller.` |
-| Inspect its stored decisions | `@studio art direction` |
-| Review the actual view | `@studio look Critique the entrance from here and suggest one improvement.` Move to the road or the opposite elevation and ask again. |
-| Carry a style into another build | Aim at the styled exemplar and say `@studio save this as the project style`. Aim at a new site and say `@studio Build a tower here in the project style.` |
-| Compare and recover | Use `@studio preview` followed by the proposed revision for a massing outline and block count. `@studio undo` reverses a committed edit. `@studio restore previous project style` rolls back the shared style choice. |
+| Give existing Brine masonry a direction | `@brine Paint this tower in cool weathered stone. Keep the roof.` |
+| Simplify a busy surface | `@brine The walls are too noisy. Make them quieter.` |
+| Preserve the style through a proportion change | `@brine Make this tower four blocks taller.` |
+| Inspect its stored decisions | `@brine art direction` |
+| Review the actual view | `@brine look Critique the entrance from here and suggest one improvement.` Move to the road or the opposite elevation and ask again. |
+| Carry a style into another build | Aim at the styled exemplar and say `@brine save this as the project style`. Aim at a new site and say `@brine Build a tower here in the project style.` |
+| Compare and recover | Use `@brine preview` followed by the proposed revision for a massing outline and block count. `@brine undo` reverses a committed edit. `@brine restore previous project style` rolls back the shared style choice. |
 
 **What the painter can change.** Tower wall masonry and bridge structural stone accept warm limestone, cool stone or red brick, each at quiet, balanced or expressive coverage. With the current brush integration, you can also ask for a particular face, roof, bridge rim, walkway or rail. Try “make the east side greener” or “fade from blackstone into moss on this wall.” Openings and marker anchors keep their positions. Separate registered finishes handle roofs, drip stains and cast shadows. The weathering and shadow masks select related tones on painted stone. Fine-grained requests such as “remove just the bright window frame” can be discussed in a critique. Executing arbitrary window-frame paint masks is a later step. [Material roles and implementation](../packages/geometry/painterly-materials.md)
 
@@ -20,24 +20,24 @@ The lab's private `local/chat-loop/state.json` holds a tower or bridge under its
 
 An art revision advances when the direction changes. A height edit creates an object edit receipt while retaining the art revision. A change solely to mood or focal point can create a zero-block receipt. Undo restores its previous direction. Each applied edit compares the new recipe with the previous recipe and live cells. Hand edits are carried as exclusions. The undo stack is linear. A preview is transient. Mood and focal point guide the planner and critique; palette and texture drive the current material field.
 
-The optional project style is a snapshot taken from a selected styled object. A player can inspect it with `@studio project style`. Each save keeps the preceding snapshot. Using it makes an independent copy on another object. Later changes to the source or project do not repaint its descendants. Geometry and location remain specific to each building. A plain utility tower stays plain. A project snapshot captures the palette, mood, texture and focal vocabulary. Local light positions, geometry-specific weathering and manual exceptions stay with their original building. Per-player preference profiles spanning worlds and spatially bounded district defaults are future work.
+The optional project style is a snapshot taken from a selected styled object. A player can inspect it with `@brine project style`. Each save keeps the preceding snapshot. Using it makes an independent copy on another object. Later changes to the source or project do not repaint its descendants. Geometry and location remain specific to each building. A plain utility tower stays plain. A project snapshot captures the palette, mood, texture and focal vocabulary. Local light positions, geometry-specific weathering and manual exceptions stay with their original building. Per-player preference profiles spanning worlds and spatially bounded district defaults are future work.
 
 ## Architecture
 
 1. The existing Fabric menu or player chat sends the request, view ray, markers and selection to the local listener. The survey identifies the active object. The marker and edit workflows keep their existing entry points.
-2. The planner passes the active recipes and project style to the provider. Requests concerning artistic intent load the portable skill plus at most two relevant knowledge modules. A styled tower carries the skill into a simple “make it taller” follow-up. The model returns a bounded, typed design decision. Its prose never becomes an arbitrary world command. [Skill](../skills/minecraft-artistic-building/SKILL.md) · [Planner](../scripts/studio-planner.mjs)
-3. Studio merges changed fields into the object's intent. The geometry package assigns a field value to eligible masonry using smooth patches at two scales. Native shadows, the waterline mask and sill streaks can modulate it. The same recipe generates the same design for checked writes, verification or Sponge schematic export. Export contains blocks. The object and its revision history stay in Studio's private state. [Intent merge](../scripts/artistic-intent.mjs) · [Editor](../scripts/tower.mjs)
+2. The planner passes the active recipes and project style to the provider. Requests concerning artistic intent load the portable skill plus at most two relevant knowledge modules. A styled tower carries the skill into a simple “make it taller” follow-up. The model returns a bounded, typed design decision. Its prose never becomes an arbitrary world command. [Skill](../skills/minecraft-artistic-building/SKILL.md) · [Planner](../scripts/brine-planner.mjs)
+3. Brine merges changed fields into the object's intent. The geometry package assigns a field value to eligible masonry using smooth patches at two scales. Native shadows, the waterline mask and sill streaks can modulate it. The same recipe generates the same design for checked writes, verification or Sponge schematic export. Export contains blocks. The object and its revision history stay in Brine's private state. [Intent merge](../scripts/artistic-intent.mjs) · [Editor](../scripts/tower.mjs)
 4. A read-only `look` or `critique` request attaches the current framebuffer for a vision-capable provider. Other providers can assess the supplied recipe and spatial context, with the limitation stated in chat. The player controls further viewpoints. Codex, the loopback Ollama adapter and the test mock share the same decision contract. A Claude runtime can reuse the Markdown and geometry after an adapter implements that contract. [Provider capabilities](agent-providers.md)
 
 ## Artistic references
 
-The skill uses value first and examines hue and texture together when two blocks meet. WesterosCraft describes the tradeoff between shade, color and surface pattern. ArdaCraft shows how connected textures can change a blend when the same pair of blocks occupies a larger area. Studio applies these observations by checking adjacent palette steps and reviewing the facade at several distances. The specific ramps, noise scales and editor controls are Studio design choices. [WesterosCraft](https://westeroscraft.com/docs/building/fundamentals/gradients) · [ArdaCraft](https://www.ardacraft.me/resources/gradient-guide)
+The skill uses value first and examines hue and texture together when two blocks meet. WesterosCraft describes the tradeoff between shade, color and surface pattern. ArdaCraft shows how connected textures can change a blend when the same pair of blocks occupies a larger area. Brine applies these observations by checking adjacent palette steps and reviewing the facade at several distances. The specific ramps, noise scales and editor controls are Brine design choices. [WesterosCraft](https://westeroscraft.com/docs/building/fundamentals/gradients) · [ArdaCraft](https://www.ardacraft.me/resources/gradient-guide)
 
 The catalog holds 35 source and subject records, including ten studies of inspected images. Search for a technique such as negative space, temperature or masonry, then use the observation, suggested exercise and limits together. A creator thumbnail can illustrate silhouette and hierarchy while leaving the actual block identities unresolved. Code-license findings apply to the named projects. Third-party images and builds stay at their original links. [Searchable catalog](../skills/minecraft-artistic-building/references/catalog.json)
 
 ## Material evidence
 
-Block & Brush supplies the [live atlas study, pattern descriptions, color choices and native placement plans](paint-and-placement.md). Studio passes a part’s local coordinates and records the returned row and layer mask in the design. The live brush owns all measured matching and pattern weights. Older offline sampler results are historical. For new studies use the loaded client so the same textures inform the player and the agent.
+Block & Brush supplies the [live atlas study, pattern descriptions, color choices and native placement plans](paint-and-placement.md). Brine passes a part’s local coordinates and records the returned row and layer mask in the design. The live brush owns all measured matching and pattern weights. Older offline sampler results are historical. For new studies use the loaded client so the same textures inform the player and the agent.
 
 ## Priorities and acceptance
 

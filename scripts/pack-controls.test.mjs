@@ -87,9 +87,9 @@ test("command discovery is read-only and paginated",async()=>{
 });
 
 test("typed requests are claimed once and scoped to the current game",async t=>{
-  const dir=await mkdtemp(join(tmpdir(),"studio-controls-"));
+  const dir=await mkdtemp(join(tmpdir(),"brine-controls-"));
   t.after(()=>rm(dir,{recursive:true,force:true}));
-  const folder=join(dir,"worldstudio");
+  const folder=join(dir,"brine");
   await mkdir(folder);
   const h={pid:123,session:randomUUID(),ready:true,time:Date.now(),canGive:true,creative:false,canControl:false};
   const request={session:h.session,id:randomUUID(),time:Date.now(),text:"change the time to noon"};
@@ -110,10 +110,10 @@ test("typed requests are claimed once and scoped to the current game",async t=>{
 });
 
 test("typed input works end-to-end through the local host with the microphone disabled",async t=>{
-  const root=await mkdtemp(join(tmpdir(),"studio-typed-")),dir=join(root,"worldstudio");
+  const root=await mkdtemp(join(tmpdir(),"brine-typed-")),dir=join(root,"brine");
   const priorHistory=process.env.BRINE_HISTORY_DIR;
   process.env.BRINE_HISTORY_DIR=join(root,"history");
-  const state=join(root,"state"),prev=process.env.WORLDSTUDIO_VOICE_STATE;
+  const state=join(root,"state"),prev=process.env.BRINE_VOICE_STATE;
   const abort=new AbortController();
   let running;
   t.after(async()=>{
@@ -121,14 +121,14 @@ test("typed input works end-to-end through the local host with the microphone di
     await running;
     if(priorHistory===undefined)delete process.env.BRINE_HISTORY_DIR;
     else process.env.BRINE_HISTORY_DIR=priorHistory;
-    if(prev===undefined)delete process.env.WORLDSTUDIO_VOICE_STATE;
-    else process.env.WORLDSTUDIO_VOICE_STATE=prev;
+    if(prev===undefined)delete process.env.BRINE_VOICE_STATE;
+    else process.env.BRINE_VOICE_STATE=prev;
     await rm(root,{force:true,recursive:true});
   });
   await mkdir(dir);
   await mkdir(join(state,"test"),{recursive:true});
   await writeFile(join(state,"test","voice.json"),JSON.stringify({voice:false,spoken:false}));
-  process.env.WORLDSTUDIO_VOICE_STATE=state;
+  process.env.BRINE_VOICE_STATE=state;
   const {watch}=await import("./pack-voice.mjs?typed");
   const session=randomUUID();
   const beat=()=>writeFile(join(dir,"heartbeat.json"),JSON.stringify({

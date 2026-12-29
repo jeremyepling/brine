@@ -5,61 +5,61 @@
   "inputs": [
     {
       "phase": "balanced",
-      "message": "@studio Build a painterly medieval tower with warm limestone. Use 16-block walls, radius 5, taper 1, wall thickness 1, a 6-block copper roof and a north entrance.",
+      "message": "@brine Build a painterly medieval tower with warm limestone. Use 16-block walls, radius 5, taper 1, wall thickness 1, a 6-block copper roof and a north entrance.",
       "reply": "[AI] Applied 8aebc57c: 519 cells changed, 519 verified; 0 changed since preview or commit and preserved. Art direction v1: balanced warm limestone.",
       "wallMs": 22475
     },
     {
       "phase": "quiet",
-      "message": "@studio Make the walls of this tower quieter. Keep the warm limestone, geometry, copper roof and my hand-placed block.",
+      "message": "@brine Make the walls of this tower quieter. Keep the warm limestone, geometry, copper roof and my hand-placed block.",
       "reply": "[AI] Applied e6d328e6: 158 cells changed, 158 verified; 0 changed since preview or commit and preserved. Art direction v2: quiet warm limestone.",
       "wallMs": 10871
     },
     {
       "phase": "quiet",
-      "message": "@studio art direction",
+      "message": "@brine art direction",
       "reply": "[AI] tower-9_211_86 · art v2: quiet warm limestone. Mood: Quiet, aged medieval warmth. Focal point: North arched entrance framed by quieter limestone.",
       "wallMs": 338
     },
     {
       "phase": "visual critique",
-      "message": "@studio look Critique this tower from my current view. Name one visible feature and suggest one specific improvement, without changing any blocks.",
+      "message": "@brine look Critique this tower from my current view. Name one visible feature and suggest one specific improvement, without changing any blocks.",
       "reply": "[AI] From this view, the green copper roof clearly contrasts with the warm limestone—a strong accent. The bright framing around the slit window competes with the entrance below. Try lowering that frame’s contrast to match the adjacent wall, keeping the opening unchanged. No blocks changed.",
       "wallMs": 5942
     },
     {
       "phase": "taller",
-      "message": "@studio Make this same tower four blocks taller. Keep its wall finish, opening direction and roof proportions.",
+      "message": "@brine Make this same tower four blocks taller. Keep its wall finish, opening direction and roof proportions.",
       "reply": "[AI] Applied 042abb03: 414 cells changed, 414 verified; 0 changed since preview or commit and preserved. Art direction v2: quiet warm limestone.",
       "wallMs": 21742
     },
     {
       "phase": "undo 042abb03",
-      "message": "@studio undo",
+      "message": "@brine undo",
       "reply": "[AI] Undid 042abb03: 414 cells changed, 414 verified; 0 changed since preview or commit and preserved. Art direction v2: quiet warm limestone.",
       "wallMs": 16863
     },
     {
       "phase": "undo e6d328e6",
-      "message": "@studio undo",
+      "message": "@brine undo",
       "reply": "[AI] Undid e6d328e6: 158 cells changed, 158 verified; 0 changed since preview or commit and preserved. Art direction v1: balanced warm limestone.",
       "wallMs": 5736
     },
     {
       "phase": "undo 8aebc57c",
-      "message": "@studio undo",
+      "message": "@brine undo",
       "reply": "[AI] Undid 8aebc57c: 519 cells changed, 519 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 15323
     },
     {
       "phase": "ordinary",
-      "message": "@studio Build a functional stone utility tower here. Use 16-block walls, radius 5, taper 1, wall thickness 1, a 6-block copper roof and a north entrance.",
+      "message": "@brine Build a functional stone utility tower here. Use 16-block walls, radius 5, taper 1, wall thickness 1, a 6-block copper roof and a north entrance.",
       "reply": "[AI] Applied ae023035: 519 cells changed, 519 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 17462
     },
     {
       "phase": "undo ae023035",
-      "message": "@studio undo",
+      "message": "@brine undo",
       "reply": "[AI] Undid ae023035: 519 cells changed, 519 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 12130
     }

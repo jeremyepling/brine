@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "worldstudio_menu",
+  "id": "brine",
   "version": "${version}",
   "name": "brine",
   "description": "A local voice and chat companion for private singleplayer. Type @brine help.",
   "environment": "client",
   "license": "MIT",
-  "entrypoints": {"client": ["dev.worldstudio.pack.StudioFabric"]},
+  "entrypoints": {"client": ["dev.brine.pack.BrineFabric"]},
   "depends": {"fabricloader": ">=0.16.0", "fabric-api": "*", "minecraft": "${minecraft}", "java": ">=${java}"}
 }

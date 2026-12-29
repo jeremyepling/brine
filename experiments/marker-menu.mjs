@@ -6,7 +6,7 @@ import {setTimeout as delay} from "node:timers/promises";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {parseArgs} from "node:util";
 
-// Run against a disposable Studio installation with its own running listener.
+// Run against a disposable Brine installation with its own running listener.
 // The player (or a desktop-lease driver) presses the actual mapped menu key.
 const {values} = parseArgs({options:{"lab-root":{type:"string"}}});
 const root = values["lab-root"] ? resolve(values["lab-root"]) : fileURLToPath(new URL("../",import.meta.url));
@@ -39,14 +39,14 @@ function step(text) {
   console.log(text);
 }
 async function openMenu(number) {
-  step("Open World Studio menu (" + number + "/2)");
+  step("Open brine menu (" + number + "/2)");
   await until(async () => {
     const screen = await client.tool("get_screen");
     assert.equal(screen.lastWorldId,"sp:WorldStudioLab");
     if (screen.screen === "none") return false;
     const ui = await client.tool("get_ui");
     return ui.widgets.some(w => w.text === "Saved markers");
-  },"the menu key to open World Studio",90000);
+  },"the menu key to open brine",90000);
   ownScreen = true;
 }
 async function button(label) {
@@ -61,7 +61,7 @@ async function capture(filename) {
   await writeFile(join(directory,filename),frame);
 }
 async function send(body) {
-  const result = await client.tool("send_chat",{message:"@studio " + body});
+  const result = await client.tool("send_chat",{message:"@brine " + body});
   assert.ok(result.sent && !result.asCommand);
 }
 async function chooseSavedMarker() {
