@@ -8,6 +8,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { stripPrefix } from "../local/server/server/channel.js";
 import { connect } from "../experiments/client.mjs";
 import { createPlanner, defaults, parameters } from "./studio-planner.mjs";
+import { repositoryVoice } from "./studio-git.mjs";
 import { createVoice } from "./studio-voice.mjs";
 import { deliverSupplies, supplyRequest } from "./studio-supplies.mjs";
 import { StudioSession, coordinates, inside, selectionName } from "./studio-session.mjs";
@@ -51,6 +52,7 @@ const c=await connect();
 let shadowQuestion;
 let busy, lastPreview, stopping=false, online=false, cursor=0;
 let incoming=Promise.resolve();
+const repo=repositoryVoice();
 const voice=createVoice({directory:dir,instanceDirectory:join(local,"instance"),
   authorize:async()=>{
     if(!online || stopping)return false;
@@ -517,6 +519,9 @@ async function dispatch(input,spoken=false) {
     try {
       await context();
       if(spoken)await say("You said: "+compact(input).slice(0,220));
+      // Local player shortcut. Git never enters planner prompts or world command text.
+      const gitReply=await repo.handle(input,async()=>{await context();return online && !stopping;});
+      if(gitReply!==null){await say(gitReply);return;}
       await handle(input);
     } catch(error) {
       console.error("Player request:",error.message);
@@ -531,7 +536,7 @@ async function handle(input) {
   if(!body)return;
   const cmd=body.toLowerCase();
   if(cmd==="help") {
-    await say("Ask @studio a question, request a build or say give me 32 oak planks and 4 lanterns. Commands include palette BLOCK, BLOCK, mark NAME, markers, select NAME, select A to B, where, look QUESTION, critique this build, art direction, why, export schematic, voice on/off, spoken on/off, provider, session, history, status, cancel, redirect REQUEST, preview and undo.");
+    await say("Ask @studio a question, request a build or say give me 32 oak planks and 4 lanterns. Commands include git help, palette BLOCK, BLOCK, mark NAME, markers, select NAME, select A to B, where, look QUESTION, critique this build, art direction, why, export schematic, voice on/off, spoken on/off, provider, session, history, status, cancel, redirect REQUEST, preview and undo.");
     return;
   }
   if(cmd==="status" || cmd==="session") {
@@ -686,6 +691,7 @@ async function handle(input) {
 }
 
 function disconnect() {
+  repo.reset();
   shadowQuestion=null;
   online=false;
   voice.disconnect();

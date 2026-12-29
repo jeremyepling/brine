@@ -1,0 +1,10 @@
+package dev.worldstudio.pack;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+
+public final class StudioFabric implements ClientModInitializer {
+    @Override public void onInitializeClient() {
+        ClientTickEvents.END_CLIENT_TICK.register(new PackClient()::tick);
+    }
+}

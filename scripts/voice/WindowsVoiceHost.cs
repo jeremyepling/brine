@@ -16,6 +16,7 @@ namespace WorldStudio.Voice
     internal sealed class GameWindow
     {
         private readonly string directory;
+        private readonly int packPid;
         private int cachedPid;
         private bool cachedMatch;
         private long cacheUntil;
@@ -26,7 +27,7 @@ namespace WorldStudio.Voice
         [DllImport("shell32", CharSet=CharSet.Unicode, SetLastError=true)] private static extern IntPtr CommandLineToArgvW(string line,out int count);
         [DllImport("kernel32")] private static extern IntPtr LocalFree(IntPtr handle);
 
-        internal GameWindow(string instanceDirectory) {directory=Path.GetFullPath(instanceDirectory).TrimEnd('\\');}
+        internal GameWindow(string instanceDirectory,int packPid) {this.packPid=packPid;directory=Path.GetFullPath(instanceDirectory).TrimEnd('\\');}
         internal static bool Matches(string line,string expected)
         {
             int count;
@@ -48,6 +49,9 @@ namespace WorldStudio.Voice
             int pid;
             var window=GetForegroundWindow();
             if(window==IntPtr.Zero || GetWindowThreadProcessId(window,out pid)==0) return false;
+            // The enrolled pack client identifies its JVM even when the launcher uses
+            // a Java argument file. The microphone still requires this exact foreground process.
+            if(packPid>0 && pid!=packPid) return false;
             if(pid==cachedPid && clock.ElapsedMilliseconds<cacheUntil) return cachedMatch;
             cachedPid=pid;
             cacheUntil=clock.ElapsedMilliseconds+2000;
@@ -58,6 +62,7 @@ namespace WorldStudio.Voice
                 {
                     if(app.ProcessName!="java" && app.ProcessName!="javaw") return false;
                 }
+                if(packPid>0) return cachedMatch=true;
                 using(var query=new ManagementObjectSearcher("SELECT CommandLine FROM Win32_Process WHERE ProcessId="+pid))
                 using(var rows=query.Get())
                 {
@@ -98,8 +103,8 @@ namespace WorldStudio.Voice
         private SpeechSynthesizer synth;
         private volatile bool eof;
 
-        private Host(string path,int key,string culture,string voice)
-        {window=new GameWindow(path); this.key=key; this.culture=culture; this.voice=voice;}
+        private Host(string path,int key,string culture,string voice,int packPid)
+        {window=new GameWindow(path,packPid); this.key=key; this.culture=culture; this.voice=voice;}
         private void Emit(string kind,string text="")
         {
             Console.WriteLine(json.Serialize(new {type=kind,text=text,hold=hold}));
@@ -251,8 +256,8 @@ namespace WorldStudio.Voice
                     Console.WriteLine(new JavaScriptSerializer().Serialize(new {transcript=transcript,identity=true}));
                     return transcript.Length==0?1:0;
                 }
-                if(args.Length!=4) return 2;
-                using(var host=new Host(args[0],Int32.Parse(args[1]),args[2],args[3])) host.Run();
+                if(args.Length!=5) return 2;
+                using(var host=new Host(args[0],Int32.Parse(args[1]),args[2],args[3],Int32.Parse(args[4]))) host.Run();
                 return 0;
             }
             catch(Exception ex) {Console.Error.WriteLine(ex.GetBaseException().Message);return 1;}

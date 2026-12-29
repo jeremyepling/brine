@@ -28,3 +28,7 @@
 * Keep other automation off the console WorldEdit session. The listener relies on WorldEdit 7.4.6 English feedback and exact block readback. Single pastes lack a mid-operation stop. An unconfirmed paste is protected for inspection. [Recovery](paint-and-placement.md#worldedit-placement-and-recovery)
 * Some hidden client runs emitted a post-main shutdown watchdog report after the integrated server saved. This also occurred before loading Block & Brush. The underlying cause remains open. No test relies on the process exit code alone.
 * An in-memory Codex conversation can only use the recent local message window and Studio state after reconnect. Older chat remains in the private log. A Codex version that cannot confirm ephemeral mode fails before a design turn.
+
+### Testing profiles
+
+[Pack voice](pack-voice.md) covers solo conversation, Studio Git shortcuts and authorized item requests. It does not enable construction, MCPFabric, world inspection or the lab menu in another save. Multiplayer, LAN and background voice are excluded. A personal Windows host, local speech recognition and signed-in Codex for agent turns are required. The distributed jar alone cannot configure another person's computer.

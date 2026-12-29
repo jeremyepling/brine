@@ -1,5 +1,9 @@
 # Milestone 3 — Artistic intelligence
 
+## Voice and test packs
+
+World Studio 0.1.1 adds a client companion for local singleplayer packs, including Create Ultimate Selection 2 on 1.21.1 NeoForge. The full painter stays in the dedicated lab. [Try pack voice](pack-voice.md).
+
 ## Paint existing builds
 
 A pointed wall or bounded selection can now receive a native brush treatment even without a Studio recipe. Keep the footprint through a second pass and skip changes made by hand. The acceptance test uses a flat facade and a hollow stepped tower, checks the entire plot and reverses both passes. [Player walkthrough](paint-and-placement.md#paint-a-wall-you-built) · [Repeatable test](testing.md#existing-build-paint)

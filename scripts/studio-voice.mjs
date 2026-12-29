@@ -45,9 +45,9 @@ export async function compileVoiceHost(directory) {
   } finally {await rm(pending,{force:true});}
 }
 
-async function openHost(directory,instance,cfg,onMessage,onExit) {
+async function openHost(directory,instance,cfg,onMessage,onExit,packPid) {
   const exe=await compileVoiceHost(directory);
-  const child=spawn(exe,[instance,String(111+Number(cfg.key.slice(1))),cfg.culture,cfg.voiceName],{windowsHide:true,stdio:"pipe"});
+  const child=spawn(exe,[instance,String(111+Number(cfg.key.slice(1))),cfg.culture,cfg.voiceName,String(packPid)],{windowsHide:true,stdio:"pipe"});
   let rejectReady,resolveReady,stderr="";
   const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});
   // stdin errors can race process exit after an external stop.
@@ -76,8 +76,9 @@ async function openHost(directory,instance,cfg,onMessage,onExit) {
 
 // Voice is optional. Only the speech helper observes the configured PTT key.
 // Its private stdio accepts a fresh lab authorization lease for each hold.
-export function createVoice({directory,instanceDirectory,authorize,onText,onStatus,hostFactory=openHost}) {
+export function createVoice({directory,instanceDirectory,authorize,onText,onStatus,packPid=0,hostFactory=openHost}) {
   if(!directory || !instanceDirectory || typeof authorize!=="function") throw Error("Voice requires private state, the game directory and a world authorization check.");
+  if(!Number.isSafeInteger(packPid) || packPid<0)throw Error("Invalid Studio client process.");
   const file=join(directory,"voice.json");
   const status=text=>Promise.resolve().then(()=>onStatus?.(String(text).slice(0,350))).catch(()=>{});
   let config;
@@ -130,7 +131,7 @@ export function createVoice({directory,instanceDirectory,authorize,onText,onStat
         if(which!==generation || !host) return;
         host=undefined;opening=undefined;generation++;checking=false;
         status("Voice helper stopped. Type @studio voice on or @studio spoken on to retry. "+detail);
-      })).then(next=>{
+      },packPid)).then(next=>{
         if(which!==generation || !allowed()){next.stop();throw Error("Voice session ended.");}
         host=next;return next;
       }).finally(()=>{if(opening===promise) opening=undefined;});

@@ -1,0 +1,19 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+apply from: 'shared.gradle'
+
+neoForge {
+    version = pins.neo
+    mods {
+        worldstudio_menu { sourceSet sourceSets.main }
+    }
+    runs {
+        client {
+            client()
+            gameDirectory = file(findProperty('studioRunDir') ?: 'run')
+            if (project.hasProperty('studioClientArgs')) programArguments.addAll(project.studioClientArgs.split(' ').toList())
+        }
+    }
+}

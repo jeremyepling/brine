@@ -1,0 +1,13 @@
+apply from: 'shared.gradle'
+repositories { maven { url = 'https://maven.fabricmc.net/' } }
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    if (mc == '1.21.1') {
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${pins.fabric}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${pins.api}"
+    } else {
+        implementation "net.fabricmc:fabric-loader:${pins.fabric}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${pins.api}"
+    }
+}

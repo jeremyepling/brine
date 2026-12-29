@@ -26,3 +26,7 @@
 **Creative supplies.** Keep a single structured planner action for typed and recognized speech. The model can supply plain item IDs and counts. Studio fixes the recipient, checks the authorized lab and uses a server-side empty-slot condition on each placement. This avoids the overflow drops possible with a simple give command. It costs more bridge calls and needs a free slot per stack. Verify each write with inventory readback. A lost reply stops the batch because retrying could duplicate a grant. Keep inventory out of architectural undo and leave installed tools independent. [Native editing comparison](block-and-brush-comparison.md)
 
 When a decision changes, record the affected milestone, observed need, tradeoff against the vision, and evidence that would warrant reconsideration.
+
+### Pack voice and Git
+
+A separate client adapter shares the Windows push-to-talk and Codex modules. Each loader supplies client ticks and version-specific inventory access. The operator installs the helper privately. The mod never launches a program supplied by a pack. Only direct player requests enter the Git grammar. The agent has no Git or shell tools. A confirmed push sends the already committed tip to its own branch and verifies the remote. The installed Workbench handles subsequent distribution.

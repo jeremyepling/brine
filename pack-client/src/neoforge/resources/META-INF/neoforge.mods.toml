@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId="worldstudio_menu"
+version="${version}"
+displayName="Minecraft World Studio"
+description="Local voice companion for private singleplayer sessions."
+[[dependencies.worldstudio_menu]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft}]"
+ordering="NONE"
+side="CLIENT"
