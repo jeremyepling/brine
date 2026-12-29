@@ -37,6 +37,7 @@ export class StudioState {
       {version:1,towers:{},history:[],pending:null,selected:null,cursor:0,turns:[]};
     if(this.data.version!==1) throw Error("Unknown World Studio state version");
     this.data.bridges??={};
+    this.data.surfaces??={};
   }
   save() {
     writeFileSync(this.file+".tmp",JSON.stringify(this.data),{flush:true});
@@ -78,7 +79,7 @@ export class StudioState {
   }
   finish(result) {
     const {entry,direction,receipt}=this.data.active;
-    const objects=entry.kind==="bridge"?this.data.bridges:this.data.towers;
+    const objects=entry.kind==="surface"?this.data.surfaces:entry.kind==="bridge"?this.data.bridges:this.data.towers;
     const file=join(this.directory,receipt);
     let uncertain=null, batch=[];
     const confirmed=[];
@@ -108,6 +109,7 @@ export class StudioState {
       if(result && committed && entry.kind!=="survey") {
         objects[entry.key]={origin:entry.plan.origin,params:entry.plan.next,
           ...(entry.kind==="bridge"?{banks:entry.banks,bounds:entry.designBounds}:{}),
+          ...(entry.kind==="surface"?{bounds:entry.designBounds}:{}),
           exclude:[...entry.plan.excluded,...omitted]};
       }
     } else {
@@ -122,7 +124,8 @@ export class StudioState {
         this.data.history.pop();
         if(entry.kind!=="survey") {
           if(entry.before) objects[entry.key]={...entry.before,
-            exclude:[...entry.before.exclude,...(last.undoExcluded??[]),...omitted]};
+            exclude:[...(entry.kind==="surface" ? (objects[entry.key]?.exclude??entry.before.exclude) : entry.before.exclude),
+              ...(last.undoExcluded??[]),...omitted]};
           else delete objects[entry.key];
           this.data.selected=objects[entry.key] ? entry.key : null;
         }

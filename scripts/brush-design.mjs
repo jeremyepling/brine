@@ -4,6 +4,10 @@ import {validateArtisticIntent} from "../packages/geometry/painterly-materials.t
 
 // Match the generator's part-local iteration order, ignoring all previous material choices.
 export function partCoordinates(kind,params,part) {
+  if(kind==="surface") {
+    const origin=params.points[0];
+    return params.points.flatMap(p=>[p.x-origin.x,p.y-origin.y,p.z-origin.z]);
+  }
   const plain={...params,artisticIntent:null,weathering:"none",waterline:null};
   const points=kind==="bridge"?bridgeSurfaces(bridgeParameters(plain)):towerSurfaces(plain);
   const xyz=[];
@@ -68,6 +72,8 @@ export async function finishNative(next,base,d,kind,{catalog,compose}) {
     const layout=await run(spec);
     if(!layout.slots.match(/[0-4]/))throw Error("The chosen surface has no matching paint marks. No blocks changed.");
     if(!effects.includes(layout.pattern))stack=stack.filter(l=>l.part!==part || (surface!=="all" && l.surface!==surface));
+    // Existing faces store the exact expected block beneath each skipped slot.
+    if(kind==="surface")stack=[];
     stack.unshift(layout);
   }
   const [brushLayout,...underpaint]=stack;

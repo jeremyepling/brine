@@ -13,6 +13,8 @@ World Studio is a local creative lab for **Minecraft Java 26.3 on Fabric**. It c
 
 ## Ask about paint
 
+**Already built it yourself?** Point at plain stone and say `@studio preview Make this side greener.` Check the particle outline, then repeat the request without `preview` to paint. You can [refine that face and undo each pass](docs/paint-and-placement.md#paint-a-wall-you-built) without a Studio recipe.
+
 Try `@studio palette stone bricks, stone, gold block` or point at a block and ask `@studio What goes with this block?`. To build, try `@studio Build a warm limestone tower here. Keep the walls calm and understated.` Follow with `@studio Make only the north wall greener.` or `@studio On that same face, fade from blackstone at the bottom to moss block at the top.` The optional [Block & Brush integration](docs/paint-and-placement.md) supplies the live measurements. The model explains the choices. A clear new site can use one WorldEdit paste. For a Studio build, use `@studio undo`.
 
 In-game Codex sessions stay out of Recents. The [local listener](docs/agent-providers.md) keeps the conversation log and reloads recent context when it restarts.

@@ -41,7 +41,8 @@
     "kind": {
       "enum": [
         "tower",
-        "bridge"
+        "bridge",
+        "surface"
       ]
     },
     "approach": {
@@ -133,7 +134,9 @@
         }
       },
       "else": {
-        "properties": {
+        "if": {"properties":{"kind":{"const":"surface"}}},
+        "then": {"properties":{"regions":{"required":["masonry"],"maxProperties":1}}},
+        "else": {"properties": {
           "regions": {
             "required": [
               "masonry",
@@ -143,7 +146,7 @@
             ],
             "maxProperties": 4
           }
-        }
+        }}
       }
     }
   ],

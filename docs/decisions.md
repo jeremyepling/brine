@@ -2,6 +2,7 @@
 
 | Decision and horizon | Reason and tradeoff | When to revisit |
 | --- | --- | --- |
+| **Now. Remember an existing face as exact cells.** | The player can refine a wall without reconstructing its original recipe. Studio surveys one side, hands coordinates to Block & Brush and applies only verified differences. An exact footprint avoids rediscovering a different component after the first tint. Conditional column edits cost more than a paste and preserve hand changes. | Revisit for multiple materials, intersecting faces or a native transactional edit API. |
 | **Now. Discover native patterns in the existing listener.** | The bounded planner translates ordinary speech using a versioned catalog. Block & Brush selects the visible cells, colors and slot order. Studio applies the plan through its existing protected edit path. A second server would add an execution path to a planner that only needs data. | Revisit MCP exposure if external clients need independent access. |
 | **Now. Block & Brush owns the atlas.** | Use its public read-only client API for swatches, groups, pattern scores and finishes. The model explains the choice. Studio stores the resulting block IDs in a build and keeps no material database. | Extend the mod API when another provider needs a new measurement. |
 | **Now. Bulk placement on fresh sites.** | WorldEdit pastes sparse designs through a dedicated console session. Revisions and undo use Studio's checked journal. | Consider mixed sites only with transaction support. |

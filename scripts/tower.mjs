@@ -129,6 +129,7 @@ export async function scan(client,bounds) {
 
 // Feed individual cells sorted by column and height. The same function packs
 // edit cells and occupied/protected spans (which have no before/after fields).
+export {append as appendRun};
 function append(runs,cell) {
   const last = runs.at(-1);
   if (last && last.x === cell.x && last.z === cell.z && last.top+1 === cell.y &&

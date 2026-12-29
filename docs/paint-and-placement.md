@@ -18,6 +18,28 @@ Ask for a comparison while you build. The first block anchors the suggested alte
 
 Use one to nine comma-separated vanilla block names in a custom query. Prefixing a request with `palette` makes it read-only. A plain `@studio palette` reads the selected design's named palette when available. A pointed question uses the hit block. This studies a proposed row, independent of a player's inventory or open Paintbrush. An unknown swatch gets an explicit error. An analysis never authorizes replacements.
 
+## Paint a wall you built
+
+Aim at an exposed, solid block in the middle of the wall. The crosshair supplies the starting block and the side you are looking at. For a tight boundary, mark two opposite corners with `@studio mark A` and `@studio mark B`, then use `@studio select A to B`. Keep your crosshair inside the box or name the face and use A as the starting block. A single selected marker also works with an explicit direction.
+
+1. Try `@studio preview Make this side greener.` The outline traces a sample of the edges and openings. The message gives the face, finish, change count and protected count. Preview leaves the blocks and saved surfaces alone.
+2. Point again and say `@studio Paint this wall. Make just its north face greener.` Substitute the appropriate side. Direct requests apply immediately. The planner surveys again, so keep the same target.
+3. Replace one of the painted blocks by hand. Aim at the painted face and say `@studio On that same face, fade from blackstone at the bottom to moss block at the top.` The brush plans the full gradient, including the protected position. Studio skips the hand edit.
+4. Use `@studio why` for the palette and pattern or `@studio art direction` for the saved finish. Use `@studio undo` once per pass. `@studio cancel` interrupts work between guarded writes. Undo any interrupted revision before continuing. Release markers with `@studio select clear`.
+
+One face means one connected sheet of the same supported solid block, including steps around a curve. Blocks change on every side of the cube. Glass, air, different trim, stairs, block entities and surrounding disconnected walls stay out. If the wall joins a neighboring building made of identical blocks, set corners first. A selection limits where the search can go. It never selects every block in the box. The saved footprint remains fixed across refinements and cannot be enlarged by moving markers.
+
+### Existing wall and tower comparison
+
+The Fabric 26.3 lab used Codex, MCPFabric 0.10.0 and Block & Brush 0.0.88 with WorldEdit 7.4.6 installed. Vanilla commands placed these test shapes without Studio recipes. Preview correctly identified the north face on both and left the whole plot unchanged.
+
+| Test shape | Original | Green tint | Blackstone to moss | After both undos |
+| --- | --- | --- | --- | --- |
+| Window wall | ![Window wall original](../screenshots/existing-paint-facade-north-original.png) | ![Window wall green](../screenshots/existing-paint-facade-north-green.png) | ![Window wall gradient](../screenshots/existing-paint-facade-north-gradient.png) | ![Window wall undone](../screenshots/existing-paint-facade-north-undone.png) |
+| Stepped tower | ![Stepped tower original](../screenshots/existing-paint-tower-north-original.png) | ![Stepped tower green](../screenshots/existing-paint-tower-north-green.png) | ![Stepped tower gradient](../screenshots/existing-paint-tower-north-gradient.png) | ![Stepped tower undone](../screenshots/existing-paint-tower-north-undone.png) |
+
+The first tint changed 50 wall blocks and 54 tower blocks. It produced a strong copper tile pattern, more pronounced than a subtle moss stain. For the second pass, one sea lantern was placed in each bottom row. The gradient changed 48 and 52 blocks respectively. On each shape one block already matched and the hand-placed lantern stayed intact even though the brush requested blackstone there. Both undos left that lantern in place. The window, doorway, trim and neighboring walls stayed unchanged. The [test](testing.md#existing-build-paint) compares every cell, including the far side hidden from the camera.
+
 ## Who decides what
 
 **Block & Brush owns the atlas and the analysis.** The mod already measures Minecraft's block sprites while stitching its atlas. Its [public Java API](https://github.com/jeremyepling/block-and-brush/blob/main/docs/paint-insights.md) reads that metadata through the Paintbrush face resolver, including shape aliases, weighted models and inventory tints. It owns all color distances, texture comparisons, group bounds, alternative rows, weighting, pattern scoring and proposed Subtle material choices. It checks for a new model set when a resource pack reloads. Studio asks for the north face. This measures a material under the loaded pack, without the scene lighting, biome or camera.
@@ -48,7 +70,7 @@ Block & Brush measures the available north faces, chooses the row, fits intermed
 
 `local/chat-loop/paint-edit-<id>.json` records the request, structured decision, pattern purpose, chosen layout and WorldEdit command strings for a native design. It stays local after undo. The command list is empty on direct revisions. The journal contains the protected cells and verified runs. These files contain player text. Keep them private.
 
-For an explicitly requested legacy Subtle finish the mod chooses four block IDs for the recipe's shadow, midtone, base and light roles. A role can reuse a block. The listener validates these against the existing masonry recipe and stores just the resolved building materials in the design. A change to the named palette asks the brush again. Revising height or undoing the change keeps the original materials even after a pack change. The existing Studio spatial field distributes the blocks. Roofs, trim, treads, coping and parapets keep their existing roles. Explicit stains and shadows can add stronger tones. Arbitrary unregistered world selections remain outside this workflow.
+For an explicitly requested legacy Subtle finish the mod chooses four block IDs for the recipe's shadow, midtone, base and light roles. A role can reuse a block. The listener validates these against the existing masonry recipe and stores just the resolved building materials in the design. A change to the named palette asks the brush again. Revising height or undoing the change keeps the original materials even after a pack change. The existing Studio spatial field distributes the blocks. Roofs, trim, treads, coping and parapets keep their existing roles. Explicit stains and shadows can add stronger tones. For hand-built surfaces, use the current native quiet treatment.
 
 ## Installation
 

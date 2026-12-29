@@ -1,5 +1,9 @@
 # Milestone 3 — Artistic intelligence
 
+## Paint existing builds
+
+A pointed wall or bounded selection can now receive a native brush treatment even without a Studio recipe. Keep the footprint through a second pass and skip changes made by hand. The acceptance test uses a flat facade and a hollow stepped tower, checks the entire plot and reverses both passes. [Player walkthrough](paint-and-placement.md#paint-a-wall-you-built) · [Repeatable test](testing.md#existing-build-paint)
+
 ## Collaboration update · Supplies while building
 
 Ask for plain items through chat, the J menu or F8. A verified supply receipt stays separate from architectural edits. [Try the requests](collaborate.md#ask-for-supplies). The [Block & Brush comparison](block-and-brush-comparison.md) identifies a wall between markers as the smallest useful test for a future native editing adapter.

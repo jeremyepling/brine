@@ -30,8 +30,8 @@ export function withArtisticIntent(params, decision, kind, source, sourceRevisio
     version: 1, approach: "painterly", revision: previous?.revision ?? 1, palette, texture,
     atmosphere: phrase(decision.artAtmosphere, base?.atmosphere ?? "grounded and weathered"),
     focalPoint: phrase(decision.artFocalPoint, (source && kind !== source.kind ? null : base?.focalPoint) ??
-      (kind === "bridge" ? "arch and crossing" : "entrance and crown")),
-    kind, regions: kind === "bridge" ? {masonry: palette, tread: "existing", coping: "existing", parapet: "existing"} :
+      (kind === "surface" ? "selected face" : kind === "bridge" ? "arch and crossing" : "entrance and crown")),
+    kind, regions: kind === "surface" ? {masonry:palette} : kind === "bridge" ? {masonry: palette, tread: "existing", coping: "existing", parapet: "existing"} :
       {walls: palette, trim: "existing", roof: "existing"}
   };
   if(base?.brushLayout && base.palette===palette && base.texture===texture) {

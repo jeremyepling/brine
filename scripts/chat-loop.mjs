@@ -19,6 +19,7 @@ import {architecturalFinish} from "./architectural-finish.mjs";
 import {withArtisticIntent,isArtNoteOnly} from "./artistic-intent.mjs";
 import {exportSchematic} from "./schematic.mjs";
 import {placeFresh} from "./worldedit.mjs";
+import {planSurface,surfaceTarget,boundary} from "./existing-surface.mjs";
 import {finishNative,paintSummary} from "./brush-design.mjs";
 import {paletteQuery,requestedRow,queryAtlas,recipeRow,catalogFromBrush,planWithBrush} from "./paint-insights.mjs";
 
@@ -143,14 +144,18 @@ async function survey() {
   }
   const s=session.data.selection;
   const anchor=s && !s.to?session.marker(s.from):null;
-  const point=anchor??view.hit;
+  const region=session.region();
+  const point=anchor??(region && (!view.hit || !inside(region,view.hit))?session.marker(s.from):view.hit);
   const pointed=Object.keys(state.towers).find(key=>contains(state.towers[key],point)) ??
     Object.keys(state.bridges).find(key=>point && inside(state.bridges[key].bounds,point));
   const previous=state.history.at(-1);
   const lastEdit=previous?{id:previous.id,kind:previous.kind??"tower",object:previous.key??null,
     bounds:previous.plan.bounds,count:previous.plan.count,partial:previous.partial}:null;
-  return {...view,selected:pointed??(anchor?null:state.selected),world:WORLD,dimension:DIM,lastEdit,
-    markers:session.data.markers,selection:session.data.selection,region:session.region()};
+  const site={...view,world:WORLD,dimension:DIM,lastEdit,pointed:pointed??null,
+    markers:session.data.markers,selection:session.data.selection,region};
+  site.paintTarget=surfaceTarget(state,site);
+  site.selected=pointed??site.paintTarget.saved??(anchor?null:state.selected);
+  return site;
 }
 
 function bridgeFinish(plan) {
@@ -162,6 +167,9 @@ function bridgeFinish(plan) {
 
 function previewText(p) {
   const {origin:o,next:n,count,protectedCount}=p.plan;
+  if(p.kind==="surface") {
+    return `Surface preview. ${paintSummary(n.artisticIntent)}. ${count} blocks would change, ${protectedCount} protected. ${p.summary}`;
+  }
   if(p.kind==="bridge") {
     return `Bridge preview between ${p.banks.join(" and ")}. Width ${n.width}, arch rise ${n.arch}, bend ${n.bend}.${bridgeFinish(p.plan)}${n.artisticIntent?.brushLayout?" "+paintSummary(n.artisticIntent)+".":""} ${count} cells would change, ${protectedCount} protected.`;
   }
@@ -169,6 +177,12 @@ function previewText(p) {
 }
 async function outline(p) {
   await context();
+  if(p.kind==="surface") {
+    const {points,face}=p.plan.next;
+    const edge=boundary(points,face);
+    await c.tool("run_script",{args:{points:edge},code:`for(const p of mc.args.points)await mc.run_command({command:"execute in minecraft:overworld run particle minecraft:end_rod "+p.x+" "+p.y+" "+p.z+" .025 .025 .025 0 2 force WorldStudio"});`});
+    return;
+  }
   if(p.kind==="bridge") {
     // Sample deck heights from the actual proposed voxel geometry to show both banks and the arc.
     const deck=new Map();
@@ -215,7 +229,7 @@ async function design(request,signal,previewOnly,observeOnly=false) {
   const recent=session.recent.slice(0,-1);
   const bridges=Object.fromEntries(Object.entries(state.bridges).map(([key,b])=>[key,{banks:b.banks,origin:b.origin,bounds:b.bounds,params:b.params}]));
   const selected=objects[site.selected]??bridges[site.selected];
-  const style=selected?.params?.artisticIntent?.palette;
+  const style=selected?.params?.artisticIntent?.palette??site.paintTarget.finish?.palette;
   const paintDir=join(local,"chat-loop");
   if(paintCatalog===undefined) {
     try {paintCatalog=await catalogFromBrush(paintDir,signal);}
@@ -284,7 +298,10 @@ async function design(request,signal,previewOnly,observeOnly=false) {
   shadowQuestion=null;
   const isBridge=decision.action==="new_bridge" || decision.action==="revise_bridge";
   const brush={getFinish,catalog:paintCatalog,compose:spec=>planWithBrush(paintDir,signal,spec)};
-  const p=isBridge?await planBridge(site,decision,brush):await planTower(site,objects,decision,brush);
+  const p=decision.action==="paint_surface"
+    ? await planSurface(c,state,{...site,managed:p=>Object.values(state.towers).some(t=>contains(t,p)) ||
+        Object.values(state.bridges).some(b=>inside(b.bounds,p))},decision,brush,signal)
+    : isBridge?await planBridge(site,decision,brush):await planTower(site,objects,decision,brush);
   const {plan}=p;
   signal.throwIfAborted();
   checkSelection(plan);
@@ -304,6 +321,8 @@ async function design(request,signal,previewOnly,observeOnly=false) {
     acceptNextInput(signal);
     await reply(previewText(p));return;
   }
+  if(p.kind==="surface")await outline(p);
+  signal.throwIfAborted();
   busy.label="applying "+p.id;
   lastPreview=null;
   await say(`Applying ${plan.count} block changes at ${coordinates(plan.origin)}. ${plan.protectedCount} protected. Use @studio cancel to stop.`);
@@ -426,7 +445,7 @@ async function edit(direction,entry,signal) {
   const callbacks=store.callbacks(signal);
   let written=0;
   try {
-    if(direction==="apply" && !entry.before && entry.kind!=="survey") {
+    if(direction==="apply" && !entry.before && entry.kind!=="survey" && entry.kind!=="surface") {
       result=await placeFresh(c,plan,{...callbacks,local,onCommand:command=>entry.paintTrace?.commandLog.push(command)});
     }
     result??=await applyDesign(c,plan,{...callbacks,surveyed:entry.kind==="survey",onProgress:async event=>{
@@ -554,14 +573,14 @@ async function handle(input) {
   if(cmd==="why" || cmd==="why this finish") {
     const key=(await survey()).selected;
     const last=state.history.findLast(e=>e.key===key && e.paintTrace && !e.partial);
-    if(!last){await say("Aim at a registered build with a recorded brush edit.");return;}
+    if(!last){await say("Aim at a building or surface with a recorded brush edit.");return;}
     const art=last.plan.next.artisticIntent, layer=art.brushLayout;
     await say(paintSummary(art)+". "+(last.paintTrace.choice?.purpose??"")+" · "+layer.mix.join(", ").replaceAll("_"," ")+". "+last.summary);
     return;
   }
   if(cmd==="art direction") {
     const key=(await survey()).selected;
-    const art=(state.bridges[key]??state.towers[key])?.params?.artisticIntent;
+    const art=(state.surfaces[key]??state.bridges[key]??state.towers[key])?.params?.artisticIntent;
     await say(art?`${key} · art v${art.revision}: ${paintSummary(art)}.${art.brushStops?" Wall tones: "+[...new Set(art.brushStops)].join(", ").replaceAll("_"," ")+".":""} Mood: ${art.atmosphere}. Focal point: ${art.focalPoint}.`:"This build has no saved art direction.");
     return;
   }
@@ -570,6 +589,7 @@ async function handle(input) {
     let kind,params,origin;
     if(cmd==="export preview schematic") {
       if(!lastPreview)throw Error("Preview a build first to export that design.");
+      if(lastPreview.kind==="surface")throw Error("A surface preview has no generated schematic.");
       kind=lastPreview.kind??"tower";params=lastPreview.plan.next;origin=lastPreview.plan.origin;
     } else {
       const key=(await survey()).selected;
