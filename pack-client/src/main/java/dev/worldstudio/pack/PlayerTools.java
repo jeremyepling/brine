@@ -58,17 +58,17 @@ final class PlayerTools {
     }
 
     // PackClient has already checked the current private session and the command permission.
-    static String apply(MinecraftServer server, ServerPlayer player, Exchange.Action action) {
-        if (!valid(action) || player.isSpectator()) return "That player action is unavailable.";
+    static Outcome apply(MinecraftServer server, ServerPlayer player, Exchange.Action action) {
+        if (!valid(action) || player.isSpectator()) return Outcome.refused("That player action is unavailable.");
         if ("repair".equals(action.kind())) return repair(player, action);
         if ("experience".equals(action.kind()) && !canAddExperience(player, action))
-            return "That grant would exceed your experience limit.";
+            return Outcome.refused("That grant would exceed your experience limit.");
 
         String command = PlayerToolsActions.command(action);
         boolean[] success = {false};
         var source = player.createCommandSourceStack().withCallback((ok, result) -> success[0] = ok);
         server.getCommands().performPrefixedCommand(source, command);
-        return success[0] ? "Applied /" + command + "." : "Could not apply /" + command + ".";
+        return success[0] ? Outcome.applied("Applied /" + command + ".") : Outcome.failed("Could not apply /" + command + ".");
     }
 
     private static boolean canAddExperience(ServerPlayer player, Exchange.Action action) {
@@ -78,18 +78,18 @@ final class PlayerTools {
         return player.experienceLevel < MAX_XP_LEVEL && (long) player.totalExperience + amount <= Integer.MAX_VALUE;
     }
 
-    private static String repair(ServerPlayer player, Exchange.Action action) {
+    private static Outcome repair(ServerPlayer player, Exchange.Action action) {
         boolean hand = "hand".equals(action.value());
         var stacks = hand ? List.of(player.getMainHandItem()) : worn(player);
         String token = hand ? Enchantments.held(player) : armorToken(player, stacks);
-        if (!action.held().equals(token)) return "Your equipment changed. Nothing repaired.";
+        if (!action.held().equals(token)) return Outcome.refused("Your equipment changed. Nothing repaired.");
 
         var damaged = stacks.stream().filter(ItemStack::isDamaged).toList();
-        if (damaged.isEmpty()) return hand ? "Your held item has no damage to repair." : "Your worn equipment has no damage to repair.";
+        if (damaged.isEmpty()) return Outcome.refused(hand ? "Your held item has no damage to repair." : "Your worn equipment has no damage to repair.");
         // Repair in place. Counts, components other than damage and slot ownership stay intact.
         damaged.forEach(stack -> stack.setDamageValue(0));
         player.getInventory().setChanged();
         player.inventoryMenu.broadcastChanges();
-        return hand ? "Repaired your held item." : "Repaired your worn equipment.";
+        return Outcome.applied(hand ? "Repaired your held item." : "Repaired your worn equipment.");
     }
 }

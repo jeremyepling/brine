@@ -25,18 +25,18 @@ final class Travel {
             player.getX(), player.getY(), player.getZ());
     }
 
-    static String apply(MinecraftServer server, ServerPlayer player, Exchange.Action action, BooleanSupplier authorized) {
-        if (!valid(action) || !authorized.getAsBoolean()) return "Your game changed. Try again.";
+    static Outcome apply(MinecraftServer server, ServerPlayer player, Exchange.Action action, BooleanSupplier authorized) {
+        if (!valid(action) || !authorized.getAsBoolean()) return Outcome.refused("Your game changed. Try again.");
         if (action.kind().equals("locate"))
             return TravelActions.locate(action.value(), TravelPlatform.structuresEnabled(server),
                 id -> nearest((ServerLevel) player.level(), player.blockPosition(), id));
         var here = current(player);
-        if (action.kind().equals("position")) return "You are at " + here.display() + ". Biome is " + TravelBiome.current(player) + ".";
+        if (action.kind().equals("position")) return Outcome.answered("You are at " + here.display() + ". Biome is " + TravelBiome.current(player) + ".");
         try {
             return TravelPlaces.apply(server.getWorldPath(LevelResource.ROOT), player.getUUID(), action, here,
                 destination -> move(player, here, destination, authorized));
         } catch (IOException ex) {
-            return "Could not read or save places in this world.";
+            return Outcome.failed("Could not read or save places in this world.");
         }
     }
 

@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.LevelResource;
 
 final class PackClient {
     private record Session(Exchange exchange, IntegratedServer server, ServerPlayer player, Object dimension) {}
@@ -32,7 +33,15 @@ final class PackClient {
     private Object inventoriedDispatcher; // Integrated server thread only.
     private CompletableFuture<Void> writing = CompletableFuture.completedFuture(null);
 
-    PackClient(Function<String, String> modName) { this.modName = modName; }
+    PackClient(Function<String, String> modName) {
+        this.modName = modName;
+        ActivityJournal.maintain();
+    }
+
+    private static ActivityJournal.Context context(Minecraft client, Session session) {
+        return ActivityJournal.context(client.gameDirectory.toPath(), session.server.getWorldPath(LevelResource.ROOT),
+            TravelPlatform.id(client.level.dimension()), client.gameMode == null ? "unknown" : client.gameMode.getPlayerMode().getName());
+    }
 
     // Both loaders register this as a client-only Brigadier command. Never send the text as public chat.
     <S> void register(CommandDispatcher<S> dispatcher) {
@@ -64,6 +73,7 @@ final class PackClient {
         if (text.isBlank() || text.length() > 512) return 0;
         // Chat is still open at command dispatch. Wait for a fresh ready heartbeat.
         pending = new Exchange.TextRequest(session.exchange.session, UUID.randomUUID(), System.currentTimeMillis(), text);
+        ActivityJournal.request(pending, context(client, session), session.exchange.canGive, session.exchange.canControl);
         nextCheck = 0;
         return 1;
     }
@@ -124,14 +134,18 @@ final class PackClient {
             if (nextCheck > now) return;
             nextCheck = now + 500;
             exchange.publish(new Exchange.Heartbeat(exchange.session, ProcessHandle.current().pid(), now,
-                ready, player.isCreative(), exchange.canGive, player.getScoreboardName(), exchange.canControl));
+                ready, player.isCreative(), exchange.canGive, player.getScoreboardName(), exchange.canControl, context(client, session)));
             server.execute(() -> { if (current == session) refresh(session); });
             if (pending != null) {
                 var request = pending;
                 pending = null;
                 if (ready && Exchange.fresh(request.time(), now)) {
                     exchange.publish(request);
-                } else show(client, "Keep the game focused with chat closed. Try again.");
+                } else {
+                    var outcome = Outcome.refused("Keep the game focused with chat closed. Try again.");
+                    ActivityJournal.result(exchange.session, request.id(), outcome);
+                    show(client, outcome.message());
+                }
             }
             if (catalog == null && writing.isDone()) {
                 var request = exchange.pollCatalog(now, ready);
@@ -142,10 +156,12 @@ final class PackClient {
             if (reply == null) return;
             if (reply.action() == null && (reply.items() == null || reply.items().isEmpty())) {
                 show(client, reply.message());
+                ActivityJournal.result(exchange.session, reply.journalId(), new Outcome("replied", reply.message()));
             } else {
                 server.execute(() -> {
-                    String result = apply(session, reply);
-                    client.execute(() -> { if (current == session) show(client, result); });
+                    var result = apply(session, reply);
+                    ActivityJournal.result(exchange.session, reply.journalId(), result);
+                    client.execute(() -> { if (current == session) show(client, result.message()); });
                 });
             }
         } catch (IOException | RuntimeException ex) {
@@ -230,7 +246,7 @@ final class PackClient {
             allowed(session, "locate") || allowed(session, "experience") || allowed(session, "effect") || allowed(session, "item");
     }
 
-    private String apply(Session session, Exchange.Reply reply) {
+    private Outcome apply(Session session, Exchange.Reply reply) {
         var action = reply.action();
         if (action == null) return supply(session, reply);
         if ("enchant".equals(action.kind())) return enchant(session, reply);
@@ -238,10 +254,10 @@ final class PackClient {
         if (travel || PlayerTools.valid(action)) {
             String permission = travel ? Travel.permission(action) : PlayerTools.permission(action);
             if (current != session || !ready || !Exchange.fresh(reply.time(), System.currentTimeMillis()) ||
-                !privatePlayer(session)) return "Your game changed. Try again in a focused private world.";
+                !privatePlayer(session)) return Outcome.refused("Your game changed. Try again in a focused private world.");
             if (permission != null && !allowed(session, permission))
-                return "This request needs /" + permission + " permission in this world.";
-            if (!travel && session.player.isSpectator()) return "Leave Spectator mode first.";
+                return Outcome.refused("This request needs /" + permission + " permission in this world.");
+            if (!travel && session.player.isSpectator()) return Outcome.refused("Leave Spectator mode first.");
             try {
                 return travel ? Travel.apply(session.server, session.player, action,
                     () -> current == session && ready && Exchange.fresh(reply.time(), System.currentTimeMillis()) &&
@@ -249,33 +265,33 @@ final class PackClient {
                     : PlayerTools.apply(session.server, session.player, action);
             } catch (RuntimeException ex) {
                 LogUtils.getLogger().warn("Could not finish Studio player action {}", action.kind(), ex);
-                return "I could not verify the result. Check your game before trying again.";
+                return new Outcome("unconfirmed", "I could not verify the result. Check your game before trying again.");
             }
         }
         String command = Controls.command(action, RuleNames.MODERN);
         if (command == null || current != session || !ready || !Exchange.fresh(reply.time(), System.currentTimeMillis()) ||
-                !allowed(session, action.kind())) return "This control needs permission in a focused private game.";
+                !allowed(session, action.kind())) return Outcome.refused("This control needs permission in a focused private game.");
         // Parse through the active dispatcher as this player. Never elevate or use the console.
         boolean[] success = {false};
         var source = session.player.createCommandSourceStack().withCallback((ok, result) -> success[0] = ok);
         session.server.getCommands().performPrefixedCommand(source, command);
-        return success[0] ? "Applied /" + command + "." : "Could not apply /" + command + ". Check permissions and current settings.";
+        return success[0] ? Outcome.applied("Applied /" + command + ".") : Outcome.failed("Could not apply /" + command + ". Check permissions and current settings.");
     }
 
-    private String enchant(Session session, Exchange.Reply reply) {
+    private Outcome enchant(Session session, Exchange.Reply reply) {
         var action = reply.action();
         var player = session.player;
         if (!deliverable(session, reply) || !allowed(session, "enchant") || !action.held().equals(Enchantments.held(player)))
-            return "Your held item, session or permissions changed. Nothing enchanted.";
+            return Outcome.refused("Your held item, session or permissions changed. Nothing enchanted.");
         var copy = player.getMainHandItem().copy();
         if (!Enchantments.apply(player, copy, action.enchants()))
-            return "Unsupported or conflicting enchantments. Nothing enchanted.";
+            return Outcome.refused("Unsupported or conflicting enchantments. Nothing enchanted.");
         if (!deliverable(session, reply) || !allowed(session, "enchant") || !action.held().equals(Enchantments.held(player)))
-            return "Your held item, session or permissions changed. Nothing enchanted.";
+            return Outcome.refused("Your held item, session or permissions changed. Nothing enchanted.");
         player.setItemInHand(InteractionHand.MAIN_HAND, copy);
         player.getInventory().setChanged();
         player.inventoryMenu.broadcastChanges();
-        return "Enchanted " + copy.getHoverName().getString() + ".";
+        return Outcome.applied("Enchanted " + copy.getHoverName().getString() + ".");
     }
 
     private boolean deliverable(Session session, Exchange.Reply reply) {
@@ -283,9 +299,9 @@ final class PackClient {
     }
 
     // Validate every item and reserve empty slots before any mutation.
-    private String supply(Session session, Exchange.Reply reply) {
+    private Outcome supply(Session session, Exchange.Reply reply) {
         if (!deliverable(session, reply))
-            return "Supplies require a focused private game, /give permission and a non-spectator player.";
+            return Outcome.refused("Supplies require a focused private game, /give permission and a non-spectator player.");
         var player = session.player;
         var inventory = player.getInventory();
         var stacks = reply.items().stream().map(StackLookup::resolve).toList();
@@ -293,19 +309,19 @@ final class PackClient {
             ItemStack stack = stacks.get(i);
             if (stack.isEmpty() || !reply.items().get(i).fits(stack.getMaxStackSize()) ||
                 !stack.isItemEnabled(player.level().enabledFeatures()))
-                return "Unknown or unavailable item or invalid stack size. No items given.";
+                return Outcome.refused("Unknown or unavailable item or invalid stack size. No items given.");
             var enchants = reply.items().get(i).enchants();
             if (enchants != null && (!allowed(session, "enchant") || !Enchantments.apply(player, stack, enchants)))
-                return "Unsupported or conflicting enchantments, or missing permission. No items given.";
+                return Outcome.refused("Unsupported or conflicting enchantments, or missing permission. No items given.");
         }
         int[] slots = Exchange.emptySlots(stacks.size(), Inventory.INVENTORY_SIZE, i -> inventory.getItem(i).isEmpty());
-        if (slots == null) return "Make room for " + stacks.size() + " empty slots. No items given.";
+        if (slots == null) return Outcome.refused("Make room for " + stacks.size() + " empty slots. No items given.");
         var names = stacks.stream().map(stack -> stack.getCount() + " " + stack.getHoverName().getString())
             .collect(Collectors.joining(", "));
-        if (!deliverable(session, reply)) return "Your session or permissions changed. No items given.";
+        if (!deliverable(session, reply)) return Outcome.refused("Your session or permissions changed. No items given.");
         for (int i = 0; i < slots.length; i++) inventory.setItem(slots[i], stacks.get(i));
         inventory.setChanged();
         player.inventoryMenu.broadcastChanges();
-        return "Added " + names + ".";
+        return Outcome.applied("Added " + names + ".");
     }
 }

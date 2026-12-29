@@ -36,14 +36,14 @@ final class TravelActions {
         };
     }
 
-    static String locate(String structure, boolean enabled, Function<String, String> search) {
+    static Outcome locate(String structure, boolean enabled, Function<String, String> search) {
         String id = STRUCTURES.get(structure);
-        if (id == null) return "Unknown structure.";
+        if (id == null) return Outcome.refused("Unknown structure.");
         String name = structure.replace('_', ' ');
         String missing = "Could not locate " + ("aeiou".indexOf(name.charAt(0)) >= 0 ? "an " : "a ") + name;
-        if (!enabled) return missing + ". Structure generation is disabled in this world.";
+        if (!enabled) return Outcome.refused(missing + ". Structure generation is disabled in this world.");
         String result = search.apply(id);
-        return result == null ? missing + " nearby in this dimension. Try searching from another area."
-            : "Nearest " + name + " at " + result + ".";
+        return result == null ? new Outcome("not_found", missing + " nearby in this dimension. Try searching from another area.")
+            : Outcome.answered("Nearest " + name + " at " + result + ".");
     }
 }

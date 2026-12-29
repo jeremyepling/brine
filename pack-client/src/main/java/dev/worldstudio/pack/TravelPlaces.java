@@ -59,39 +59,39 @@ record TravelPlaces(Map<String, Spot> places, Spot back) {
         }
     }
 
-    static String apply(Path world, UUID owner, Exchange.Action action, Spot here, Predicate<Spot> move) throws IOException {
+    static Outcome apply(Path world, UUID owner, Exchange.Action action, Spot here, Predicate<Spot> move) throws IOException {
         Path file = world.resolve("worldstudio-places-" + owner + ".json");
         var saved = read(file);
         var places = new TreeMap<>(saved.places);
         String name = action.value();
         switch (action.kind()) {
             case "places":
-                return places.isEmpty() ? "No places saved in this world." : places.entrySet().stream()
-                    .map(e -> e.getKey() + " at " + e.getValue().display()).collect(Collectors.joining("\n"));
+                return Outcome.answered(places.isEmpty() ? "No places saved in this world." : places.entrySet().stream()
+                    .map(e -> e.getKey() + " at " + e.getValue().display()).collect(Collectors.joining("\n")));
             case "mark":
                 if (places.size() == LIMIT && !places.containsKey(name))
-                    return "Forget a place first. You can save up to " + LIMIT + " in this world.";
+                    return Outcome.refused("Forget a place first. You can save up to " + LIMIT + " in this world.");
                 var replaced = places.put(name, here);
                 new TravelPlaces(places, saved.back).write(file);
-                return (replaced == null ? "Remembered " : "Updated ") + name + " at " + here.display() + ".";
+                return Outcome.applied((replaced == null ? "Remembered " : "Updated ") + name + " at " + here.display() + ".");
             case "forget":
-                if (places.remove(name) == null) return "No saved place named " + name + ".";
+                if (places.remove(name) == null) return Outcome.refused("No saved place named " + name + ".");
                 new TravelPlaces(places, saved.back).write(file);
-                return "Forgot " + name + ".";
+                return Outcome.applied("Forgot " + name + ".");
             case "travel", "back":
                 boolean returning = action.kind().equals("back");
                 Spot destination = returning ? saved.back : places.get(name);
-                if (destination == null) return returning ? "No previous trip to return from." : "No saved place named " + name + ".";
-                if (!here.dimension.equals(destination.dimension)) return "Travel from " + destination.dimension + " to use this place.";
-                if (here.equals(destination)) return "You are already there.";
-                if (!move.test(destination)) return "Travel stopped. Check for a safe landing, dismount and keep the game focused.";
+                if (destination == null) return Outcome.refused(returning ? "No previous trip to return from." : "No saved place named " + name + ".");
+                if (!here.dimension.equals(destination.dimension)) return Outcome.refused("Travel from " + destination.dimension + " to use this place.");
+                if (here.equals(destination)) return Outcome.refused("You are already there.");
+                if (!move.test(destination)) return Outcome.refused("Travel stopped. Check for a safe landing, dismount and keep the game focused.");
                 String result = (returning ? "Returned to " : "Traveled to " + name + " at ") + destination.display() + ".";
                 try {
                     new TravelPlaces(places, here).write(file);
                 } catch (IOException ex) {
-                    return result + " Could not save the return point.";
+                    return new Outcome("partial", result + " Could not save the return point.");
                 }
-                return result;
+                return Outcome.applied(result);
             default:
                 throw new IllegalArgumentException("Unknown place action.");
         }

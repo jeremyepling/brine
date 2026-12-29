@@ -104,16 +104,23 @@ test("typed requests are claimed once and scoped to the current game",async t=>{
   assert.equal(await send({}),undefined);
   await writeFile(join(folder,"heartbeat.json"),JSON.stringify(h));
   assert.equal(await post(dir,h,control(request.text)),false);
+  await writeFile(join(dir,"heartbeat.json"),JSON.stringify({...h,canControl:true}));
+  assert.equal(await post(dir,h,control(request.text),AbortSignal.abort()),false);
+  await assert.rejects(readFile(join(dir,"reply.json")),{code:"ENOENT"});
 });
 
 test("typed input works end-to-end through the local host with the microphone disabled",async t=>{
   const root=await mkdtemp(join(tmpdir(),"studio-typed-")),dir=join(root,"worldstudio");
+  const priorHistory=process.env.BRINE_HISTORY_DIR;
+  process.env.BRINE_HISTORY_DIR=join(root,"history");
   const state=join(root,"state"),prev=process.env.WORLDSTUDIO_VOICE_STATE;
   const abort=new AbortController();
   let running;
   t.after(async()=>{
     abort.abort();
     await running;
+    if(priorHistory===undefined)delete process.env.BRINE_HISTORY_DIR;
+    else process.env.BRINE_HISTORY_DIR=priorHistory;
     if(prev===undefined)delete process.env.WORLDSTUDIO_VOICE_STATE;
     else process.env.WORLDSTUDIO_VOICE_STATE=prev;
     await rm(root,{force:true,recursive:true});
@@ -139,6 +146,18 @@ test("typed input works end-to-end through the local host with the microphone di
   running=watch({test:root},abort.signal);
   assert.equal((await receive()).session,session);
   await beat();
-  await writeFile(join(dir,"text-request.json"),JSON.stringify({session,id:randomUUID(),time:Date.now(),text:"clear the weather"}));
-  assert.deepEqual((await receive()).action,{kind:"weather",value:"clear"});
+  const id=randomUUID();
+  await writeFile(join(dir,"text-request.json"),JSON.stringify({session,id,time:Date.now(),text:"clear the weather"}));
+  const reply=await receive();
+  assert.deepEqual(reply.action,{kind:"weather",value:"clear"});
+  assert.equal(reply.journalId,id);
+  await beat();
+  await writeFile(join(dir,"text-request.json"),JSON.stringify({session,id:randomUUID(),time:Date.now(),text:"that was wrong"}));
+  assert.match((await receive()).message,/Feedback saved/);
+  const {readHistory}=await import("./brine-history.mjs");
+  const {rows}=await readHistory(process.env.BRINE_HISTORY_DIR);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].decision.kind,"weather");
+  assert.equal(rows[0].feedback,"wrong");
+  assert.equal(rows[0].status,"unconfirmed");
 });

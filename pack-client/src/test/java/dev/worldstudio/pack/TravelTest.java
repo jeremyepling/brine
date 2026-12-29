@@ -21,7 +21,7 @@ class TravelTest {
     }
 
     private String stationary(String kind, String name, Spot here) throws IOException {
-        return TravelPlaces.apply(world, owner, action(kind, name), here, spot -> fail("Unexpected trip to " + spot));
+        return TravelPlaces.apply(world, owner, action(kind, name), here, spot -> fail("Unexpected trip to " + spot)).message();
     }
 
     @Test void onlyRecognizedActionsAndFixedCommandsCanCrossTheExchange() {
@@ -48,24 +48,24 @@ class TravelTest {
 
     @Test void locateSkipsDisabledWorldsAndReportsOnlyLocalMisses() {
         assertEquals("Could not locate a village. Structure generation is disabled in this world.",
-            TravelActions.locate("village", false, id -> fail("Attempted disabled search")));
-        assertEquals("Unknown structure.", TravelActions.locate("minecraft:village", true, id -> fail()));
+            TravelActions.locate("village", false, id -> fail("Attempted disabled search")).message());
+        assertEquals("Unknown structure.", TravelActions.locate("minecraft:village", true, id -> fail()).message());
         assertEquals("Nearest village at [27, ~, -3] (6 blocks away).", TravelActions.locate("village", true, id -> {
             assertEquals("#minecraft:village", id);
             return "[27, ~, -3] (6 blocks away)";
-        }));
+        }).message());
         assertTrue(TravelActions.locate("outpost", true, id -> {
             assertEquals("minecraft:pillager_outpost", id);
             return null;
-        }).contains("nearby in this dimension"));
+        }).message().contains("nearby in this dimension"));
     }
 
     @Test void reopensOnlyTheCurrentWorldAndPlayerAndUpdatesOrForgetsByName() throws IOException {
         stationary("mark", "base", home);
         assertEquals("base at -1, 63, 4 in minecraft:overworld", stationary("places", "", mine));
-        assertFalse(TravelPlaces.apply(world, UUID.randomUUID(), action("places", ""), home, spot -> fail()).contains("base"));
+        assertFalse(TravelPlaces.apply(world, UUID.randomUUID(), action("places", ""), home, spot -> fail()).message().contains("base"));
         var other = Files.createDirectory(world.resolve("other"));
-        assertFalse(TravelPlaces.apply(other, owner, action("places", ""), home, spot -> fail()).contains("base"));
+        assertFalse(TravelPlaces.apply(other, owner, action("places", ""), home, spot -> fail()).message().contains("base"));
         stationary("mark", "base", mine);
         assertEquals("base at 501, -32, -22 in minecraft:overworld", stationary("places", "", home));
         stationary("forget", "base", mine);
@@ -78,12 +78,12 @@ class TravelTest {
         assertTrue(TravelPlaces.apply(world, owner, action("travel", "base"), mine, spot -> {
             assertEquals(home, spot);
             return true;
-        }).contains("Traveled"));
+        }).message().contains("Traveled"));
         var nether = new Spot("minecraft:the_nether", home.x(), home.y(), home.z());
         assertTrue(stationary("back", "", nether).contains("minecraft:overworld"));
         assertTrue(stationary("travel", "base", nether).contains("minecraft:overworld"));
         assertTrue(stationary("travel", "base", home).contains("already there"));
-        assertTrue(TravelPlaces.apply(world, owner, action("back", ""), home, spot -> false).contains("stopped"));
+        assertTrue(TravelPlaces.apply(world, owner, action("back", ""), home, spot -> false).message().contains("stopped"));
         TravelPlaces.apply(world, owner, action("back", ""), home, spot -> {
             assertEquals(mine, spot);
             return true;

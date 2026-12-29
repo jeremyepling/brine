@@ -1,4 +1,5 @@
-import {mkdir,readFile,stat,writeFile,rename,rm} from "node:fs/promises";
+import {homedir} from "node:os";
+import {mkdir,readFile,stat,writeFile,rename,rm,appendFile,lstat} from "node:fs/promises";
 import {randomUUID} from "node:crypto";
 import {join,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
@@ -203,19 +204,23 @@ function enchantedIntent(text,supply) {
   return enchantingRequest(phrase,supply);
 }
 
-export async function answer(input,canGive,agent,signal,lookup,{canControl=false,inventory}={}) {
+export async function answer(input,canGive,agent,signal,lookup,{canControl=false,inventory,trace={}}={}) {
+  trace.route="local";
+  const denied=message=>{trace.reason="permission";return {message};};
   input=addressedText(input);
   const info=await help(input,inventory);
-  if(info)return info;
+  if(info){trace.kind="help";return info;}
   const setting=control(input);
-  if(setting)return setting.action && !canControl?{message:"Enable commands in private singleplayer to change world settings."}:setting;
+  if(setting)trace.kind=setting.action?.kind??"unsupported";
+  if(setting)return setting.action && !canControl?denied("Enable commands in private singleplayer to change world settings."):setting;
   const request=playerRequest(directPhrase(input));
   if(request) {
     const action=request.action;
+    trace.kind=action?.kind??"unsupported";
     if(!action || personal.has(action.kind))return request;
-    if(!canControl)return {message:"Enable commands in private singleplayer to use this action."};
+    if(!canControl)return denied("Enable commands in private singleplayer to use this action.");
     if(action.kind!=="repair")return request;
-    if(!canGive)return {message:"Repairs need inventory access outside Spectator mode."};
+    if(!canGive)return denied("Repairs need inventory access outside Spectator mode.");
     try {
       const equipment=await lookup(signal);
       signal?.throwIfAborted();
@@ -234,9 +239,12 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
   const {request:text}=parsed;
   const supply=supplyRequest(text);
   const enchant=enchantedIntent(text,supply);
+  if(supply || enchant)trace.kind=enchant?"enchant":"give";
   if(enchant?.message)return enchant;
-  if(!enchant && (text.startsWith("/") || /^slash /i.test(text) || /^(?:set |switch |turn |change |enable |disable |game ?mode |game ?rule |time set |weather |difficulty )/i.test(directPhrase(text))))return {message:helpText};
-  if((supply || enchant) && !canGive)return {message:"This player needs /give permission in private singleplayer. No items added."};
+  if(!enchant && (text.startsWith("/") || /^slash /i.test(text) || /^(?:set |switch |turn |change |enable |disable |game ?mode |game ?rule |time set |weather |difficulty )/i.test(directPhrase(text)))){
+    trace.kind="unsupported";return {message:helpText};
+  }
+  if((supply || enchant) && !canGive)return denied("This player needs /give permission in private singleplayer. No items added.");
   let requests;
   if(supply) {
     requests=parsed.items?.map(({itemId,count})=>({
@@ -249,6 +257,8 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
       supply?"Extract each exact item name phrase from the request, including the mod qualifier if spoken. Do not translate or invent item IDs. Return a separate entry for each item with a whole quantity and unit items or stacks. Preserve stack counts literally: two stacks means quantity 2, unit stacks. Never infer the stack limit. Default to one item. If any part is unclear return items=[] and ask for clarification. Never claim delivery.":"Use items=[] for every answer.",
       "Player request: "+JSON.stringify(text)
     ].join("\n");
+    trace.route="codex";
+    trace.kind=supply?"give":"conversation";
     const result=await agent.turn({prompt,schema,signal,isolated:false,onProgress:()=>{}});
     const message=String(result.message).replace(/[\u0000-\u001f§]/g," ").slice(0,300);
     if(!supply || !result.items?.length)return {message};
@@ -330,7 +340,7 @@ export async function heartbeat(root,now=Date.now()) {
 }
 export function sameSession(a,b){return Boolean(a && b && a.pid===b.pid && a.session===b.session);}
 
-export async function post(root,session,data) {
+export async function post(root,session,data,signal) {
   const dir=join(root,"worldstudio"),file=join(dir,"reply.json");
   // Keep the previous reply intact until consumed. Expired files are safe to replace.
   for(let retry=0;retry<20;retry++) {
@@ -347,6 +357,7 @@ export async function post(root,session,data) {
   const id=randomUUID(),tmp=join(dir,id+".tmp");
   try{
     await writeFile(tmp,JSON.stringify({...data,id,time:Date.now(),session:session.session}),{flag:"wx"});
+    if(signal?.aborted)return false;
     await rename(tmp,file);
     return true;
   }finally{await rm(tmp,{force:true});}
@@ -354,7 +365,7 @@ export async function post(root,session,data) {
 
 // File requests are local to the game directory. Claim once, remember IDs
 // for this session, and never move queued text from one world to another.
-export async function readTyped(root,session,seen) {
+export async function readTyped(root,session,seen,withId=false) {
   const dir=join(root,"worldstudio"),claim=join(dir,randomUUID()+".claim");
   try {await rename(join(dir,"text-request.json"),claim);}
   catch(e){if(e.code==="ENOENT")return;throw e;}
@@ -366,7 +377,7 @@ export async function readTyped(root,session,seen) {
        !Number.isSafeInteger(msg.time) || msg.time<Date.now()-15000 || msg.time>Date.now()+2000 ||
        typeof msg.text!=="string" || msg.text.length>512 || /[\u0000-\u001f]/.test(msg.text))return;
     seen.add(msg.id);
-    return msg.text.trim();
+    return withId?{text:msg.text.trim(),id:msg.id}:msg.text.trim();
   }catch(e){if(!(e instanceof SyntaxError))throw e;}
   finally{await rm(claim,{force:true});}
 }
@@ -381,6 +392,45 @@ async function commands(root,session) {
   }catch{return;}
 }
 
+// Java records typed inputs and actual game results, including on profiles without
+// a host. Keep the host's speech and decision events in the same per-user folder.
+export function historyDirectory(){
+  return process.env.BRINE_HISTORY_DIR?.trim() || join(homedir(),".brine","history");
+}
+let warned=false;
+export async function journal(session,id,event,fields) {
+  try {
+    const dir=historyDirectory(),time=Date.now();
+    await mkdir(dir,{recursive:true,mode:0o700});
+    if(!(await lstat(dir)).isDirectory())return false;
+    try {await lstat(join(dir,"paused"));return false;} catch(e){if(e.code!=="ENOENT")throw e;}
+    const file=join(dir,new Date(time).toISOString().slice(0,10)+"-host-"+process.pid+".jsonl");
+    const line=JSON.stringify({...fields,schema:1,event,session,id,time})+"\n";
+    await appendFile(file,line,{mode:0o600});
+    return true;
+  }catch{
+    if(!warned)console.warn("Could not save brine history. Check the local journal directory.");
+    warned=true;
+    return false;
+  }
+}
+
+export function decision(reply,trace,profileKey) {
+  const action=reply.action;
+  const kind=action?.kind??(reply.items?.length?"give":trace.kind??"no_action");
+  // Whitelist fields. Never serialize the held-item token, registry, prompt or player.
+  return {profileKey,route:trace.route,kind,reason:trace.reason,
+    value:action?.value,rule:action?.rule,enchants:action?.enchants,
+    items:reply.items?.map(({itemId,count,enchants})=>({itemId,count,enchants})),
+    planned:Boolean(action || reply.items?.length)};
+}
+
+const ratings=new Map([
+  ["that worked","worked"],["that was wrong","wrong"],["that's not what i meant","wrong"],
+  ["that is not what i meant","wrong"],["i wish you could do that","missing"],
+  ["remember this as a problem","problem"]
+]);
+
 async function attach(root,key,h) {
   const directory=join(stateRoot,key);
   await mkdir(directory,{recursive:true});
@@ -392,25 +442,64 @@ async function attach(root,key,h) {
     return !abort.signal.aborted && sameSession(h,current) && current.ready;
   };
   let sending=Promise.resolve(),turn;
-  function send(data) {
-    sending=sending.then(()=>post(root,h,data)).catch(()=>false);
+  function send(data,signal=abort.signal) {
+    sending=sending.then(()=>post(root,h,data,signal)).catch(()=>false);
     return sending;
   }
-  async function onText(input) {
+  let previous;
+  async function onText(input,typedId) {
     const text=addressedText(input);
     if(!text || !await authorize())return;
-    if(/^cancel$/i.test(text)){turn?.abort();return;}
-    if(turn){await send({message:"I'm busy. Say cancel or try again after the reply."});return;}
+    const id=typedId??randomUUID();
+    const log=(event,data)=>journal(h.session,id,event,data);
+    const auth=await heartbeat(root);
+    if(!sameSession(h,auth) || !auth.ready)return;
+    if(!typedId || !auth.context){
+      const {profile,world,dimension,mode,version,minecraft,loader}=auth.context??{};
+      await log("request",{source:typedId?"chat":"voice",text:input,profile:profile??key,
+        world,dimension,mode,version,minecraft,loader,canGive:auth.canGive,canControl:auth.canControl});
+    }
+    const finish=(status,message)=>log("result",{status,message});
+    const respond=async(reply,trace,signal)=>{
+      await log("decision",decision(reply,trace,key));
+      trace.recorded=true;
+      if(!await send({...reply,journalId:id},signal)){
+        signal?.throwIfAborted();
+        await finish("not_sent","Game unavailable or permissions changed.");
+      }
+    };
+    const rating=ratings.get(text.toLowerCase().replace(/[.!?]+$/,"").replaceAll("’","'"));
+    if(rating){
+      const saved=previous && await log("feedback",{target:previous,rating});
+      await respond({message:saved?"Feedback saved.":previous?"History is paused or unavailable.":"No previous request in this session."},
+        {route:"local",kind:"feedback"});
+      return;
+    }
+    if(/^cancel$/i.test(text)){
+      const pending=Boolean(turn);
+      turn?.abort();
+      await finish("cancel",pending?"Cancellation requested.":"No pending request.");
+      return;
+    }
+    if(turn){
+      await respond({message:"I'm busy. Say cancel or try again after the reply."},{route:"local",kind:"busy"});
+      return;
+    }
+    previous=id;
     turn=new AbortController();
+    const trace={route:"local"};
+    const signal=AbortSignal.any([abort.signal,turn.signal,AbortSignal.timeout(90000)]);
     try{
-      const signal=AbortSignal.any([abort.signal,turn.signal,AbortSignal.timeout(90000)]);
-      const auth=await heartbeat(root);
-      if(!sameSession(h,auth) || !auth.ready)return;
       const reply=await answer(text,auth.canGive===true,agent,signal,
-        cancel=>liveCatalog(root,h,cancel,true),{canControl:auth.canControl===true,inventory:()=>commands(root,h)});
-      if(!signal.aborted && await authorize())await send(reply);
+        cancel=>liveCatalog(root,h,cancel,true),{canControl:auth.canControl===true,inventory:()=>commands(root,h),trace});
+      signal.throwIfAborted();
+      await respond(reply,trace,signal);
     }catch(e){
-      if(!abort.signal.aborted)await send({message:e.name==="AbortError"?"Request cancelled.":"I couldn't complete the request. Check the local voice host and Codex sign-in."});
+      const status=abort.signal.aborted?"interrupted":turn.signal.aborted?"cancelled":signal.aborted?"timeout":"error";
+      const message=status==="cancelled"?"Request cancelled.":"I couldn't complete the request. Check the local voice host and Codex sign-in.";
+      if(!trace.recorded)await log("decision",{route:trace.route,kind:trace.kind??"no_action",profileKey:key,planned:false});
+      await finish(status,message);
+      if(!abort.signal.aborted)await send({message});
     }finally{turn=null;}
   }
   const voice=createVoice({directory,instanceDirectory:root,packPid:h.pid,authorize,
@@ -419,8 +508,8 @@ async function attach(root,key,h) {
   await send({message:await voice.configure("voice","status")+" Type @brine help for controls."});
   const seen=new Set();
   return {root,h,async poll(){
-    const text=await readTyped(root,h,seen);
-    if(text)void onText(text).catch(()=>{});
+    const request=await readTyped(root,h,seen,true);
+    if(request)void onText(request.text,request.id).catch(()=>{});
   },async close(){abort.abort();await voice.close();await agent.close();}};
 }
 

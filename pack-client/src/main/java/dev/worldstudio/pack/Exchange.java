@@ -14,7 +14,11 @@ import java.util.function.IntPredicate;
 // Each world, dimension and player lifetime gets a fresh ID. Host replies carry only structured actions, never executable text.
 final class Exchange {
     record Heartbeat(UUID session, long pid, long time, boolean ready, boolean creative, boolean canGive, String player,
-                     boolean canControl) {
+                     boolean canControl, ActivityJournal.Context context) {
+        Heartbeat(UUID session, long pid, long time, boolean ready, boolean creative, boolean canGive, String player,
+                  boolean canControl) {
+            this(session, pid, time, ready, creative, canGive, player, canControl, null);
+        }
         Heartbeat(UUID session, long pid, long time, boolean ready, boolean creative, boolean canGive, String player) {
             this(session, pid, time, ready, creative, canGive, player, false);
         }
@@ -59,7 +63,10 @@ final class Exchange {
             return count <= liveMax && (maxStack == null || maxStack == liveMax);
         }
     }
-    record Reply(UUID session, UUID id, long time, String message, List<Supply> items, Action action) {
+    record Reply(UUID session, UUID id, long time, String message, List<Supply> items, Action action, UUID journalId) {
+        Reply(UUID session, UUID id, long time, String message, List<Supply> items, Action action) {
+            this(session, id, time, message, items, action, null);
+        }
         Reply(UUID session, UUID id, long time, String message, List<Supply> items) {
             this(session, id, time, message, items, null);
         }

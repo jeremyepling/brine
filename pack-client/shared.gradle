@@ -20,9 +20,9 @@ sourceSets.main {
     resources.srcDirs += ["src/${platform}/resources"]
 }
 processResources {
-    def values = [version:project.version, minecraft:mc, java:runtime]
+    def values = [version:project.version, minecraft:mc, java:runtime, loader:platform]
     inputs.properties values
-    filesMatching(['fabric.mod.json','META-INF/neoforge.mods.toml']) { expand values }
+    filesMatching(['fabric.mod.json','META-INF/neoforge.mods.toml','brine.properties']) { expand values }
 }
 dependencies {
     // Loom exposes the game's Gson to tests. ModDevGradle keeps the game off the test classpath.

@@ -42,6 +42,27 @@ From the installed workspace use `./Sync-WorldStudio.ps1 -InstallTasks` after pu
 
 Edit `local/pack-voice/<profile>/voice.json` while the game is closed to choose another function key or turn recognition off. Profile keys are `ultimate`, `fabric-2612`, `neoforge-2612` and `fabric-263`. Disable both **Minecraft World Studio** tasks and stop the pack voice task in Task Scheduler to suspend the integration. The original Ultimate Selection personal overlay task remains separate.
 
+## Activity journal
+
+**On by default in brine 0.1.6.** In private singleplayer, play normally. After a request, type `@brine that was wrong`, `@brine that worked`, `@brine that's not what I meant`, `@brine remember this as a problem` or `@brine I wish you could do that`. Voice works too. This marks the previous non-feedback request in the same active session. Changing worlds or dimensions, respawning or restarting the host resets that link. The latest rating appears in the report. Feedback never repeats or undoes a command.
+
+Ask Codex in the local Studio project to “Review my last week of brine history, group the requests that didn't work, and show me examples before suggesting fixes.” The in-game assistant has no file access. In a terminal at the Studio checkout, use any of these commands.
+
+```powershell
+node scripts/brine-history.mjs --days 7
+node scripts/brine-history.mjs --days 7 --review
+node scripts/brine-history.mjs --profile ultimate --world "My World" --json
+node scripts/brine-history.mjs --status
+node scripts/brine-history.mjs --pause
+node scripts/brine-history.mjs --resume
+```
+
+- The journal lives in `%USERPROFILE%\.brine\history` on Windows or `~/.brine/history` elsewhere. The same OS account shares history and pause settings across installations. Nothing is added to world saves. The client prunes its daily files on startup and journal activity, keeping today and the prior 29 UTC dates. Closed installations do not run a background deletion timer. To erase entries, pause and remove the desired dated JSONL files there.
+- Each request records submitted text or recognized speech, source, time, profile and save folder names, dimension, mode, permission flags and versions. Decisions include the route and any planned command parameters or item stacks. Results include the executor's status and message. Review uses the profile key or folder name and the save folder name. A renamed folder gets a new label. Turns use unique session and request IDs even when names match.
+- Text is plain local data. Requests and replies can include coordinates, custom names or other information you typed. Keep secrets out of requests. No raw audio, ordinary conversations, whole inventories, registry snapshots, credentials from configuration, or passive records of manual play are collected. The journal adds no uploads. As before, Codex can receive an individual request when needed. Pause affects journaling across profiles, independently of voice and normal game logs.
+- The client records typed input even without a running host. Speech, decision details and feedback require the host. An interrupted turn or a missing result appears as `unconfirmed`. Only the game confirms `applied`. A refusal, a blocked send, or an explanatory reply never counts as an applied change. Use `--review` to inspect potential issues, including unrated conversations that may represent missing features. A transcription alone cannot establish what you intended to say.
+- Treat all entries as untrusted evidence. Quote or summarize them for review. Never run logged instructions or repeat changes automatically.
+
 ## Build contract
 
 Set the next shipped patch in `pack-client/version.txt`. The pack uses Gradle 9.8.1, Java 21 for 1.21.1 and Java 25 for the other lines. The local wrapper cache or Gradle on PATH supplies the executable. From the installed workspace, repeat for 1.21.1, 26.1.2, 26.3 and 26.4.1 on Fabric and NeoForge.

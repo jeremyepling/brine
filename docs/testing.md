@@ -122,3 +122,9 @@ Use the guarded, muted scripted client with the matching built jar in a private 
 ### 0.1.5 playtest on December 29, 2026
 
 The packaged NeoForge 1.21.1 client passed the travel, restart, effect, XP and equipment probes above in disposable saves. A separate structure-enabled save returned a village 213 blocks away. With voice disabled, the real chat screen handled `@brine set the time to midnight` locally and the saved time was 18000. A later transient Windows heartbeat write failure recovered. The other seven targets had build and unit coverage. Voice testing used synthetic speech. This run did not exercise a physical microphone or launch the full Ultimate Selection pack.
+
+### Activity history
+
+Run the full suite above, including `scripts/brine-history.test.mjs`. For the guarded NeoForge 1.21.1 typed-chat test, give the private Windows voice host and JVM the same fresh `BRINE_HISTORY_DIR` and disable voice for the fixture. Follow `scripts/check-pack-history.py` and run `python -B scripts/check-pack-history.py ROOT` after closing both. Use the same environment variable with `node scripts/brine-history.mjs --json`. Check for one chat request, a local time decision, an applied result, a saved world time of 18000, and no journal entry for the greeting. Check `--pause` and `--resume` only against an isolated history directory.
+
+The packaged 0.1.6 NeoForge 1.21.1 client passed this test in a private Survival world. All eight builds ran 30 Java tests each. Automated cases include a refused trip, a recorded place, a query, expiry, pause, missing results, mismatched sessions, feedback, unauthorized commands and cancelled sends. Synthetic Windows speech was checked separately. No live microphone or full third-party pack playthrough was used.

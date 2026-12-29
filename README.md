@@ -13,6 +13,8 @@ World Studio is a local creative lab for **Minecraft Java 26.3 on Fabric**. It c
 
 ## Meet brine
 
+Starting with 0.1.6, brine keeps a [30-day local activity journal](docs/pack-voice.md#activity-journal) across private worlds. Try `@brine that was wrong` immediately after a mistake. You can pause the journal across profiles.
+
 In Ultimate Selection or a managed Modrinth profile, enter private singleplayer. Open chat and try `@brine where am I?` or `@brine help`. The companion handles a leading mention locally instead of sending it to Minecraft chat. Both `/brine` and `/studio` work too.
 
 Hold **F8** and say “Hey brine, mark this as base.” Release to submit. On the managed 26.1.2 Fabric profile use **F7**. After moving away, say “Take me to base” and then “Go back”. You can leave out the name when speaking. With commands enabled try “Give me a stack of precision mechanisms” in a pack with Create.
