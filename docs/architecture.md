@@ -90,3 +90,9 @@ Studio sorts the sheet by X, Z and Y. [The brush adapter](../scripts/brush-desig
 ## Pack client
 
 The pack client writes a short-lived session heartbeat under the profile's `worldstudio` folder. A fresh ID binds the world, player and dimension. A private Node process routes local speech, checks the foreground JVM and revalidates readiness on delivery. The client claims a reply once, rejects stale packets and checks permissions, stack limits and free slots on the integrated server. Ending the session drops pending voice requests and closes the ephemeral agent thread. The dedicated lab keeps its separate bridge and menu. [Protocol and lifecycle](pack-voice.md)
+
+#### Live pack items
+
+The voice host requests a new catalog with a random ID in `worldstudio/catalog-request.json`. The client visits the current item registry on the Minecraft thread in roughly three-millisecond slices. It reads enabled plain stacks, localized names, loader mod labels, registry IDs and maximum counts. A background writer replaces `catalog.json` with the finished rows. The last snapshot can remain on disk. The host only accepts a response for the current session and request within 15 seconds, with a fresh heartbeat and permission.
+
+The host resolves exact IDs, spoken display names and common English plurals, with registry paths as a fallback. Complex phrases go to Codex for names and quantities in items or stacks. The catalog stays local. Each requested stack carries its expected limit. The integrated server resolves the ID again and checks that limit, permissions and all empty slots before the first write.

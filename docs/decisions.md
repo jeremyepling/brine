@@ -30,3 +30,5 @@ When a decision changes, record the affected milestone, observed need, tradeoff 
 ### Pack voice and item delivery
 
 A separate client adapter shares the Windows push-to-talk and Codex modules. Each loader supplies client ticks and version-specific inventory access. The operator installs the helper privately. The mod never launches a program supplied by a pack. The integrated server checks the local player’s give permission and session immediately before delivery. The pack listener accepts ordinary speech and self-only item requests. Workbench handles distribution independently of the voice path.
+
+**Live pack registry (0.1.3).** Read the loaded game on demand. An install manifest misses data changes, translations and mod-defined stack limits. Rescanning adds a short delay to item requests, avoids background scanning and keeps profiles independent. A changed limit invalidates delivery. Require a specific match even when a partial match looks likely. Keep the dedicated lab's existing supply path separate.

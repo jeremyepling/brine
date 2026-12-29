@@ -32,3 +32,5 @@
 ### Testing profiles
 
 [Pack voice](pack-voice.md) covers solo conversation, spoken give commands and authorized item requests. It does not enable construction, MCPFabric, world inspection or the lab menu in another save. Multiplayer, LAN and background voice are excluded. A personal Windows host, local speech recognition and signed-in Codex for agent turns are required. The distributed jar alone cannot configure another person's computer.
+
+Live lookup applies to managed pack voice requests. The dedicated lab still uses its existing supply planner. Use the current display name, mod name or exact ID. Voice recognition and English plural rules can miss unusual names. Component-specific variants, disabled items and items whose default stack cannot be described are unavailable. The host accepts IDs up to 256 characters, stacks up to 99, and a registry reply up to 64 MiB within 15 seconds. Keep the game focused until the reply arrives.

@@ -2,6 +2,8 @@ package dev.worldstudio.pack;
 
 import com.mojang.logging.LogUtils;
 import java.io.IOException;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
@@ -18,11 +20,17 @@ final class PackClient {
     private Exchange joining;
     private long nextCheck;
     private boolean failed;
+    private final Function<String, String> modName;
+    private LiveCatalog catalog;
+    private CompletableFuture<Void> writing = CompletableFuture.completedFuture(null);
+
+    PackClient(Function<String, String> modName) { this.modName = modName; }
 
     void tick(Minecraft client) {
         var server = client.getSingleplayerServer();
         var player = client.player;
         if (server == null || server.isPublished() || client.level == null || player == null) {
+            catalog = null;
             current = null;
             world = avatar = joining = null;
             ready = false;
@@ -32,6 +40,7 @@ final class PackClient {
             var level = client.level;
             world = level;
             avatar = player;
+            catalog = null;
             current = null;
             nextCheck = 0;
             var dimension = client.level.dimension();
@@ -54,13 +63,33 @@ final class PackClient {
         ready = client.isWindowActive() && !ScreenState.open(client) && !client.isPaused() && player.isAlive();
         var session = current;
         long now = System.currentTimeMillis();
-        if (session == null || nextCheck > now) return;
-        nextCheck = now + 500;
+        if (session == null) return;
         try {
             var exchange = session.exchange;
+            if (catalog != null) {
+                if (!ready || !exchange.canGive || !Exchange.fresh(catalog.request.time(), now)) catalog = null;
+                else if (catalog.scan(client.level)) {
+                    var result = catalog.snapshot(System.currentTimeMillis());
+                    catalog = null;
+                    writing = CompletableFuture.runAsync(() -> {
+                        if (current != session || !ready || !exchange.canGive) return;
+                        try {
+                            exchange.publish(result);
+                        } catch (IOException | RuntimeException ex) {
+                            LogUtils.getLogger().warn("Could not write Studio item catalog", ex);
+                        }
+                    });
+                }
+            }
+            if (nextCheck > now) return;
+            nextCheck = now + 500;
             exchange.publish(new Exchange.Heartbeat(exchange.session, ProcessHandle.current().pid(), now,
                 ready, player.isCreative(), exchange.canGive, player.getScoreboardName()));
             server.execute(() -> { if (current == session) exchange.canGive = canGive(session); });
+            if (catalog == null && writing.isDone()) {
+                var request = exchange.pollCatalog(now, ready);
+                if (request != null) catalog = new LiveCatalog(request, modName);
+            }
             var reply = exchange.poll(now);
             failed = false;
             if (reply == null) return;
@@ -103,8 +132,9 @@ final class PackClient {
         var player = session.player;
         var inventory = player.getInventory();
         var stacks = reply.items().stream().map(StackLookup::resolve).toList();
-        for (ItemStack stack : stacks) {
-            if (stack.isEmpty() || stack.getCount() > stack.getMaxStackSize() ||
+        for (int i = 0; i < stacks.size(); i++) {
+            ItemStack stack = stacks.get(i);
+            if (stack.isEmpty() || !reply.items().get(i).fits(stack.getMaxStackSize()) ||
                 !stack.isItemEnabled(player.level().enabledFeatures()))
                 return "Unknown or unavailable item or invalid stack size. No items given.";
         }

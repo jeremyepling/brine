@@ -4,31 +4,100 @@ import {join,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {setTimeout as sleep} from "node:timers/promises";
 import {CodexRuntime} from "./codex-runtime.mjs";
-import {supplyRequest,validateSupplies,giveInput} from "./studio-supplies.mjs";
+import {supplyRequest,planPackSupplies,simpleGive,giveInput} from "./studio-supplies.mjs";
 import {createVoice} from "./studio-voice.mjs";
 
 const schema={type:"object",additionalProperties:false,required:["message","items"],properties:{
   message:{type:"string"},items:{type:"array",items:{type:"object",additionalProperties:false,
-    required:["itemId","count"],properties:{itemId:{type:"string"},count:{type:"integer"}}}}}};
+    required:["name","quantity","unit"],properties:{
+      name:{type:"string"},quantity:{type:"integer"},unit:{enum:["items","stacks"],type:"string"}
+    }}}}};
 const stateRoot=process.env.WORLDSTUDIO_VOICE_STATE??fileURLToPath(new URL("../local/pack-voice/",import.meta.url));
-export async function answer(input,canGive,agent,signal) {
+
+export async function answer(input,canGive,agent,signal,lookup) {
   let parsed;
-  try{parsed=giveInput(input);}catch(e){return {message:e.message};}
+  try{parsed=giveInput(input,{pack:true});}catch(e){return {message:e.message};}
   const {request:text}=parsed;
   if(text.startsWith("/"))return {message:"For items say give me, then the amount and item."};
   const supply=supplyRequest(text);
   if(supply && !canGive)return {message:"This player needs /give permission in private singleplayer. No items added."};
-  if(parsed.items)return {message:"Studio item request",items:validateSupplies(parsed.items).map(({id,count})=>({itemId:id,count}))};
-  const prompt=[
-    "Help a player inside a Minecraft modpack. Reply in a short sentence. You cannot inspect or edit the world, execute commands or access files.",
-    supply?"Only for a clear direct request for items, translate plain stack names into Minecraft registry IDs and quantities. Split stacks as needed, at most twelve stacks, 1 to 64 per stack. Use vanilla IDs by default. Never add NBT or components. Ask if ambiguous. The game checks permissions and delivers the items. Do not claim success.":"Use items=[] for every answer. Giving items requires a direct request in private singleplayer with give permission.",
-    "Player request: "+JSON.stringify(text)
-  ].join("\n");
-  const result=await agent.turn({prompt,schema,signal,isolated:false,onProgress:()=>{}});
-  const message=String(result.message).replace(/[\u0000-\u001f§]/g," ").slice(0,300);
-  if(!supply || !result.items?.length)return {message};
-  const items=validateSupplies(result.items).map(({id,count})=>({itemId:id,count}));
-  return {message:"Studio item request",items};
+  let requests;
+  if(supply) {
+    requests=parsed.items?.map(({itemId,count})=>({
+      name:itemId.includes(":")?itemId:"minecraft:"+itemId,quantity:count,unit:"items"
+    }))??simpleGive(text);
+  }
+  if(!requests) {
+    const prompt=[
+      "Help a player inside a Minecraft modpack. Reply in a short sentence. You cannot inspect or edit the world, execute commands or access files.",
+      supply?"Extract each exact item name phrase from the request, including the mod qualifier if spoken. Do not translate or invent item IDs. Return a separate entry for each item with a whole quantity and unit items or stacks. Preserve stack counts literally: two stacks means quantity 2, unit stacks. Never infer the stack limit. Default to one item. If any part is unclear return items=[] and ask for clarification. Never claim delivery.":"Use items=[] for every answer.",
+      "Player request: "+JSON.stringify(text)
+    ].join("\n");
+    const result=await agent.turn({prompt,schema,signal,isolated:false,onProgress:()=>{}});
+    const message=String(result.message).replace(/[\u0000-\u001f§]/g," ").slice(0,300);
+    if(!supply || !result.items?.length)return {message};
+    // The planner only extracts spoken phrases. A previous turn cannot introduce a new item.
+    if(!completeExtraction(text,result.items))
+      return {message:"Please repeat the item names, amounts and any mod names."};
+    requests=result.items;
+  }
+  try{
+    const catalog=await lookup(signal);
+    signal?.throwIfAborted();
+    return planPackSupplies(catalog,requests);
+  }catch(e){
+    if(signal?.aborted)throw e;
+    return {message:"I couldn't read the current item registry. Stay in the game and try again. No items added."};
+  }
+}
+
+// Require distinct mentions, and a named item in every part of a spoken list.
+// Mark entire names first so a conjunction in "flint and steel" stays intact.
+function completeExtraction(text,items) {
+  if(!Array.isArray(items))return false;
+  const normalize=s=>s.toLowerCase().replace(/[.!?]+(?=\s|$)/g,"").replace(/\s+/g," ").trim();
+  let rest=" "+normalize(text).replace(/^(?:(?:hey|hi|studio|codex|please|okay|ok)[,\s]+)+/,"")
+    .replace(/,?\s+please$/,"").replace(/[,;]\s*/g," , ")+" ";
+  for(const item of items) {
+    if(typeof item?.name!=="string" || !item.name.trim())return false;
+    const mention=" "+normalize(item.name).replace(/[,;]\s*/g," , ")+" ";
+    if(!rest.includes(mention))return false;
+    rest=rest.replace(mention," \0 ");
+  }
+  return rest.split(/\s*(?:,(?:\s+and\b)?|\band\b|\bplus\b)\s*/).every(part=>part.includes("\0"));
+}
+
+// A new request for every grant picks up the current language, loaded items and stack components.
+// Only a reply to this nonce from this player's current session can authorize the lookup.
+export async function liveCatalog(root,session,signal) {
+  const dir=join(root,"worldstudio"),id=randomUUID(),time=Date.now();
+  const tmp=join(dir,id+".tmp"),target=join(dir,"catalog.json");
+  async function check() {
+    signal?.throwIfAborted();
+    const h=await heartbeat(root);
+    if(!sameSession(session,h) || !h.ready || !h.canGive)throw Error("Studio session changed.");
+  }
+  await check();
+  try{
+    await writeFile(tmp,JSON.stringify({session:session.session,id,time}),{flag:"wx"});
+    await rename(tmp,join(dir,"catalog-request.json"));
+  }finally{await rm(tmp,{force:true});}
+  let previous;
+  while(Date.now()-time<15000){
+    await sleep(100,undefined,{signal});
+    await check();
+    const meta=await stat(target).catch(()=>null);
+    if(!meta || meta.mtimeMs===previous)continue;
+    if(meta.size>64*1024*1024)throw Error("Item registry exceeds the local limit.");
+    previous=meta.mtimeMs;
+    const reply=JSON.parse(await readFile(target,"utf8"));
+    if(reply.id!==id || reply.session!==session.session)continue;
+    if(!Number.isSafeInteger(reply.time) || reply.time<time-2000 || reply.time>Date.now()+2000 ||
+        Date.now()-time>=15000)throw Error("Stale registry.");
+    await check();
+    return reply.items;
+  }
+  throw Error("Item registry timed out.");
 }
 
 export async function heartbeat(root,now=Date.now()) {
@@ -88,7 +157,8 @@ async function attach(root,key,h) {
       turn=new AbortController();
       try{
         const signal=AbortSignal.any([abort.signal,turn.signal,AbortSignal.timeout(90000)]);
-        const reply=await answer(text,(await heartbeat(root))?.canGive===true,agent,signal);
+        const reply=await answer(text,(await heartbeat(root))?.canGive===true,agent,signal,
+          cancel=>liveCatalog(root,h,cancel));
         if(!signal.aborted && await authorize())await send(reply);
       }catch(e){
         if(!abort.signal.aborted)await send({message:e.name==="AbortError"?"Studio request cancelled.":"Studio could not complete the request. Check the local voice host and Codex sign-in."});

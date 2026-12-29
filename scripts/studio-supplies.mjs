@@ -6,14 +6,14 @@ const actor = "execute as WorldStudio at @s if dimension minecraft:overworld if 
 const itemId = /^(?:[a-z0-9_.-]{1,48}:)?[a-z0-9_./-]{1,96}$/;
 
 // Slash-like input is data. Only the local player can be the recipient.
-export function giveInput(input) {
+export function giveInput(input,{pack=false}={}) {
   const text=input.trim();
   if(!/^(?:\/\s*|slash )give\b/i.test(text))return {request:text};
   const args=text.replace(/^(?:\/\s*|slash )give\s*/i,"").replace(/\s+/g," ").replace(/[.!?]+$/,"");
   const direct=args.match(/^@s ([a-z0-9_.:/-]+)(?: ([1-9][0-9]?))?$/);
   if(direct) {
     const items=[{itemId:direct[1],count:Number(direct[2]??1)}];
-    validateSupplies(items);
+    if(!pack)validateSupplies(items);
     return {request:"give me "+items[0].count+" "+items[0].itemId,items};
   }
   if(/^(?:me|myself|at (?:s|self)) .+/i.test(args) && !/[@\[\]{};]/.test(args))
@@ -113,4 +113,116 @@ export async function deliverSupplies(client, items, {checkContext, signal, prev
     }
   }
   return "Added to your inventory — " + delivered.join(", ") + ".";
+}
+
+// The pack host receives only a single request's live registry. The lab's fixed command
+// protocol above stays separate. Never let generated IDs or stack sizes enter a pack reply.
+const registryId=/^[a-z0-9_.-]+:[a-z0-9_./-]+$/;
+const words=s=>s.normalize("NFKC").toLowerCase().replace(/§./gu,"")
+  .replace(/['’]/gu,"").replace(/[^\p{L}\p{N}\p{M}]+/gu," ").trim();
+const compactName=s=>words(s).replaceAll(" ","");
+
+function spokenForms(name) {
+  const label=words(name);
+  if(!label)return [];
+  const forms=[label];
+  if(/[^aeiou]y$/.test(label))forms.push(label.slice(0,-1)+"ies");
+  else if(/(?:s|x|ch|sh|z)$/.test(label))forms.push(label+"es");
+  else forms.push(label+"s");
+  if(label.endsWith("s") && !label.endsWith("ss"))forms.push(label.slice(0,-1));
+  return forms;
+}
+
+function findItem(items,phrase) {
+  const query=words(phrase);
+  const labels=[],aliases=[],near=[];
+  if(!query)return {message:"Which item do you want?"};
+  for(const item of items) {
+    const {itemId:id,name,mod}=item;
+    if(phrase.includes(":")) {
+      if(id===phrase.toLowerCase())return {item};
+      continue;
+    }
+    const [namespace,path]=id.split(":");
+    const names=spokenForms(name),paths=spokenForms(path);
+    const matches=n=>{
+      if(n===query)return true;
+      const prefix=query.endsWith(" "+n) ? query.slice(0,-n.length-1) : "";
+      const suffix=query.startsWith(n+" from ") ? query.slice(n.length+6).replace(/^the /,"").replace(/ mod$/,"") : "";
+      if(!prefix && !suffix)return false;
+      return [mod,namespace].some(label=>{
+        const full=compactName(label);
+        return full && [full,full+"s"].includes(compactName(prefix||suffix));
+      });
+    };
+    if(names.some(matches))labels.push(item);
+    else if(paths.some(matches))aliases.push(item);
+    else if(near.length<4 && names.some(n=>(" "+n+" ").includes(" "+query+" ")))near.push(item);
+  }
+  const matches=labels.length?labels:aliases;
+  if(matches.length===1)return {item:matches[0]};
+  const choices=matches.length?matches:near;
+  const options=choices.slice(0,4).map(i=>i.name+" ("+i.itemId+")").join(", ");
+  if(matches.length)return {message:"Which "+phrase+"? "+options+". Repeat the request with the mod name."};
+  return {message:"No exact match for "+phrase+" in this world."+(options?" Did you mean "+options+"?":" Check the item or mod name.")};
+}
+
+export function planPackSupplies(catalog,requests) {
+  const seen=new Set();
+  if(!Array.isArray(catalog) || !catalog.length || catalog.some(item=>{
+    if(!item || typeof item.itemId!=="string" || !registryId.test(item.itemId) ||
+        item.itemId==="minecraft:air" || seen.has(item.itemId) ||
+        typeof item.name!=="string" || !item.name.trim() || typeof item.mod!=="string" ||
+        !Number.isSafeInteger(item.maxStack) || item.maxStack<1 || item.maxStack>99)return true;
+    seen.add(item.itemId);
+    return false;
+  }))throw Error("Invalid live item registry.");
+  if(!Array.isArray(requests) || !requests.length || requests.length>12)
+    return {message:"Ask for up to twelve stacks at once."};
+  const items=[];
+  for(const {name,quantity,unit} of requests) {
+    if(typeof name!=="string" || !name.trim() || name.length>256 ||
+       !Number.isSafeInteger(quantity) || quantity<1 || !["items","stacks"].includes(unit))
+      return {message:"Please repeat the item name and a positive whole quantity."};
+    const {item,message}=findItem(catalog,name.trim());
+    if(!item)return {message};
+    const {itemId,maxStack}=item;
+    if(itemId.length>256)return {message:"That item's registry ID is too long for Studio."};
+    let total=unit==="stacks"?quantity*maxStack:quantity;
+    if(total>(12-items.length)*maxStack)
+      return {message:item.name+" stacks to "+maxStack+". Request at most twelve stacks in total."};
+    while(total>0) {
+      const count=Math.min(total,maxStack);
+      items.push({itemId,count,maxStack});
+      total-=count;
+    }
+  }
+  return {message:"Studio item request",items};
+}
+
+// Keep ordinary dictation local, including stack units. Let the conversation
+// planner parse more complex wording without ever asking it for registry IDs.
+const numbers="zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const tens="zero ten twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+export function simpleGive(text) {
+  const match=text.trim().replace(/^(?:(?:hey|hi|studio|codex|please|okay|ok)[,\s]+)+/i,"")
+    .match(/^(?:(?:could|can|would|will) you (?:please )?)?(?:give|get|bring|hand|pass|send|fetch|spawn|supply) me\s+(.+?)(?:,?\s+please)?[.!?]*$/i);
+  if(!match)return null;
+  const tail=match[1].trim();
+  if(/[,;]|\band\b|\b(?:hundred|thousand|half|dozen|pair|couple|plus|each|or|with|instead)\b/i.test(tail))return null;
+  const tokens=tail.toLowerCase().replace(/(\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety))-/g,"$1 ").split(/\s+/);
+  let quantity=1;
+  if(/^\d+$/.test(tokens[0]))quantity=Number(tokens.shift());
+  else if(["a","an"].includes(tokens[0]))tokens.shift();
+  else if(numbers.includes(tokens[0]))quantity=numbers.indexOf(tokens.shift());
+  else if(tens.includes(tokens[0])) {
+    quantity=10*tens.indexOf(tokens.shift());
+    if(numbers.indexOf(tokens[0])>0 && numbers.indexOf(tokens[0])<10)quantity+=numbers.indexOf(tokens.shift());
+  }
+  if(tokens[0]==="full" && /^stacks?$/.test(tokens[1]))tokens.shift();
+  const stacks=/^stacks?$/.test(tokens[0]);
+  if(stacks)tokens.shift();
+  if(stacks && tokens[0]==="of")tokens.shift();
+  if(!tokens.length)return null;
+  return [{name:tokens.join(" "),quantity,unit:stacks?"stacks":"items"}];
 }

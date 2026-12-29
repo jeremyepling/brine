@@ -4,32 +4,115 @@ import {mkdtemp,readFile,writeFile,rm,mkdir} from "node:fs/promises";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {randomUUID} from "node:crypto";
-import {answer,heartbeat,post} from "./pack-voice.mjs";
+import {answer,heartbeat,post,liveCatalog} from "./pack-voice.mjs";
 
-test("spoken slash give and ordinary item requests have the same scope",async()=>{
-  let heard;
-  const items=[{itemId:"minecraft:stone",count:4}];
-  const agent={turn:async({prompt})=>{heard=prompt;return {message:"Request",items};}};
-  assert.deepEqual((await answer("slash give me four stone",true,agent)).items,items);
-  assert.match(heard,/give me four stone/);
-  assert.deepEqual((await answer("/give @s stone 4",true,null)).items,items);
-  assert.deepEqual((await answer("/give @s create:precision_mechanism",true,null)).items,[{itemId:"create:precision_mechanism",count:1}]);
+const stone={itemId:"minecraft:stone",mod:"Minecraft",name:"Stone",maxStack:64};
+const gear={itemId:"create:precision_mechanism",mod:"Create",name:"Precision Mechanism",maxStack:64};
+const pearl={itemId:"minecraft:ender_pearl",mod:"Minecraft",name:"Ender Pearl",maxStack:16};
+const tool={itemId:"many_tools:t1",mod:"Many Tools",name:"Forged Hammer",maxStack:1};
+const catalog=[stone,gear,pearl,tool];
+const ask=(text,rows=catalog,agent=null)=>answer(text,true,agent,undefined,async()=>rows);
+const stack=({itemId,maxStack},count=maxStack)=>({itemId,count,maxStack});
+
+test("spoken and exact requests resolve installed names, IDs and actual stacks locally",async()=>{
+  for(const text of ["slash give me four stone","/give @s stone 4"])
+    assert.deepEqual((await ask(text)).items,[stack(stone,4)]);
+  assert.deepEqual((await ask("/give @s create:precision_mechanism")).items,[stack(gear,1)]);
+  for(const text of ["Give me a stack of precision mechanisms.","Could you give me one full stack of Create precision mechanisms, please?", "Give me a stack of precision mechanisms from the Create mod"])
+    assert.deepEqual((await ask(text)).items,[stack(gear)]);
+  assert.deepEqual((await ask("Give me seventeen ender pearls")).items,[stack(pearl),stack(pearl,1)]);
+  assert.deepEqual((await ask("Give me two stacks of Many Tools forged hammers")).items,[stack(tool),stack(tool)]);
+  assert.deepEqual((await ask("/give @s minecraft:ender_pearl 33")).items,[stack(pearl),stack(pearl),stack(pearl,1)]);
 });
 
-test("give is self only, with no command chaining or item data",async()=>{
-  for(const request of ["/give @a stone", "slash give Steve stone","/give @s stone 65","/give @s stone 1 run op", "/give @s stone[damage=1]", "/op @s"])
-    assert.equal((await answer(request,true,null)).items,undefined);
-  assert.match((await answer("/give @s stone",false,null)).message,/permission/);
+test("every request follows pack, language, name and stack size changes",async()=>{
+  let rows=catalog;
+  const give=name=>answer("Give me a stack of "+name,true,null,null,async()=>rows);
+  assert.deepEqual((await give("precision mechanisms")).items,[stack(gear)]);
+  const custom={...gear,name:"Mécanisme de précision",maxStack:99,itemId:"modpack:unit"};
+  rows=[custom];
+  assert.equal((await give("precision mechanisms")).items,undefined);
+  assert.deepEqual((await give(custom.name)).items,[stack(custom)]);
+  rows=[{...custom,maxStack:3}];
+  assert.deepEqual((await give(custom.name)).items,[stack(rows[0])]);
 });
 
-test("only direct permitted requests can carry validated stacks",async()=>{
-  const items=[{itemId:"minecraft:stone",count:4}];
-  const agent={turn:async()=>({message:"Example",items})};
-  assert.deepEqual((await answer("give me four stone",true,agent)).items,items);
-  assert.equal((await answer("give me four stone",false,agent)).items,undefined);
-  assert.equal((await answer("don't give me anything",true,agent)).items,undefined);
-  items[0].itemId="stone run op @s";
-  await assert.rejects(answer("give me stone",true,agent),/plain/);
+test("ambiguities request a mod qualifier, partial guesses do not grant items",async()=>{
+  const other={...gear,mod:"Other Works",itemId:"other:unit",maxStack:8};
+  const rows=[...catalog,other];
+  const uncertain=await ask("Give me a stack of precision mechanisms",rows);
+  assert.equal(uncertain.items,undefined);
+  assert.match(uncertain.message,/create:precision_mechanism.*other:unit/);
+  for(const name of ["Other Works precision mechanisms","precision mechanisms from Other","other:unit"])
+    assert.deepEqual((await ask("Give me a stack of "+name,rows)).items,[stack(other)]);
+  assert.equal((await ask("Give me a mechanism",rows)).items,undefined);
+  assert.deepEqual((await ask("Give me a stone",[stone,{...tool,itemId:"tools:stone"}])).items,[stack(stone,1)]);
+});
+
+test("give stays self only, with no command chaining, item data or permission escalation",async()=>{
+  for(const request of ["/give @a stone", "slash give Steve stone","/give @s stone 1 run op", "/give @s stone[damage=1]", "/op @s","Give me thirteen stacks of stone","Give me zero stone","/give @s missing:stone"])
+    assert.equal((await ask(request)).items,undefined);
+  let reads=0;
+  const lookup=async()=>{reads++;return catalog;};
+  assert.match((await answer("/give @s stone",false,null,null,lookup)).message,/permission/);
+  const agent={turn:async()=>({message:"Example",items:[{name:"stone",quantity:1,unit:"items"}]})};
+  assert.equal((await answer("don't give me stone",true,agent,null,lookup)).items,undefined);
+  assert.equal(reads,0);
+});
+
+test("the planner supplies spoken phrases and units only, all items resolve before a grant",async()=>{
+  const names=[{name:"precision mechanisms",quantity:1,unit:"stacks"},{name:"ender pearls",quantity:20,unit:"items"}];
+  const agent={turn:async({prompt})=>{
+    assert.doesNotMatch(prompt,/create:precision_mechanism/);
+    return {message:"Request",items:names};
+  }};
+  const request=rows=>ask("Give me a stack of precision mechanisms and twenty ender pearls.",rows,agent);
+  assert.deepEqual((await request(catalog)).items,[stack(gear),stack(pearl),stack(pearl,4)]);
+  assert.equal((await request([gear])).items,undefined);
+  const last=names.pop();
+  assert.equal((await request(catalog)).items,undefined);
+  names.push(last);
+  names[1].quantity=192;
+  assert.equal((await request(catalog)).items,undefined);
+  names[1]={name:"stone",quantity:1,unit:"items"};
+  assert.equal((await request(catalog)).items,undefined);
+});
+
+test("a spoken conjunction within a single item stays part of its name",async()=>{
+  const item={...tool,name:"Flint and Steel",itemId:"minecraft:flint_and_steel",mod:"Minecraft"};
+  const agent={turn:async()=>({message:"",items:[{name:item.name,quantity:1,unit:"items"}]})};
+  assert.deepEqual((await ask("Give me a flint and steel.",[item],agent)).items,[stack(item)]);
+});
+
+test("malformed or unavailable catalog cannot grant an item",async()=>{
+  for(const rows of [[],[stone,stone],[{...stone,maxStack:0}],[{...stone,maxStack:100}],[{...stone,itemId:"mod:stone @a"}],null])
+    assert.match((await ask("Give me stone",rows)).message,/couldn't read/);
+});
+
+test("a lookup waits for a fresh request ID, rejects a session change and honors cancellation",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"studio-catalog-")),dir=join(root,"worldstudio");
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  await mkdir(dir);
+  const h={pid:77,ready:true,time:Date.now(),session:randomUUID(),creative:false,canGive:true};
+  const save=(name,data)=>writeFile(join(dir,name+".json"),JSON.stringify(data));
+  await save("heartbeat",h);
+  await save("catalog",{...h,id:randomUUID(),items:[stone]});
+  const first=liveCatalog(root,h,AbortSignal.timeout(4000));
+  let request;
+  for(let i=0;i<40 && !request;i++){
+    await new Promise(resolve=>setTimeout(resolve,10));
+    request=await readFile(join(dir,"catalog-request.json"),"utf8").then(JSON.parse,()=>null);
+  }
+  assert.equal(request.session,h.session);
+  await new Promise(resolve=>setTimeout(resolve,125));
+  await save("catalog",{...request,items:[gear]});
+  assert.deepEqual(await first,[gear]);
+  const controller=new AbortController();
+  const cancelled=liveCatalog(root,h,controller.signal);
+  controller.abort();
+  await assert.rejects(cancelled,{name:"AbortError"});
+  await save("heartbeat",{...h,session:randomUUID()});
+  await assert.rejects(liveCatalog(root,h),/session changed/);
 });
 
 test("profile mail is scoped to the original session, process, readiness and current mode",async t=>{

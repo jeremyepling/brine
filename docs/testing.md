@@ -92,3 +92,9 @@ For Minecraft, prepare the private 26.3 lab above with the matching menu and lis
 ### Pack voice
 
 Run `node --test scripts/pack-voice.test.mjs scripts/studio-voice.test.mjs` and `node scripts/check-voice.mjs`. The latter uses synthetic speech. Build each target through the workspace runner as shown in [pack voice](pack-voice.md). The packClient task runs the shared Java tests. In a disposable private client verify HUD delivery, denial without permission, an authorized plain stack, a replay and a stale session. Check for exactly one enabled jar per profile with the artifact SHA-512. For an end-to-end hardware test hold the profile key, say “give me four stone” and release. Switch out of Minecraft mid-hold and verify no delayed request is accepted.
+
+#### Live registry check
+
+In a disposable singleplayer client with a test mod, request a stack of an unstackable modded tool by its displayed name and a stack of ender pearls. Verify one tool and the current pearl limit. Inspect `worldstudio/catalog.json` locally for the resolved IDs, translated names, mod labels and limits. Ask again after a language change and confirm a new request ID and current translations. Change the installed item set only in a separate test instance and relaunch. An absent item or duplicate display name should leave all slots untouched. Repeat with a mod qualifier to resolve the ambiguity. Replay a consumed reply and submit a mismatched expected stack size separately. Neither may add items.
+
+The Node pack voice tests also simulate registry replacement, limits of 1, 16, 64 and 99, dropped list entries, cancellation and session changes. The shared Java tests cover request freshness, replay and changed limits. Use the 1.21.1 Fabric Gradle target for that build so Loom runs on its supported JDK while emitting Java 21 bytecode.

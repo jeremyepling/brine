@@ -2,7 +2,7 @@
 
 ## Voice and test packs
 
-World Studio 0.1.2 adds a client companion for local singleplayer packs, including Create Ultimate Selection 2 on 1.21.1 NeoForge. The full painter stays in the dedicated lab. [Try pack voice](pack-voice.md).
+World Studio 0.1.3 resolves spoken item names and stack sizes from the current singleplayer game, including Create Ultimate Selection 2 on 1.21.1 NeoForge. An ambiguous name should prompt for a mod name without delivering any part of the request. The full painter stays in the dedicated lab. [Try pack voice](pack-voice.md).
 
 ## Paint existing builds
 

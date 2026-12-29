@@ -1,17 +1,23 @@
 # Use Studio while playing
 
-In a managed test profile, enter private singleplayer and wait for the Studio message. Keep Minecraft focused, close menus, hold **F8**, speak, then release. On the managed **26.1.2 Fabric** profile use **F7**. Windows transcribes the audio locally. General questions and direct item requests send text to a private Codex agent session. Replies appear in your HUD. In the dedicated Creative lab, enable voice with `@studio voice on`. The pack listener is enabled in the enrolled profiles.
+In a managed test profile, enter private singleplayer and wait for the Studio message. Keep Minecraft focused, close menus, hold **F8**, speak, then release. On the managed **26.1.2 Fabric** profile use **F7**. Windows transcribes the audio locally. Studio resolves simple give requests locally. General questions and more complicated requests send text to a private Codex agent session. Replies appear in your HUD. In the dedicated Creative lab, enable voice with `@studio voice on`. The pack listener is enabled in the enrolled profiles.
 
 | Say | Result |
 | --- | --- |
-| Give me 32 oak planks and four lanterns | Codex translates both items and quantities. |
+| Give me 32 oak planks and four lanterns | Codex extracts names and quantities. Studio verifies both items locally. |
 | Slash give me a stack of stone | Requests a stack of stone for you. |
-| Give me four Create precision mechanisms | Requests a mod item. For ambiguous names use a specific registry ID. |
+| Give me a stack of precision mechanisms | Uses the stack size that this pack sets for the item. |
+| Give me four precision mechanisms from Create | Selects the mod explicitly. “Four Create precision mechanisms” also works after “Give me”. |
+| Give me twenty ender pearls | With a limit of 16 this needs two slots for 16 and 4. |
 | Cancel | Interrupt the pending agent turn. |
 
 Requests work in private singleplayer Survival and Creative when your player has **/give permission**. Keep an empty slot available for each stack. You can request up to 12 plain stacks, subject to the item's stack limit. The server validates the full request before delivering anything. The game shows the delivered counts and names. Spectators and sessions open to LAN cannot use this feature.
 
-For an exact stack, `/give @s minecraft:stone 32` is accepted as Studio input. The lab supports `@studio /give @s minecraft:stone 32` in chat. A raw Minecraft slash command in regular chat still uses Minecraft's command handler. Studio accepts only self delivery and plain item IDs. No item data, arbitrary command execution, repository access or permission changes are available through voice.
+Use the name shown in the game. If two items share that name, repeat the whole request with the mod name or exact ID. An unknown or ambiguous match stops the batch. You can also say “Give me a stack of forged hammers” for an item that only stacks to one.
+
+The pack client scans the loaded registry for each request. Restart Minecraft after adding, removing or updating mods so Minecraft loads the new pack. For language or in-game data changes, let the reload finish and ask again. No index rebuild or list of mods to maintain. This feature covers plain registered items. It cannot choose custom potion contents, enchantments or other component variants.
+
+For an exact count, `/give @s minecraft:stone 32` is accepted as Studio input. The lab supports `@studio /give @s minecraft:stone 32` in chat. A raw Minecraft slash command in regular chat still uses Minecraft's command handler. Studio accepts only self delivery and plain item IDs. No item data, arbitrary command execution, repository access or permission changes are available through voice.
 
 ## Installation and operation
 

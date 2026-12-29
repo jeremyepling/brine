@@ -24,6 +24,63 @@ class ExchangeTest {
         Files.writeString(directory.resolve("reply.json"), new Gson().toJson(reply));
     }
 
+    private void sendLookup(Exchange.CatalogRequest query) throws IOException {
+        Files.writeString(directory.resolve("catalog-request.json"), new Gson().toJson(query));
+    }
+
+    @Test void catalogOnlyAnswersFreshAuthorizedSameSessionRequestsOnce() throws IOException {
+        var session = new Exchange(directory);
+        var lookup = new Exchange.CatalogRequest(session.session, UUID.randomUUID(), now);
+        sendLookup(lookup);
+        assertNull(session.pollCatalog(now, true)); // no /give
+        session.canGive = true;
+        sendLookup(lookup);
+        assertNull(session.pollCatalog(now, true)); // permission change cannot revive a rejected request
+        sendLookup(new Exchange.CatalogRequest(session.session, UUID.randomUUID(), now));
+        assertNull(session.pollCatalog(now, false));
+        sendLookup(new Exchange.CatalogRequest(UUID.randomUUID(), UUID.randomUUID(), now));
+        assertNull(session.pollCatalog(now, true));
+        for (long time : new long[]{now - 15_001, now + 2_001}) {
+            sendLookup(new Exchange.CatalogRequest(session.session, UUID.randomUUID(), time));
+            assertNull(session.pollCatalog(now, true));
+        }
+        var fresh = new Exchange.CatalogRequest(session.session, UUID.randomUUID(), now);
+        sendLookup(fresh);
+        assertEquals(fresh, session.pollCatalog(now, true));
+        assertFalse(Files.exists(directory.resolve("catalog-request.json")));
+        sendLookup(fresh);
+        assertNull(session.pollCatalog(now, true));
+    }
+
+    @Test void newRequestReplacesOldLabelsAndStackLimits() throws IOException {
+        var session = new Exchange(directory);
+        var first = new Exchange.Catalog(session.session, UUID.randomUUID(), now,
+            List.of(new Exchange.Entry("mod:component", "Part", 64, "Example"),
+                new Exchange.Entry("old:removed", "Removed", 1, "Old")));
+        session.publish(first);
+        var second = new Exchange.Catalog(session.session, UUID.randomUUID(), now + 1000,
+            List.of(new Exchange.Entry("mod:component", "Pi\u00e8ce", 16, "Example")));
+        session.publish(second);
+        var actual = Files.readString(directory.resolve("catalog.json"));
+        assertEquals(second, new Gson().fromJson(actual, Exchange.Catalog.class));
+        assertThrows(IllegalArgumentException.class, () -> new Exchange(directory).publish(first));
+    }
+
+    @Test void grantChecksLiveMaximumEvenWhenCountWouldStillFit() throws IOException {
+        var session = new Exchange(directory);
+        var supply = new Exchange.Supply("mod:component", 99, 99);
+        var reply = new Exchange.Reply(session.session, UUID.randomUUID(), now, "local", List.of(supply));
+        send(reply);
+        assertEquals(reply, session.poll(now));
+        assertTrue(supply.fits(99));
+        assertFalse(supply.fits(64));
+        assertFalse(new Exchange.Supply("mod:component", 1, 16).fits(64));
+        assertFalse(new Exchange.Supply("mod:component", 17, 16).valid());
+        assertFalse(new Exchange.Supply("mod:component", 1, 100).valid());
+        assertFalse(new Exchange.Supply("mod:component", 1, 0).valid());
+        assertFalse(new Exchange.Supply("mod:component", 2).fits(1));
+    }
+
     @Test void heartbeatReportsReadinessAndIdentity() throws IOException {
         var session = new Exchange(directory);
         session.publish(new Exchange.Heartbeat(session.session, 100, now, false, true, false, "Builder"));
