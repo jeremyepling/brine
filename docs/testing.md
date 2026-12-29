@@ -98,3 +98,11 @@ Run `node --test scripts/pack-voice.test.mjs scripts/studio-voice.test.mjs` and 
 In a disposable singleplayer client with a test mod, request a stack of an unstackable modded tool by its displayed name and a stack of ender pearls. Verify one tool and the current pearl limit. Inspect `worldstudio/catalog.json` locally for the resolved IDs, translated names, mod labels and limits. Ask again after a language change and confirm a new request ID and current translations. Change the installed item set only in a separate test instance and relaunch. An absent item or duplicate display name should leave all slots untouched. Repeat with a mod qualifier to resolve the ambiguity. Replay a consumed reply and submit a mismatched expected stack size separately. Neither may add items.
 
 The Node pack voice tests also simulate registry replacement, limits of 1, 16, 64 and 99, dropped list entries, cancellation and session changes. The shared Java tests cover request freshness, replay and changed limits. Use the 1.21.1 Fabric Gradle target for that build so Loom runs on its supported JDK while emitting Java 21 bytecode.
+
+#### Pack controls and enchantments
+
+Run `node --test scripts/pack-controls.test.mjs scripts/pack-voice.test.mjs` for parsing, session changes, limits, ambiguous registry entries, typed file replay and the voice-disabled host loop. The shared Java matrix includes the action allowlist, cross-version rule names, conflicting enchantments and hand identity checks.
+
+In a private NeoForge 1.21.1 test copy follow `scripts/check-pack-controls.py`. Run `prepare ROOT` before the guarded scripted client starts, `drive ROOT` while connected, and `verify ROOT` after a clean save and exit. The script requires an isolated temporary copy and a spare hotbar slot. Verify the exact saved tool components, unchanged unrelated slots, mode, daylight, fire spread and weather. Separately run the local host against a fresh private profile with voice disabled, submit `/studio set the time to midnight` from the chat screen and verify 18000 ticks with daylight cycling disabled.
+
+For 0.1.4 the private NeoForge 1.21.1 run passed both checks. It discovered 78 command roots and 42 enchantments. All other targets received build and unit checks. The Windows helper passed synthetic speech. Physical microphone and full third-party pack gameplay remain untested.

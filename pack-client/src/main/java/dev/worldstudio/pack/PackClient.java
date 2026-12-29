@@ -1,7 +1,12 @@
 package dev.worldstudio.pack;
 
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import java.io.IOException;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -9,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
@@ -22,14 +28,39 @@ final class PackClient {
     private boolean failed;
     private final Function<String, String> modName;
     private LiveCatalog catalog;
+    private Exchange.TextRequest pending;
+    private Object inventoriedDispatcher; // Integrated server thread only.
     private CompletableFuture<Void> writing = CompletableFuture.completedFuture(null);
 
     PackClient(Function<String, String> modName) { this.modName = modName; }
+
+    // Both loaders register this as a client-only Brigadier command. Never send the text as public chat.
+    <S> void register(CommandDispatcher<S> dispatcher) {
+        dispatcher.register(LiteralArgumentBuilder.<S>literal("studio")
+            .then(RequiredArgumentBuilder.<S, String>argument("text", StringArgumentType.greedyString())
+                .executes(context -> request(StringArgumentType.getString(context, "text")))));
+    }
+
+    private int request(String text) {
+        var client = Minecraft.getInstance();
+        var session = current;
+        if (session == null || !client.isWindowActive() || client.getSingleplayerServer() != session.server ||
+                client.level != world || client.player != avatar || session.server.isPublished()) {
+            show(client, "Use /studio in your focused private singleplayer world.");
+            return 0;
+        }
+        if (text.isBlank() || text.length() > 512) return 0;
+        // Chat is still open at command dispatch. Wait for a fresh ready heartbeat.
+        pending = new Exchange.TextRequest(session.exchange.session, UUID.randomUUID(), System.currentTimeMillis(), text);
+        nextCheck = 0;
+        return 1;
+    }
 
     void tick(Minecraft client) {
         var server = client.getSingleplayerServer();
         var player = client.player;
         if (server == null || server.isPublished() || client.level == null || player == null) {
+            pending = null;
             catalog = null;
             current = null;
             world = avatar = joining = null;
@@ -40,6 +71,7 @@ final class PackClient {
             var level = client.level;
             world = level;
             avatar = player;
+            pending = null;
             catalog = null;
             current = null;
             nextCheck = 0;
@@ -50,7 +82,11 @@ final class PackClient {
             server.execute(() -> {
                 var owner = server.getPlayerList().getPlayer(id);
                 var entered = new Session(exchange, server, owner, dimension);
-                if (owner != null) exchange.canGive = canGive(entered);
+                if (owner != null) {
+                    exchange.canGive = canGive(entered);
+                    exchange.canControl = canControl(entered);
+                    inventoriedDispatcher = null;
+                }
                 client.execute(() -> {
                     if (joining != exchange || client.player != player || client.level != level ||
                         client.getSingleplayerServer() != server || server.isPublished()) return;
@@ -69,23 +105,23 @@ final class PackClient {
             if (catalog != null) {
                 if (!ready || !exchange.canGive || !Exchange.fresh(catalog.request.time(), now)) catalog = null;
                 else if (catalog.scan(client.level)) {
-                    var result = catalog.snapshot(System.currentTimeMillis());
+                    sendCatalog(session, catalog.snapshot(System.currentTimeMillis()));
                     catalog = null;
-                    writing = CompletableFuture.runAsync(() -> {
-                        if (current != session || !ready || !exchange.canGive) return;
-                        try {
-                            exchange.publish(result);
-                        } catch (IOException | RuntimeException ex) {
-                            LogUtils.getLogger().warn("Could not write Studio item catalog", ex);
-                        }
-                    });
                 }
             }
             if (nextCheck > now) return;
             nextCheck = now + 500;
             exchange.publish(new Exchange.Heartbeat(exchange.session, ProcessHandle.current().pid(), now,
-                ready, player.isCreative(), exchange.canGive, player.getScoreboardName()));
-            server.execute(() -> { if (current == session) exchange.canGive = canGive(session); });
+                ready, player.isCreative(), exchange.canGive, player.getScoreboardName(), exchange.canControl));
+            server.execute(() -> { if (current == session) refresh(session); });
+            if (pending != null) {
+                var request = pending;
+                pending = null;
+                if (ready && Exchange.fresh(request.time(), now)) {
+                    exchange.publish(request);
+                    show(client, "Sent to the local Studio host.");
+                } else show(client, "Studio needs a focused game with chat closed. Try again.");
+            }
             if (catalog == null && writing.isDone()) {
                 var request = exchange.pollCatalog(now, ready);
                 if (request != null) catalog = new LiveCatalog(request, modName);
@@ -93,11 +129,11 @@ final class PackClient {
             var reply = exchange.poll(now);
             failed = false;
             if (reply == null) return;
-            if (reply.items() == null || reply.items().isEmpty()) {
+            if (reply.action() == null && (reply.items() == null || reply.items().isEmpty())) {
                 show(client, reply.message());
             } else {
                 server.execute(() -> {
-                    String result = supply(session, reply);
+                    String result = apply(session, reply);
                     client.execute(() -> { if (current == session) show(client, result); });
                 });
             }
@@ -107,18 +143,108 @@ final class PackClient {
         }
     }
 
+    private void sendCatalog(Session session, Exchange.Catalog items) {
+        var exchange = session.exchange;
+        writing = CompletableFuture.supplyAsync(() -> {
+            if (current != session || !ready || !canGive(session)) return null;
+            var player = session.player;
+            var hand = player.getMainHandItem();
+            return new Exchange.Catalog(items.session(), items.id(), items.time(), items.items(),
+                Enchantments.entries(player), Enchantments.held(player), hand.isEmpty() ? "" : hand.getHoverName().getString());
+        }, session.server).thenAcceptAsync(result -> {
+            if (result == null || current != session || !ready || !exchange.canGive) return;
+            try {
+                exchange.publish(result);
+            } catch (IOException ex) {
+                LogUtils.getLogger().warn("Could not write Studio item catalog", ex);
+            }
+        }).exceptionally(ex -> {
+            LogUtils.getLogger().warn("Could not collect Studio item catalog", ex);
+            return null;
+        });
+    }
+
+    private void refresh(Session session) {
+        var exchange = session.exchange;
+        boolean give = canGive(session), control = canControl(session);
+        boolean changed = exchange.canGive != give || exchange.canControl != control;
+        exchange.canGive = give;
+        exchange.canControl = control;
+        var server = session.server;
+        if (!privatePlayer(session) || !changed && inventoriedDispatcher == server.getCommands()) return;
+        inventoriedDispatcher = server.getCommands();
+        try {
+            var inventory = new Exchange.CommandInventory(exchange.session, UUID.randomUUID(), System.currentTimeMillis(),
+                GiveAccess.visible(server, session.player), RuleNames.available(server));
+            CompletableFuture.runAsync(() -> {
+                if (current != session) return;
+                try {
+                    exchange.publish(inventory);
+                } catch (IOException ex) {
+                    LogUtils.getLogger().warn("Could not write Studio command list", ex);
+                }
+            });
+        } catch (RuntimeException ex) {
+            LogUtils.getLogger().warn("Could not collect Studio command list", ex);
+        }
+    }
+
     private static void show(Minecraft client, String text) {
         if (client.player != null) client.player.sendSystemMessage(Component.literal("[Studio] " + text.replace('\u00a7', ' ')));
     }
 
     // Called only on the integrated server. Neither the host nor the client can grant permission.
-    private static boolean canGive(Session session) {
+    private static boolean privatePlayer(Session session) {
         var server = session.server;
         var player = session.player;
         boolean solo = !server.isPublished() && server.getPlayerList().getPlayerCount() == 1;
         boolean same = server.getPlayerList().getPlayer(player.getUUID()) == player &&
             player.isAlive() && player.level().dimension() == session.dimension;
-        return Exchange.authorized(solo, same, player.isSpectator(), same && GiveAccess.allowed(server, player));
+        return solo && same;
+    }
+
+    private static boolean allowed(Session session, String command) {
+        return privatePlayer(session) && session.server.getWorldData().isAllowCommands() &&
+            GiveAccess.allowed(session.server, session.player, command);
+    }
+
+    private static boolean canGive(Session session) {
+        return allowed(session, "give") && !session.player.isSpectator();
+    }
+
+    private static boolean canControl(Session session) {
+        return allowed(session, "gamemode") || allowed(session, "weather") || allowed(session, "time") ||
+            allowed(session, "gamerule") || allowed(session, "difficulty");
+    }
+
+    private String apply(Session session, Exchange.Reply reply) {
+        var action = reply.action();
+        if (action == null) return supply(session, reply);
+        if ("enchant".equals(action.kind())) return enchant(session, reply);
+        String command = Controls.command(action, RuleNames.MODERN);
+        if (command == null || current != session || !ready || !Exchange.fresh(reply.time(), System.currentTimeMillis()) ||
+                !allowed(session, action.kind())) return "This control needs permission in a focused private game.";
+        // Parse through the active dispatcher as this player. Never elevate or use the console.
+        boolean[] success = {false};
+        var source = session.player.createCommandSourceStack().withCallback((ok, result) -> success[0] = ok);
+        session.server.getCommands().performPrefixedCommand(source, command);
+        return success[0] ? "Applied /" + command + "." : "Could not apply /" + command + ". Check permissions and current settings.";
+    }
+
+    private String enchant(Session session, Exchange.Reply reply) {
+        var action = reply.action();
+        var player = session.player;
+        if (!deliverable(session, reply) || !allowed(session, "enchant") || !action.held().equals(Enchantments.held(player)))
+            return "Your held item, session or permissions changed. Nothing enchanted.";
+        var copy = player.getMainHandItem().copy();
+        if (!Enchantments.apply(player, copy, action.enchants()))
+            return "Unsupported or conflicting enchantments. Nothing enchanted.";
+        if (!deliverable(session, reply) || !allowed(session, "enchant") || !action.held().equals(Enchantments.held(player)))
+            return "Your held item, session or permissions changed. Nothing enchanted.";
+        player.setItemInHand(InteractionHand.MAIN_HAND, copy);
+        player.getInventory().setChanged();
+        player.inventoryMenu.broadcastChanges();
+        return "Enchanted " + copy.getHoverName().getString() + ".";
     }
 
     private boolean deliverable(Session session, Exchange.Reply reply) {
@@ -137,6 +263,9 @@ final class PackClient {
             if (stack.isEmpty() || !reply.items().get(i).fits(stack.getMaxStackSize()) ||
                 !stack.isItemEnabled(player.level().enabledFeatures()))
                 return "Unknown or unavailable item or invalid stack size. No items given.";
+            var enchants = reply.items().get(i).enchants();
+            if (enchants != null && (!allowed(session, "enchant") || !Enchantments.apply(player, stack, enchants)))
+                return "Unsupported or conflicting enchantments, or missing permission. No items given.";
         }
         int[] slots = Exchange.emptySlots(stacks.size(), Inventory.INVENTORY_SIZE, i -> inventory.getItem(i).isEmpty());
         if (slots == null) return "Make room for " + stacks.size() + " empty slots. No items given.";

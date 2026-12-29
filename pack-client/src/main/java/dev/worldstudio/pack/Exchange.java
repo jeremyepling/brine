@@ -11,27 +11,59 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.IntPredicate;
 
-// Each world, dimension and player lifetime gets a fresh ID. No command strings cross this boundary.
+// Each world, dimension and player lifetime gets a fresh ID. Host replies carry only structured actions, never executable text.
 final class Exchange {
-    record Heartbeat(UUID session, long pid, long time, boolean ready, boolean creative, boolean canGive, String player) {}
+    record Heartbeat(UUID session, long pid, long time, boolean ready, boolean creative, boolean canGive, String player,
+                     boolean canControl) {
+        Heartbeat(UUID session, long pid, long time, boolean ready, boolean creative, boolean canGive, String player) {
+            this(session, pid, time, ready, creative, canGive, player, false);
+        }
+    }
+    record TextRequest(UUID session, UUID id, long time, String text) {}
+    record CommandInventory(UUID session, UUID id, long time, List<String> commands, List<String> gamerules) {}
+    record Enchant(String id, int level) {}
+    record EnchantmentEntry(String id, String name, int maxLevel) {}
+    record Action(String kind, String value, String rule, List<Enchant> enchants, String held) {
+        boolean valid() {
+            if ("enchant".equals(kind))
+                return "".equals(value) && rule == null && held != null && !held.isBlank() && held.length() <= 256
+                    && validEnchants(enchants);
+            return Controls.command(this, false) != null;
+        }
+    }
+
+    private static boolean validEnchants(List<Enchant> list) {
+        return list != null && !list.isEmpty() && list.size() <= 16 && list.stream().allMatch(e ->
+            e != null && e.id != null && e.id.length() <= 256 && e.id.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")
+            && e.level >= 1 && e.level <= 255);
+    }
+
     record CatalogRequest(UUID session, UUID id, long time) {}
     record Entry(String itemId, String name, int maxStack, String mod) {}
-    record Catalog(UUID session, UUID id, long time, List<Entry> items) {}
-    record Supply(String itemId, int count, Integer maxStack) {
+    record Catalog(UUID session, UUID id, long time, List<Entry> items, List<EnchantmentEntry> enchantments, String held, String heldName) {
+        Catalog(UUID session, UUID id, long time, List<Entry> items) { this(session, id, time, items, List.of(), "", ""); }
+    }
+    record Supply(String itemId, int count, Integer maxStack, List<Enchant> enchants) {
+        Supply(String itemId, int count, Integer maxStack) { this(itemId, count, maxStack, null); }
         Supply(String itemId, int count) { this(itemId, count, null); }
 
         // Older hosts can send plain stacks up to 64. A catalog-aware host must still
         // agree with the stack limit on the integrated server at the time of delivery.
         boolean valid() {
             return itemId != null && itemId.length() <= 256 && itemId.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")
-                && count > 0 && (maxStack == null ? count <= 64 : maxStack <= 99 && count <= maxStack);
+                && (enchants == null || validEnchants(enchants)) && count > 0
+                && (maxStack == null ? count <= 64 : maxStack <= 99 && count <= maxStack);
         }
 
         boolean fits(int liveMax) {
             return count <= liveMax && (maxStack == null || maxStack == liveMax);
         }
     }
-    record Reply(UUID session, UUID id, long time, String message, List<Supply> items) {}
+    record Reply(UUID session, UUID id, long time, String message, List<Supply> items, Action action) {
+        Reply(UUID session, UUID id, long time, String message, List<Supply> items) {
+            this(session, id, time, message, items, null);
+        }
+    }
 
     private static final Gson JSON = new Gson();
     private final Path directory;
@@ -39,7 +71,7 @@ final class Exchange {
     private final HashSet<UUID> requested = new HashSet<>();
     final UUID session = UUID.randomUUID();
     // Server snapshot for the next heartbeat only. Delivery checks current authority again.
-    volatile boolean canGive;
+    volatile boolean canGive, canControl;
 
     Exchange(Path directory) { this.directory = directory; }
 
@@ -53,6 +85,17 @@ final class Exchange {
     void publish(Catalog value) throws IOException {
         if (!session.equals(value.session)) throw new IllegalArgumentException("Wrong catalog session.");
         write("catalog.json", value);
+    }
+
+    void publish(CommandInventory value) throws IOException {
+        if (!session.equals(value.session)) throw new IllegalArgumentException("Wrong commands session.");
+        write("commands.json", value);
+    }
+
+    void publish(TextRequest value) throws IOException {
+        if (!session.equals(value.session) || value.text == null || value.text.isBlank() || value.text.length() > 512)
+            throw new IllegalArgumentException("Invalid local Studio request.");
+        write("text-request.json", value);
     }
 
     private void write(String filename, Object value) throws IOException {
@@ -93,6 +136,7 @@ final class Exchange {
         if (reply == null || !session.equals(reply.session) || reply.id == null ||
             reply.message == null || reply.message.length() > 2048 || !fresh(reply.time, now)) return null;
         if (!consumed.add(reply.id)) return null;
+        if (reply.action != null && (!reply.action.valid() || reply.items != null && !reply.items.isEmpty())) return null;
         if (reply.items != null && (reply.items.size() > 12 || reply.items.stream().anyMatch(s ->
             s == null || !s.valid()))) return null;
         return reply;

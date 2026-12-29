@@ -13,7 +13,7 @@ World Studio is a local creative lab for **Minecraft Java 26.3 on Fabric**. It c
 
 ## Voice inside a test pack
 
-In Ultimate Selection or a managed Modrinth profile, join a private singleplayer world and hold **F8** to speak. On 26.1.2 Fabric use **F7** to avoid the Wands camera shortcut. Release to submit. Try “What are some good roof colors?” or, with give permission in Survival or Creative, “Give me thirty-two oak planks and four lanterns.” Try “Give me a stack of precision mechanisms” in a pack with Create. Studio looks up names and stack limits in the running game on each request. The [pack guide](docs/pack-voice.md) explains the local helper, publication checks and how this differs from the dedicated building lab.
+In Ultimate Selection or a managed Modrinth profile, join a private singleplayer world and hold **F8** to speak. On 26.1.2 Fabric use **F7** to avoid the Wands camera shortcut. Release to submit. You can also open chat and type `/studio clear the weather` or `/studio help`. The [command inventory](docs/command-inventory.md) covers game modes, weather, time, difficulty, game rules and enchantments. Try “What are some good roof colors?” or, with give permission in Survival or Creative, “Give me thirty-two oak planks and four lanterns.” Try “Give me a stack of precision mechanisms” in a pack with Create. Studio looks up names and stack limits in the running game on each request. The [pack guide](docs/pack-voice.md) explains the local helper, publication checks and how this differs from the dedicated building lab.
 
 ## Ask about paint
 

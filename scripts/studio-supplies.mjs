@@ -204,6 +204,19 @@ export function planPackSupplies(catalog,requests) {
 // planner parse more complex wording without ever asking it for registry IDs.
 const numbers="zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
 const tens="zero ten twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+// Normalize a whole number at the end of a rule setting or command page.
+export function spokenInteger(text) {
+  const parts=text.replace(/-/g," ").split(" ");
+  const last=parts.at(-1);
+  let n=numbers.indexOf(last),length=1;
+  if(tens.includes(last))n=10*tens.indexOf(last);
+  if(n>0 && n<10 && tens.indexOf(parts.at(-2))>=2){
+    n+=10*tens.indexOf(parts.at(-2));
+    length=2;
+  }
+  if(n<0)return text;
+  return [...parts.slice(0,-length),n].join(" ");
+}
 export function simpleGive(text) {
   const match=text.trim().replace(/^(?:(?:hey|hi|studio|codex|please|okay|ok)[,\s]+)+/i,"")
     .match(/^(?:(?:could|can|would|will) you (?:please )?)?(?:give|get|bring|hand|pass|send|fetch|spawn|supply) me\s+(.+?)(?:,?\s+please)?[.!?]*$/i);
@@ -225,4 +238,69 @@ export function simpleGive(text) {
   if(stacks && tokens[0]==="of")tokens.shift();
   if(!tokens.length)return null;
   return [{name:tokens.join(" "),quantity,unit:stacks?"stacks":"items"}];
+}
+
+// Enchantment phrases always need an explicit target. Never silently downgrade
+// an enchanted grant to a plain item if a name or level cannot be resolved.
+export function enchantingRequest(text,supply) {
+  if(supply){
+    const grant=text.match(/^(.+?)\s+(?:enchanted\s+)?with\s+(.+)$/i);
+    if(grant)return {grant:grant[1].replace(/\b(an? )enchanted /i,"$1"),list:grant[2]};
+    if(/\benchants?\b|\benchantments?\b|\benchanted\b(?! (?:golden apple|book))/i.test(text))
+      return {message:"Try ‘Give me a diamond pickaxe with Efficiency V and Mending’."};
+    return;
+  }
+  const explicit=text.match(/^enchant @s ([a-z0-9_.:/-]+(?: \d+)?)$/);
+  if(explicit)return {list:explicit[1]};
+  if(text.includes("@"))return {message:"Studio can only enchant your own held item."};
+  const enchant=text.match(/^enchant (?:(.+?) (?:with|using) )?(.+)$/);
+  if(enchant)return {target:enchant[1],list:enchant[2]};
+  const add=text.match(/^(?:add|put|apply) (.+?) (?:on|to|onto) (.+)$/);
+  if(add)return {list:add[1],target:add[2]};
+}
+
+function enchantLevel(value) {
+  if(!value)return 1;
+  if(/^\d+$/.test(value))return Number(value);
+  const roman=["","i","ii","iii","iv","v","vi","vii","viii","ix","x"];
+  return Math.max(roman.indexOf(value),numbers.indexOf(value));
+}
+
+export function planEnchantments(request,snapshot) {
+  if(!Array.isArray(snapshot?.enchantments) || !snapshot.enchantments.length)
+    return {message:"Enchantment lookup is unavailable in this game."};
+  if(!request.grant) {
+    if(!/^[a-f0-9-]{36}$/i.test(snapshot.held??""))return {message:"Hold the item in your main hand first."};
+    const target=words(request.target??"").replace(/^(?:the |my |this )/,"");
+    if(target && !/^(?:this|it|this item|held item|hand|main hand|item in my (?:main )?hand|item im holding|item i am holding|what im holding|item|tool in my hand)$/.test(target) &&
+       !(" "+words(snapshot.heldName??"")).endsWith(" "+target))
+      return {message:"Check your main hand. Try ‘Add Mending to this’."};
+  }
+  const list=request.list.toLowerCase().replace(/^(?:the )?enchantments? /,"")
+    .split(/\s*(?:,\s*(?:and )?|\band\b|\bplus\b|&)\s*/);
+  if(list.length>16)return {message:"Request up to 16 enchantments on one item type at a time."};
+  const enchants=[];
+  for(const raw of list) {
+    const phrase=raw.trim().replace(/ enchantment$/,"");
+    const parts=phrase.match(/^(.+?) (?:at )?(?:level )?(\d+|[ivx]+|one|two|three|four|five|six|seven|eight|nine|ten|max|maximum)$/);
+    const name=parts?.[1]??phrase;
+    const matches=snapshot.enchantments.filter(e=>{
+      if(!registryId.test(e.id) || typeof e.name!=="string" || !Number.isInteger(e.maxLevel) || e.maxLevel<1)return false;
+      if(name.includes(":"))return e.id===name;
+      const [mod,path]=e.id.split(":");
+      return [e.name,path,mod+" "+e.name,mod+" "+path].some(n=>words(n)===words(name));
+    });
+    if(matches.length!==1)return {message:matches.length?"Which "+name+"? Use "+matches.slice(0,4).map(e=>e.id).join(" or ")+".":"Unknown enchantment ‘"+name+"’. No changes made."};
+    const {id,maxLevel}=matches[0];
+    const level=/^max(?:imum)?$/.test(parts?.[2])?maxLevel:enchantLevel(parts?.[2]);
+    if(level<1 || level>Math.min(maxLevel,255))return {message:"Choose level 1 to "+Math.min(maxLevel,255)+" for "+matches[0].name+"."};
+    if(enchants.some(e=>e.id===id))return {message:"Specify each enchantment once."};
+    enchants.push({id,level});
+  }
+  if(!request.grant)return {message:"Studio enchantment",action:{kind:"enchant",value:"",held:snapshot.held,enchants}};
+  const items=simpleGive(request.grant);
+  if(!items)return {message:"Request one item type with its enchantments at a time."};
+  const plan=planPackSupplies(snapshot.items,items);
+  if(plan.items)for(const stack of plan.items)stack.enchants=enchants;
+  return plan;
 }
