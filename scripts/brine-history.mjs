@@ -31,7 +31,7 @@ export function summarize(events,{from=0,world,profile,review=false}={}) {
     if(status==="replied" && d && !d.planned){
       if(d.reason==="permission")status="permission";
       else if(d.kind==="unsupported" || d.kind==="busy")status=d.kind;
-      else if(!["help","conversation"].includes(d.kind))status="no_action";
+      else if(d.reason || !["help","conversation","identify","facing","surroundings"].includes(d.kind))status="no_action";
     }
     const needsReview=Boolean(feedback && feedback!=="worked") ||
       !["applied","answered","replied","cancel","cancelled"].includes(status) ||

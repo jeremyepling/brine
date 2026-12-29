@@ -2,6 +2,8 @@
 
 ## Voice and test packs
 
+0.1.7 connects chat and push-to-talk to live references. Ambiguous references prefer the crosshair, then the main hand. A request for more items must preserve the original stack and stop if the reference changes. [Try it](pack-voice.md#point-or-hold).
+
 In 0.1.6, [activity history](pack-voice.md#activity-journal) connects player input, local or Codex decisions, and the executor's result. Check real outcomes separately from player satisfaction. Prioritize repeated failures and missing capabilities using private playtest evidence.
 
 The managed pack companion is now **brine**. Version 0.1.5 adds per-player saved places, return travel, position and structure queries, status effects, experience and equipment repairs. A blocked trip must preserve the last departure. A repair must preserve the stack and all components except damage. Hold the voice key or type `@brine`, `/brine` or the original `/studio` followed by a request. [World controls](command-inventory.md) run as the player with commands enabled. A grant or a held item can receive compatible enchantments. A stale hand, excessive level or conflict must leave all stacks unchanged. Studio resolves item names and stack sizes from the current singleplayer game, including Create Ultimate Selection 2 on 1.21.1 NeoForge. An ambiguous name should prompt for a mod name without delivering any part of the request. The full painter stays in the dedicated lab. [Try pack voice](pack-voice.md).

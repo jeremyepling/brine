@@ -42,6 +42,23 @@ From the installed workspace use `./Sync-WorldStudio.ps1 -InstallTasks` after pu
 
 Edit `local/pack-voice/<profile>/voice.json` while the game is closed to choose another function key or turn recognition off. Profile keys are `ultimate`, `fabric-2612`, `neoforge-2612` and `fabric-263`. Disable both **Minecraft World Studio** tasks and stop the pack voice task in Task Scheduler to suspend the integration. The original Ultimate Selection personal overlay task remains separate.
 
+## Point or hold
+
+Starting with 0.1.7, point at something within reach. For an ambiguous “this”, “that”, “it”, “those” or “these”, brine checks the crosshair first and uses the main hand when you are pointing into empty space. “What I am holding”, “that block” and “under my feet” select a specific source. A missing explicit target prompts you to try again. A mob or a block without a normal item form never falls back to a grant from your hand.
+
+| Try in chat or by voice | What happens |
+| --- | --- |
+| `@brine what is this?` or `@brine which mod added this?` | Shows the name, registry ID, owner by namespace, position when targeted and normal item stack limit when available. |
+| `@brine what's around me?` | Describes facing, crosshair, footing and hand. |
+| `@brine what am I holding?` or `@brine what am I standing on?` | Uses the specified source. |
+| `@brine how do I make one of those?` | Reads one example from the integrated server's live crafting recipes. |
+| `@brine what would look good next to this?` | Asks the optional Block & Brush client for compatible swatches. No edit. |
+| `@brine how do I use this?` | Offers the selected registry ID to Codex for advice. |
+| `@brine give me another 64 of these` | Splits into legal stacks, with the usual permission, empty-slot and twelve-stack limits. “More of these” means one stack. |
+| `@brine give me another stack of what I am holding` | Requests plain items of that type. Names, enchantments and container contents stay on the original. |
+
+Chat uses the view at submission. Voice uses the latest game sample when speech recognition finishes. Keep the subject steady through delivery. The game refuses a changed reference. You can inspect and ask about recipes without enabling commands.
+
 ## Activity journal
 
 **On by default in brine 0.1.6.** In private singleplayer, play normally. After a request, type `@brine that was wrong`, `@brine that worked`, `@brine that's not what I meant`, `@brine remember this as a problem` or `@brine I wish you could do that`. Voice works too. This marks the previous non-feedback request in the same active session. Changing worlds or dimensions, respawning or restarting the host resets that link. The latest rating appears in the report. Feedback never repeats or undoes a command.

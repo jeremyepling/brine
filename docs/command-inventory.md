@@ -6,6 +6,9 @@ Hold the pack's push-to-talk key or type `@brine` followed by a request in chat.
 
 | Intent | Example | Scope |
 | --- | --- | --- |
+| Live references | “What is this?”, “What am I holding?”, “How do I make that block?”, “What matches this?” | [Point or hold](pack-voice.md#point-or-hold). Read-only lookups, with optional Block & Brush palette matching. |
+| Contextual items | “Give me another stack of these.” | Plain grants only. Uses the targeted item form or main hand and checks again on delivery. |
+
 | Weather | “I don't want it to be raining.” | Clear, rain or thunder in this world. |
 | Time | “Set the time to noon.” | Sunrise, day, noon, sunset, night, midnight or 0–23999 ticks. |
 | Game mode | “Switch me to Creative.” | Survival, Creative, Adventure or Spectator for yourself. You can switch back from Spectator. |

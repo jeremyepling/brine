@@ -99,7 +99,7 @@ export function control(input) {
 
 // These requests only need the current private session. Travel, locate and
 // game changes also need command permission, checked again by the server.
-const personal=new Set(["mark","places","forget","position"]);
+const personal=new Set(["mark","places","forget","position","recipe","palette"]);
 const landmarks=new Map([
   ["village","village"],["stronghold","stronghold"],["woodland mansion","mansion"],
   ["mansion","mansion"],["ocean monument","monument"],["monument","monument"],
@@ -177,7 +177,7 @@ function playerRequest(text) {
   return namedAction("effect",name,String(seconds));
 }
 
-const helpText="Try ‘clear the weather’, ‘set time to noon’, ‘switch to creative’, ‘set difficulty to normal’, ‘turn off fire spread’, ‘give me a diamond pickaxe with Efficiency V’ or ‘add Mending to this’. Try ‘mark this as base’, ‘take me to base’, ‘where am I’, ‘find the nearest village’, ‘give me night vision for ten minutes’, ‘give me 30 levels’ or ‘repair my armor’. Say ‘list effects’, ‘list game rules’ or ‘list commands’.";
+const helpText="Point or hold something and ask ‘what is this?’, ‘how do I make that block?’, ‘what matches this?’ or ‘give me another stack of these’. Try ‘clear the weather’, ‘set time to noon’, ‘switch to creative’, ‘set difficulty to normal’, ‘turn off fire spread’, ‘give me a diamond pickaxe with Efficiency V’ or ‘add Mending to this’. Try ‘mark this as base’, ‘take me to base’, ‘where am I’, ‘find the nearest village’, ‘give me night vision for ten minutes’, ‘give me 30 levels’ or ‘repair my armor’. Say ‘list effects’, ‘list game rules’ or ‘list commands’.";
 async function help(input,inventory) {
   const text=directPhrase(input);
   if(/^(?:who are you|what(?:'s| is) your name)$/.test(text))
@@ -204,12 +204,122 @@ function enchantedIntent(text,supply) {
   return enchantingRequest(phrase,supply);
 }
 
-export async function answer(input,canGive,agent,signal,lookup,{canControl=false,inventory,trace={}}={}) {
+// Match whole requests before the named-item planner. Explicit sources never
+// fall through. Ambiguous references always prefer the crosshair over the hand.
+function subjectSource(words,focus) {
+  if(/^(?:what (?:i'm|i am) holding|(?:this|that|the|my) (?:held )?item|(?:the )?(?:item |block )?in my (?:main )?hand|my (?:main )?hand|the item i'm holding)$/.test(words))return "hand";
+  if(/^(?:(?:the |this )?(?:block |ground ))?(?:under (?:me|my feet)|beneath me|i'm standing on|i am standing on)$/.test(words) || /^(?:the )?ground$/.test(words))return "ground";
+  if(/^(?:this block|that block|these blocks|those blocks|the targeted block|(?:what|the block|the thing) (?:i'm|i am) (?:looking|pointing|aiming) at|this (?:mob|entity)|that (?:mob|entity))$/.test(words))return "target";
+  if(/^(?:this|these|that|those|it|this one|that one|another one)$/.test(words)){
+    return focus?.target?"target":focus?.hand?"hand":"target";
+  }
+}
+
+function relativeAmount(prefix) {
+  let text=prefix.trim().replace(/\s+of$/,"").replace(/^(?:another |an extra )/,"");
+  if(text==="more")return {quantity:1,unit:"stacks"};
+  text=text.replace(/ more$/,"");
+  const stack=/(?:^| )stacks?$/.test(text);
+  if(stack)text=text.replace(/(?:^| )stacks?$/,"");
+  const quantity=!text || /^(?:another|a|an)$/.test(text)?1:amount(text);
+  return {quantity,unit:stack?"stacks":"items"};
+}
+
+export function contextualRequest(input,focus) {
+  const text=directPhrase(input);
+  if(/^(?:which|what) (?:way|direction) am i (?:looking|facing)$/.test(text))return {kind:"facing"};
+  if(/^(?:what(?:'s| is) (?:around me|here)|describe (?:my surroundings|this spot))$/.test(text))return {kind:"surroundings"};
+  if(/^(?:what (?:am i holding|(?:item|block) am i holding)|what(?:'s| is) in my (?:main )?hand)$/.test(text))
+    return {kind:"identify",source:"hand"};
+  if(/^what (?:(?:block|mob|entity) )?am i (?:pointing|looking|aiming) at$/.test(text))
+    return {kind:"identify",source:"target"};
+  if(/^what (?:block )?am i standing on$/.test(text))return {kind:"identify",source:"ground"};
+  const patterns=[
+    ["recipe",/^(?:how (?:do|can|would) (?:i|you) (?:make|craft|build)|(?:(?:show|give) me )?(?:the |a )?recipe for|what(?:'s| is) the recipe for|what do i need to (?:make|craft)) (.+)$/],
+    ["palette",/^(?:what (?:other )?(?:blocks? )?(?:looks? good (?:next to|with)|goes with|matches|match|pairs with|complements|look like|would look good (?:next to|with))|(?:suggest|give me) a palette (?:for|that (?:matches|complements))) (.+)$/],
+    ["identify",/^(?:what(?:'s| is| are)|what (?:block|item|mob|entity) is|identify|what(?:'s| is) the (?:id|stack size) (?:of|for)|what is the name of) (.+)$/],
+    ["identify",/^(?:what|which) mod (?:added|adds) (.+)$/],
+    ["identify",/^(?:what|which) mod (?:is|does) (.+?) (?:come )?from$/],
+    ["identify",/^what(?:'s| is) (.+) (?:called|from)$/]
+  ];
+  for(const [kind,pattern] of patterns) {
+    const words=text.match(pattern)?.[1];
+    const source=words && subjectSource(words.replace(/^one of /,""),focus);
+    if(source)return {kind,source};
+  }
+  const grant=text.match(/^(?:give|get|bring|hand|pass|spawn) me (.+)$/);
+  if(grant){
+    const words=grant[1].split(" ");
+    for(let i=0;i<words.length;i++){
+      const source=subjectSource(words.slice(i).join(" "),focus);
+      if(!source)continue;
+      const amount=relativeAmount(words.slice(0,i).join(" "));
+      return {kind:"give",source,...amount};
+    }
+    return;
+  }
+}
+
+// Resolve a single reference against the frame that accompanied the request.
+// The game rechecks both the referenced type and the live grant restrictions.
+function resolveContext(request,focus,canGive,trace) {
+  const {source,kind,quantity,unit}=request;
+  trace.kind=kind;
+  if(kind==="surroundings"){
+    if(!focus)return {message:"I can’t read your view right now."};
+    return {message:"Facing "+focus.facing+". Underfoot: "+(focus.ground?.name??"air")+
+      ". Looking at: "+(focus.target?.name??"nothing in reach")+". In hand: "+(focus.hand?.name??"nothing")+"."};
+  }
+  if(kind==="facing")return {message:focus?.facing?"You’re facing "+focus.facing+".":"I can’t read your direction right now."};
+  const subject=focus?.[source];
+  if(!subject){
+    trace.reason="missing_reference";
+    return {message:source==="hand"?"Hold an item in your main hand first.":source==="ground"?
+      "Stand on a block first.":"Point directly at a nearby block or entity first."};
+  }
+  const {id,name,itemId,mod,maxStack,face}=subject;
+  trace.subject={source,id};
+  if(kind==="identify"){
+    const location=source==="hand"?"In your hand":source==="ground"?"Underfoot":"In your sights";
+    const pos=source==="hand"?"":" at "+[subject.x,subject.y,subject.z].join(", ");
+    const stack=itemId?" Stacks to "+maxStack+".":"";
+    return {message:location+pos+": "+name+" ("+id+") from "+mod+"."+stack};
+  }
+  if(kind==="palette"){
+    if(subject.kind==="entity")return {message:"Point at a block to match its palette."};
+    return namedAction("palette",id,face||undefined);
+  }
+  if(!itemId || subject.kind==="entity"){
+    trace.reason="no_item";
+    return {message:"That target has no ordinary inventory item. Aim at a block or hold an item."};
+  }
+  if(kind==="recipe")return namedAction("recipe",itemId);
+  if(!canGive){trace.reason="permission";return {message:"You need /give permission in a private game."};}
+  const reply=planPackSupplies([{itemId,name,mod,maxStack}],[{name:itemId,quantity,unit}]);
+  return reply.items?{...reply,reference:{source,subject}}:reply;
+}
+
+// Only provide the selected registry ID to conversational advice. Never send
+// raw tooltips, inventory, coordinates, components, save names or custom names.
+function adviceSubject(text,focus) {
+  const phrase=directPhrase(text);
+  const words=phrase.match(/^(?:how (?:do|can|should) i use|what can i (?:do|make|build) with|tell me about|what does|how does) (.+?)(?: do| work)?$/)?.[1]
+    ??phrase.match(/^what(?:'s| is) (.+?) (?:used |good )?for$/)?.[1];
+  const source=words && subjectSource(words,focus);
+  if(!source)return;
+  const candidate=focus?.[source];
+  if(typeof candidate?.id!=="string" || !/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(candidate.id))return {source};
+  return {source,id:candidate.id};
+}
+
+export async function answer(input,canGive,agent,signal,lookup,{canControl=false,inventory,trace={},focus}={}) {
   trace.route="local";
   const denied=message=>{trace.reason="permission";return {message};};
   input=addressedText(input);
   const info=await help(input,inventory);
   if(info){trace.kind="help";return info;}
+  const reference=contextualRequest(input,focus);
+  if(reference)return resolveContext(reference,focus,canGive,trace);
   const setting=control(input);
   if(setting)trace.kind=setting.action?.kind??"unsupported";
   if(setting)return setting.action && !canControl?denied("Enable commands in private singleplayer to change world settings."):setting;
@@ -252,9 +362,13 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
     }))??simpleGive(text);
   }
   if(!requests && !enchant) {
+    const subject=supply?null:adviceSubject(input,focus);
+    if(subject && !subject.id)return {message:"Point at a nearby block or hold the item and ask again."};
+    if(subject)trace.subject=subject;
     const prompt=[
       "You are brine, a Minecraft companion. Write your name in lowercase. Help the player inside their Minecraft modpack. Reply in a short sentence. You cannot inspect or edit the world, execute commands or access files.",
       supply?"Extract each exact item name phrase from the request, including the mod qualifier if spoken. Do not translate or invent item IDs. Return a separate entry for each item with a whole quantity and unit items or stacks. Preserve stack counts literally: two stacks means quantity 2, unit stacks. Never infer the stack limit. Default to one item. If any part is unclear return items=[] and ask for clarification. Never claim delivery.":"Use items=[] for every answer.",
+      ...(subject?["The player's referenced subject is "+subject.id+" ("+subject.source+"). Give advice only. Do not claim to have made a change."]:[]),
       "Player request: "+JSON.stringify(text)
     ].join("\n");
     trace.route="codex";
@@ -330,7 +444,7 @@ export async function liveCatalog(root,session,signal,full=false) {
 export async function heartbeat(root,now=Date.now()) {
   try {
     const file=join(root,"worldstudio","heartbeat.json");
-    if((await stat(file)).size>4096)return null;
+    if((await stat(file)).size>16384)return null;
     const h=JSON.parse(await readFile(file,"utf8"));
     if(!Number.isSafeInteger(h.time) || Math.abs(now-h.time)>2500 || !Number.isSafeInteger(h.pid) || h.pid<=0 ||
        typeof h.session!=="string" || !/^[a-f0-9-]{36}$/i.test(h.session) || typeof h.ready!=="boolean" ||
@@ -377,7 +491,7 @@ export async function readTyped(root,session,seen,withId=false) {
        !Number.isSafeInteger(msg.time) || msg.time<Date.now()-15000 || msg.time>Date.now()+2000 ||
        typeof msg.text!=="string" || msg.text.length>512 || /[\u0000-\u001f]/.test(msg.text))return;
     seen.add(msg.id);
-    return withId?{text:msg.text.trim(),id:msg.id}:msg.text.trim();
+    return withId?{text:msg.text.trim(),id:msg.id,focus:msg.focus}:msg.text.trim();
   }catch(e){if(!(e instanceof SyntaxError))throw e;}
   finally{await rm(claim,{force:true});}
 }
@@ -419,7 +533,7 @@ export function decision(reply,trace,profileKey) {
   const action=reply.action;
   const kind=action?.kind??(reply.items?.length?"give":trace.kind??"no_action");
   // Whitelist fields. Never serialize the held-item token, registry, prompt or player.
-  return {profileKey,route:trace.route,kind,reason:trace.reason,
+  return {profileKey,route:trace.route,kind,reason:trace.reason,subject:trace.subject,
     value:action?.value,rule:action?.rule,enchants:action?.enchants,
     items:reply.items?.map(({itemId,count,enchants})=>({itemId,count,enchants})),
     planned:Boolean(action || reply.items?.length)};
@@ -447,7 +561,7 @@ async function attach(root,key,h) {
     return sending;
   }
   let previous;
-  async function onText(input,typedId) {
+  async function onText(input,typedId,typedFocus) {
     const text=addressedText(input);
     if(!text || !await authorize())return;
     const id=typedId??randomUUID();
@@ -491,7 +605,7 @@ async function attach(root,key,h) {
     const signal=AbortSignal.any([abort.signal,turn.signal,AbortSignal.timeout(90000)]);
     try{
       const reply=await answer(text,auth.canGive===true,agent,signal,
-        cancel=>liveCatalog(root,h,cancel,true),{canControl:auth.canControl===true,inventory:()=>commands(root,h),trace});
+        cancel=>liveCatalog(root,h,cancel,true),{canControl:auth.canControl===true,inventory:()=>commands(root,h),trace,focus:typedId?typedFocus:auth.focus});
       signal.throwIfAborted();
       await respond(reply,trace,signal);
     }catch(e){
@@ -509,7 +623,7 @@ async function attach(root,key,h) {
   const seen=new Set();
   return {root,h,async poll(){
     const request=await readTyped(root,h,seen,true);
-    if(request)void onText(request.text,request.id).catch(()=>{});
+    if(request)void onText(request.text,request.id,request.focus).catch(()=>{});
   },async close(){abort.abort();await voice.close();await agent.close();}};
 }
 

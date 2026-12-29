@@ -14,16 +14,18 @@ import java.util.function.IntPredicate;
 // Each world, dimension and player lifetime gets a fresh ID. Host replies carry only structured actions, never executable text.
 final class Exchange {
     record Heartbeat(UUID session, long pid, long time, boolean ready, boolean creative, boolean canGive, String player,
-                     boolean canControl, ActivityJournal.Context context) {
+                     boolean canControl, ActivityJournal.Context context, Focus focus) {
         Heartbeat(UUID session, long pid, long time, boolean ready, boolean creative, boolean canGive, String player,
                   boolean canControl) {
-            this(session, pid, time, ready, creative, canGive, player, canControl, null);
+            this(session, pid, time, ready, creative, canGive, player, canControl, null, null);
         }
         Heartbeat(UUID session, long pid, long time, boolean ready, boolean creative, boolean canGive, String player) {
             this(session, pid, time, ready, creative, canGive, player, false);
         }
     }
-    record TextRequest(UUID session, UUID id, long time, String text) {}
+    record TextRequest(UUID session, UUID id, long time, String text, Focus focus) {
+        TextRequest(UUID session, UUID id, long time, String text) { this(session, id, time, text, null); }
+    }
     record CommandInventory(UUID session, UUID id, long time, List<String> commands, List<String> gamerules) {}
     record Enchant(String id, int level) {}
     record EnchantmentEntry(String id, String name, int maxLevel) {}
@@ -32,7 +34,7 @@ final class Exchange {
             if ("enchant".equals(kind))
                 return "".equals(value) && rule == null && held != null && !held.isBlank() && held.length() <= 256
                     && validEnchants(enchants);
-            return Controls.command(this, false) != null || TravelActions.valid(this) || PlayerToolsActions.valid(this);
+            return Focus.query(this) || Controls.command(this, false) != null || TravelActions.valid(this) || PlayerToolsActions.valid(this);
         }
     }
 
@@ -63,9 +65,9 @@ final class Exchange {
             return count <= liveMax && (maxStack == null || maxStack == liveMax);
         }
     }
-    record Reply(UUID session, UUID id, long time, String message, List<Supply> items, Action action, UUID journalId) {
+    record Reply(UUID session, UUID id, long time, String message, List<Supply> items, Action action, UUID journalId, Focus.Reference reference) {
         Reply(UUID session, UUID id, long time, String message, List<Supply> items, Action action) {
-            this(session, id, time, message, items, action, null);
+            this(session, id, time, message, items, action, null, null);
         }
         Reply(UUID session, UUID id, long time, String message, List<Supply> items) {
             this(session, id, time, message, items, null);
@@ -146,6 +148,7 @@ final class Exchange {
         if (reply.action != null && (!reply.action.valid() || reply.items != null && !reply.items.isEmpty())) return null;
         if (reply.items != null && (reply.items.size() > 12 || reply.items.stream().anyMatch(s ->
             s == null || !s.valid()))) return null;
+        if (reply.reference != null && !reply.reference.valid(reply.items)) return null;
         return reply;
     }
 

@@ -28,6 +28,7 @@ final class PackClient {
     private long nextCheck;
     private boolean failed;
     private final Function<String, String> modName;
+    private final LiveFocus focus;
     private LiveCatalog catalog;
     private Exchange.TextRequest pending;
     private Object inventoriedDispatcher; // Integrated server thread only.
@@ -35,6 +36,7 @@ final class PackClient {
 
     PackClient(Function<String, String> modName) {
         this.modName = modName;
+        this.focus = new LiveFocus(modName);
         ActivityJournal.maintain();
     }
 
@@ -72,7 +74,7 @@ final class PackClient {
         }
         if (text.isBlank() || text.length() > 512) return 0;
         // Chat is still open at command dispatch. Wait for a fresh ready heartbeat.
-        pending = new Exchange.TextRequest(session.exchange.session, UUID.randomUUID(), System.currentTimeMillis(), text);
+        pending = new Exchange.TextRequest(session.exchange.session, UUID.randomUUID(), System.currentTimeMillis(), text, focus.capture(client));
         ActivityJournal.request(pending, context(client, session), session.exchange.canGive, session.exchange.canControl);
         nextCheck = 0;
         return 1;
@@ -134,7 +136,7 @@ final class PackClient {
             if (nextCheck > now) return;
             nextCheck = now + 500;
             exchange.publish(new Exchange.Heartbeat(exchange.session, ProcessHandle.current().pid(), now,
-                ready, player.isCreative(), exchange.canGive, player.getScoreboardName(), exchange.canControl, context(client, session)));
+                ready, player.isCreative(), exchange.canGive, player.getScoreboardName(), exchange.canControl, context(client, session), ready ? focus.capture(client) : null));
             server.execute(() -> { if (current == session) refresh(session); });
             if (pending != null) {
                 var request = pending;
@@ -154,7 +156,15 @@ final class PackClient {
             var reply = exchange.poll(now);
             failed = false;
             if (reply == null) return;
-            if (reply.action() == null && (reply.items() == null || reply.items().isEmpty())) {
+            if (reply.reference() != null && !reply.reference().matches(focus.capture(client))) {
+                var result = Outcome.refused("Your reference changed. Nothing given.");
+                ActivityJournal.result(exchange.session, reply.journalId(), result);
+                show(client, result.message());
+            } else if (reply.action() != null && "palette".equals(reply.action().kind())) {
+                var result = ready ? PaletteAdvice.describe(reply.action()) : Outcome.refused("Keep the game focused.");
+                ActivityJournal.result(exchange.session, reply.journalId(), result);
+                show(client, result.message());
+            } else if (reply.action() == null && (reply.items() == null || reply.items().isEmpty())) {
                 show(client, reply.message());
                 ActivityJournal.result(exchange.session, reply.journalId(), new Outcome("replied", reply.message()));
             } else {
@@ -249,6 +259,11 @@ final class PackClient {
     private Outcome apply(Session session, Exchange.Reply reply) {
         var action = reply.action();
         if (action == null) return supply(session, reply);
+        if ("recipe".equals(action.kind())) {
+            if (current != session || !ready || !Exchange.fresh(reply.time(), System.currentTimeMillis()) ||
+                !privatePlayer(session)) return Outcome.refused("Your game changed. Try again.");
+            return CraftingAdvice.describe(session.server, action.value());
+        }
         if ("enchant".equals(action.kind())) return enchant(session, reply);
         boolean travel = Travel.valid(action);
         if (travel || PlayerTools.valid(action)) {
@@ -319,6 +334,7 @@ final class PackClient {
         var names = stacks.stream().map(stack -> stack.getCount() + " " + stack.getHoverName().getString())
             .collect(Collectors.joining(", "));
         if (!deliverable(session, reply)) return Outcome.refused("Your session or permissions changed. No items given.");
+        if (!LiveFocus.current(player, reply.reference())) return Outcome.refused("Your reference changed. Nothing given.");
         for (int i = 0; i < slots.length; i++) inventory.setItem(slots[i], stacks.get(i));
         inventory.setChanged();
         player.inventoryMenu.broadcastChanges();
