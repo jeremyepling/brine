@@ -4,15 +4,15 @@
   "turnCompleted": true,
   "calls": [
     {
-      "server": "brine",
+      "server": "worldstudio",
       "tool": "get_status",
       "status": "completed"
     },
     {
-      "server": "brine",
+      "server": "worldstudio",
       "tool": "get_self",
       "status": "completed"
     }
   ],
-  "final": "brine is connected. `get_status` reported **Minecraft 26.3** with the **Fabric** loader. `get_self` confirmed the player is in the **Overworld** (`minecraft:overworld`) in **Creative** mode."
+  "final": "World Studio is connected. `get_status` reported **Minecraft 26.3** with the **Fabric** loader. `get_self` confirmed the player is in the **Overworld** (`minecraft:overworld`) in **Creative** mode."
 }

@@ -9,12 +9,12 @@
   },
   "phase": "pass",
   "inputs": [
-    "@brine Build a new copper-roof watchtower here with 12-block walls, radius 5, taper 1, wall thickness 1, a 6-block roof and a north entrance.",
-    "@brine Make the roof of the tower we just built four blocks taller. Leave the walls and doorway exactly as they are.",
-    "@brine Move the entrance of that same tower to the south side and close its north entrance. Keep the roof and other dimensions as they are.",
-    "@brine undo",
-    "@brine undo",
-    "@brine undo"
+    "@studio Build a new copper-roof watchtower here with 12-block walls, radius 5, taper 1, wall thickness 1, a 6-block roof and a north entrance.",
+    "@studio Make the roof of the tower we just built four blocks taller. Leave the walls and doorway exactly as they are.",
+    "@studio Move the entrance of that same tower to the south side and close its north entrance. Keep the roof and other dimensions as they are.",
+    "@studio undo",
+    "@studio undo",
+    "@studio undo"
   ],
   "observations": [
     {

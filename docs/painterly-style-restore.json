@@ -3,31 +3,31 @@
   "case": "clear project style with standing source and matched copy",
   "commands": [
     {
-      "message": "@brine Build a new painterly medieval tower in warm limestone here. Use 12-block walls, radius 5, taper 1, wall thickness 1, a 4-block copper roof and a north entrance.",
+      "message": "@studio Build a new painterly medieval tower in warm limestone here. Use 12-block walls, radius 5, taper 1, wall thickness 1, a 4-block copper roof and a north entrance.",
       "reply": "[AI] Applied 20915ca1: 375 cells changed, 375 verified; 0 changed since preview or commit and preserved. Art direction v1: balanced warm limestone."
     },
     {
-      "message": "@brine save this as the project style",
+      "message": "@studio save this as the project style",
       "reply": "[AI] Project style v1 saved from tower-9_211_86. Ask for a new tower or bridge in the project style."
     },
     {
-      "message": "@brine Build a new tower here matching our saved project style. Use 12-block walls, radius 5, taper 1, wall thickness 1, a 4-block copper roof and a north entrance.",
+      "message": "@studio Build a new tower here matching our saved project style. Use 12-block walls, radius 5, taper 1, wall thickness 1, a 4-block copper roof and a north entrance.",
       "reply": "[AI] Applied cd8e44a6: 375 cells changed, 375 verified; 0 changed since preview or commit and preserved. Art direction v1: balanced warm limestone."
     },
     {
-      "message": "@brine restore previous project style",
+      "message": "@studio restore previous project style",
       "reply": "[AI] Cleared the project's first saved style."
     },
     {
-      "message": "@brine project style",
+      "message": "@studio project style",
       "reply": "[AI] No project style has been saved yet."
     },
     {
-      "message": "@brine undo",
+      "message": "@studio undo",
       "reply": "[AI] Undid cd8e44a6: 375 cells changed, 375 verified; 0 changed since preview or commit and preserved."
     },
     {
-      "message": "@brine undo",
+      "message": "@studio undo",
       "reply": "[AI] Undid 20915ca1: 375 cells changed, 375 verified; 0 changed since preview or commit and preserved."
     }
   ],

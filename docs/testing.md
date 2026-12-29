@@ -136,3 +136,5 @@ Run `scripts/pack-context.test.mjs` with the full Node suite and FocusTest in th
 ## brine rename and upgrade
 
 Use the installed Workbench Invoke-MinecraftParity.ps1 with the brine checkout and Full scope. Check the exact mod ID, game, loader, version and entry point in every jar. Run check-pack-context.py on the private 1.21.1 NeoForge fixture with the matching host. Compare the installed bytes against the tested client. TravelTest covers reading a legacy place file and subsequent writes without losing the old copy. Verify the lab jar separately in its own profile.
+
+Recorded JSON and JSONL observations from previous versions retain the original identifiers and chat text. Use brine for new sessions.

@@ -5,61 +5,61 @@
   "requests": [
     {
       "phase": "setup",
-      "message": "@brine menu mark 57 62 27 Weathering West Bank",
+      "message": "@studio menu mark 57 62 27 Weathering West Bank",
       "reply": "[AI] Marked Weathering West Bank at 57 62 27 (minecraft:grass_block).",
       "wallMs": 397
     },
     {
       "phase": "setup",
-      "message": "@brine menu mark 75 62 27 Weathering East Bank",
+      "message": "@studio menu mark 75 62 27 Weathering East Bank",
       "reply": "[AI] Marked Weathering East Bank at 75 62 27 (minecraft:grass_block).",
       "wallMs": 575
     },
     {
       "phase": "build",
-      "message": "@brine Build a curved stone bridge from Weathering West Bank to Weathering East Bank. Set the total width to 5 blocks, arch rise to 4 and signed bend to +2.",
+      "message": "@studio Build a curved stone bridge from Weathering West Bank to Weathering East Bank. Set the total width to 5 blocks, arch rise to 4 and signed bend to +2.",
       "reply": "[AI] Applied e0c362a0: 218 cells changed, 218 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 19248
     },
     {
       "phase": "paint",
-      "message": "@brine Give this bridge darker, weathered stone near the waterline. Keep the upper stonework lighter and the walking surface quiet. Preserve the shape and my hand-placed blocks.",
+      "message": "@studio Give this bridge darker, weathered stone near the waterline. Keep the upper stonework lighter and the walking surface quiet. Preserve the shape and my hand-placed blocks.",
       "reply": "[AI] Applied bc896a54: 58 cells changed, 58 verified; 0 changed since preview or commit and preserved. Stone finish: weathered (waterline Y 62).",
       "wallMs": 8014
     },
     {
       "phase": "subtler",
-      "message": "@brine Make the weathering subtler",
+      "message": "@studio Make the weathering subtler",
       "reply": "[AI] Applied 28a8c400: 42 cells changed, 42 verified; 0 changed since preview or commit and preserved. Stone finish: subtle (waterline Y 62).",
       "wallMs": 6784
     },
     {
       "phase": "undo paint revisions",
-      "message": "@brine undo",
+      "message": "@studio undo",
       "reply": "[AI] Undid 28a8c400: 42 cells changed, 42 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 2949
     },
     {
       "phase": "undo paint revisions",
-      "message": "@brine undo",
+      "message": "@studio undo",
       "reply": "[AI] Undid bc896a54: 58 cells changed, 58 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 4120
     },
     {
       "phase": "cleanup",
-      "message": "@brine undo",
+      "message": "@studio undo",
       "reply": "[AI] Undid e0c362a0: 218 cells changed, 218 verified; 0 changed since preview or commit and preserved.",
       "wallMs": 14441
     },
     {
       "phase": "cleanup",
-      "message": "@brine forget marker Weathering East Bank",
+      "message": "@studio forget marker Weathering East Bank",
       "reply": "[AI] Forgot marker Weathering East Bank.",
       "wallMs": 461
     },
     {
       "phase": "cleanup",
-      "message": "@brine forget marker Weathering West Bank",
+      "message": "@studio forget marker Weathering West Bank",
       "reply": "[AI] Forgot marker Weathering West Bank.",
       "wallMs": 465
     }

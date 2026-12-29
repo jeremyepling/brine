@@ -1,17 +1,17 @@
 {
   "calls": [
     {
-      "server": "brine",
+      "server": "worldstudio",
       "tool": "agent_brief",
       "status": "completed"
     },
     {
-      "server": "brine",
+      "server": "worldstudio",
       "tool": "screenshot",
       "status": "completed"
     },
     {
-      "server": "brine",
+      "server": "worldstudio",
       "tool": "show_message",
       "status": "completed"
     }
