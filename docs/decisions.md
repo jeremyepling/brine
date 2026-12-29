@@ -27,6 +27,6 @@
 
 When a decision changes, record the affected milestone, observed need, tradeoff against the vision, and evidence that would warrant reconsideration.
 
-### Pack voice and Git
+### Pack voice and item delivery
 
-A separate client adapter shares the Windows push-to-talk and Codex modules. Each loader supplies client ticks and version-specific inventory access. The operator installs the helper privately. The mod never launches a program supplied by a pack. Only direct player requests enter the Git grammar. The agent has no Git or shell tools. A confirmed push sends the already committed tip to its own branch and verifies the remote. The installed Workbench handles subsequent distribution.
+A separate client adapter shares the Windows push-to-talk and Codex modules. Each loader supplies client ticks and version-specific inventory access. The operator installs the helper privately. The mod never launches a program supplied by a pack. The integrated server checks the local player’s give permission and session immediately before delivery. The pack listener accepts ordinary speech and self-only item requests. Workbench handles distribution independently of the voice path.

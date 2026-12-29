@@ -13,7 +13,7 @@ import java.util.function.IntPredicate;
 
 // Each world, dimension and player lifetime gets a fresh ID. No command strings cross this boundary.
 final class Exchange {
-    record Heartbeat(UUID session, long pid, long time, boolean ready, boolean creative, String player) {}
+    record Heartbeat(UUID session, long pid, long time, boolean ready, boolean creative, boolean canGive, String player) {}
     record Supply(String itemId, int count) {}
     record Reply(UUID session, UUID id, long time, String message, List<Supply> items) {}
 
@@ -21,6 +21,8 @@ final class Exchange {
     private final Path directory;
     private final HashSet<UUID> consumed = new HashSet<>();
     final UUID session = UUID.randomUUID();
+    // Server snapshot for the next heartbeat only. Delivery checks current authority again.
+    volatile boolean canGive;
 
     Exchange(Path directory) { this.directory = directory; }
 
@@ -58,9 +60,12 @@ final class Exchange {
 
     static boolean fresh(long time, long now) { return time >= now - 15_000 && time <= now + 2_000; }
 
-    boolean mayGive(Reply reply, long now, boolean ready, boolean privateGame,
-                    boolean samePlayerAndWorld, boolean creative, boolean permission) {
-        return ready && privateGame && samePlayerAndWorld && creative && permission &&
+    static boolean authorized(boolean privateGame, boolean samePlayerAndWorld, boolean spectator, boolean permission) {
+        return privateGame && samePlayerAndWorld && !spectator && permission;
+    }
+
+    boolean mayGive(Reply reply, long now, boolean ready, boolean authorizedNow) {
+        return ready && authorizedNow &&
             session.equals(reply.session) && fresh(reply.time, now);
     }
 

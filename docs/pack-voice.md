@@ -1,26 +1,23 @@
 # Use Studio while playing
 
-In a managed test profile, enter private singleplayer and wait for the Studio message. Keep Minecraft focused, close menus, hold **F8**, speak, then release. On the managed **26.1.2 Fabric** profile use **F7**. Windows transcribes the audio locally. General questions and direct item requests send text to a private Codex agent session. Git shortcuts run locally and return their result only to your HUD. In the dedicated lab, enable voice with `@studio voice on` and use the same Git shortcuts by voice or as `@studio git status`.
+In a managed test profile, enter private singleplayer and wait for the Studio message. Keep Minecraft focused, close menus, hold **F8**, speak, then release. On the managed **26.1.2 Fabric** profile use **F7**. Windows transcribes the audio locally. General questions and direct item requests send text to a private Codex agent session. Replies appear in your HUD. In the dedicated Creative lab, enable voice with `@studio voice on`. The pack listener is enabled in the enrolled profiles.
 
 | Say | Result |
 | --- | --- |
-| Git status, Git branch, Git log, Git last commit | Read the Studio checkout. |
-| Git diff, Git staged diff | Show a short summary of changed files. |
-| Git fetch | Fetch Studio main without switching branches. |
-| Git commit staged as Finish the roof | Propose a commit of the existing index. Stage intended files separately. |
-| Git push | Propose publishing the current Studio main or named feature branch to its counterpart on the verified Jeremy-owned remote. |
-| Push all this to main and then update it in my Ultimate Selection | Propose pushing the committed main tip. A feature branch still requires the checked merge workflow. Workbench picks up published main. |
-| Git confirm, Git cancel | Confirm the proposed commit or push within 30 seconds, or discard it. Changing the session, branch, index or HEAD invalidates the proposal. |
-| Give me 32 oak planks and four lanterns | Ask Codex for plain items. Requires private Creative, give permission and one empty inventory slot per stack. |
-| Cancel | Interrupt a pending conversation turn. |
+| Give me 32 oak planks and four lanterns | Codex translates both items and quantities. |
+| Slash give me a stack of stone | Requests a stack of stone for you. |
+| Give me four Create precision mechanisms | Requests a mod item. For ambiguous names use a specific registry ID. |
+| Cancel | Interrupt the pending agent turn. |
 
-Git targets this Studio repository only. No shell, arbitrary command, force push, automatic staging, branch switch or destructive reset is exposed. The pack client has no access to lab building commands. It never opens a Minecraft control port. Normal gameplay requests have no publication confirmation.
+Requests work in private singleplayer Survival and Creative when your player has **/give permission**. Keep an empty slot available for each stack. You can request up to 12 plain stacks, subject to the item's stack limit. The server validates the full request before delivering anything. The game shows the delivered counts and names. Spectators and sessions open to LAN cannot use this feature.
+
+For an exact stack, `/give @s minecraft:stone 32` is accepted as Studio input. The lab supports `@studio /give @s minecraft:stone 32` in chat. A raw Minecraft slash command in regular chat still uses Minecraft's command handler. Studio accepts only self delivery and plain item IDs. No item data, arbitrary command execution, repository access or permission changes are available through voice.
 
 ## Installation and operation
 
 The installed Minecraft workspace manages the pack jars separately from the standalone 26.3 Fabric lab. The pack client has its own source and shares the lab menu ID `worldstudio_menu`. Use one per instance. Keep the lab menu in the lab.
 
-From the installed workspace use `./Sync-WorldStudio.ps1 -InstallTasks` after publishing Studio main. This installs two current-user scheduled tasks. One refreshes the managed test profiles on verified local main publication. The other runs the Windows listener. Use `./Sync-WorldStudio.ps1 -Status` to inspect them. Close Minecraft before updating Ultimate Selection. A busy profile retries later. The listener loads a private copy of the speech, Git and Codex code from the deployed revision. Exports contain the client jar. Credentials, voice settings, player state and local tools stay on this PC.
+From the installed workspace use `./Sync-WorldStudio.ps1 -InstallTasks` after publishing Studio main. This installs two current-user scheduled tasks. One refreshes the managed test profiles on verified local main publication. The other runs the Windows listener. Use `./Sync-WorldStudio.ps1 -Status` to inspect them. Close Minecraft before updating Ultimate Selection. A busy profile retries later. The listener loads a private copy of the speech, item and Codex code from the deployed revision. Exports contain the client jar. Credentials, voice settings, player state and local tools stay on this PC.
 
 Edit `local/pack-voice/<profile>/voice.json` while the game is closed to choose another function key or turn recognition off. Profile keys are `ultimate`, `fabric-2612`, `neoforge-2612` and `fabric-263`. Disable both **Minecraft World Studio** tasks and stop the pack voice task in Task Scheduler to suspend the integration. The original Ultimate Selection personal overlay task remains separate.
 

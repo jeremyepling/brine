@@ -2,6 +2,7 @@ package dev.worldstudio.pack;
 
 import com.mojang.logging.LogUtils;
 import java.io.IOException;
+import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
@@ -39,12 +40,14 @@ final class PackClient {
             joining = exchange;
             server.execute(() -> {
                 var owner = server.getPlayerList().getPlayer(id);
+                var entered = new Session(exchange, server, owner, dimension);
+                if (owner != null) exchange.canGive = canGive(entered);
                 client.execute(() -> {
                     if (joining != exchange || client.player != player || client.level != level ||
                         client.getSingleplayerServer() != server || server.isPublished()) return;
                     joining = null;
                     if (owner == null) avatar = null; // Retry a join whose server player is still being attached.
-                    else current = new Session(exchange, server, owner, dimension);
+                    else current = entered;
                 });
             });
         }
@@ -56,7 +59,8 @@ final class PackClient {
         try {
             var exchange = session.exchange;
             exchange.publish(new Exchange.Heartbeat(exchange.session, ProcessHandle.current().pid(), now,
-                ready, player.isCreative(), player.getScoreboardName()));
+                ready, player.isCreative(), exchange.canGive, player.getScoreboardName()));
+            server.execute(() -> { if (current == session) exchange.canGive = canGive(session); });
             var reply = exchange.poll(now);
             failed = false;
             if (reply == null) return;
@@ -78,16 +82,25 @@ final class PackClient {
         if (client.player != null) client.player.sendSystemMessage(Component.literal("[Studio] " + text.replace('\u00a7', ' ')));
     }
 
-    // Run only on the integrated server. Validate every item and reserve empty slots before any mutation.
-    private String supply(Session session, Exchange.Reply reply) {
+    // Called only on the integrated server. Neither the host nor the client can grant permission.
+    private static boolean canGive(Session session) {
         var server = session.server;
         var player = session.player;
         boolean solo = !server.isPublished() && server.getPlayerList().getPlayerCount() == 1;
-        boolean same = current == session && server.getPlayerList().getPlayer(player.getUUID()) == player &&
+        boolean same = server.getPlayerList().getPlayer(player.getUUID()) == player &&
             player.isAlive() && player.level().dimension() == session.dimension;
-        if (!session.exchange.mayGive(reply, System.currentTimeMillis(), ready, solo, same,
-                player.isCreative(), same && GiveAccess.allowed(server, player)))
-            return "Supplies require a focused private Creative game with /give permission.";
+        return Exchange.authorized(solo, same, player.isSpectator(), same && GiveAccess.allowed(server, player));
+    }
+
+    private boolean deliverable(Session session, Exchange.Reply reply) {
+        return current == session && session.exchange.mayGive(reply, System.currentTimeMillis(), ready, canGive(session));
+    }
+
+    // Validate every item and reserve empty slots before any mutation.
+    private String supply(Session session, Exchange.Reply reply) {
+        if (!deliverable(session, reply))
+            return "Supplies require a focused private game, /give permission and a non-spectator player.";
+        var player = session.player;
         var inventory = player.getInventory();
         var stacks = reply.items().stream().map(StackLookup::resolve).toList();
         for (ItemStack stack : stacks) {
@@ -97,10 +110,12 @@ final class PackClient {
         }
         int[] slots = Exchange.emptySlots(stacks.size(), Inventory.INVENTORY_SIZE, i -> inventory.getItem(i).isEmpty());
         if (slots == null) return "Make room for " + stacks.size() + " empty slots. No items given.";
-        if (current != session || !ready) return "Studio session ended. No items given.";
+        var names = stacks.stream().map(stack -> stack.getCount() + " " + stack.getHoverName().getString())
+            .collect(Collectors.joining(", "));
+        if (!deliverable(session, reply)) return "Studio session or permissions changed. No items given.";
         for (int i = 0; i < slots.length; i++) inventory.setItem(slots[i], stacks.get(i));
         inventory.setChanged();
         player.inventoryMenu.broadcastChanges();
-        return "Added " + slots.length + " stacks to your inventory.";
+        return "Added " + names + ".";
     }
 }

@@ -5,6 +5,22 @@ import {setTimeout as delay} from "node:timers/promises";
 const actor = "execute as WorldStudio at @s if dimension minecraft:overworld if entity @s[gamemode=creative]";
 const itemId = /^(?:[a-z0-9_.-]{1,48}:)?[a-z0-9_./-]{1,96}$/;
 
+// Slash-like input is data. Only the local player can be the recipient.
+export function giveInput(input) {
+  const text=input.trim();
+  if(!/^(?:\/\s*|slash )give\b/i.test(text))return {request:text};
+  const args=text.replace(/^(?:\/\s*|slash )give\s*/i,"").replace(/\s+/g," ").replace(/[.!?]+$/,"");
+  const direct=args.match(/^@s ([a-z0-9_.:/-]+)(?: ([1-9][0-9]?))?$/);
+  if(direct) {
+    const items=[{itemId:direct[1],count:Number(direct[2]??1)}];
+    validateSupplies(items);
+    return {request:"give me "+items[0].count+" "+items[0].itemId,items};
+  }
+  if(/^(?:me|myself|at (?:s|self)) .+/i.test(args) && !/[@\[\]{};]/.test(args))
+    return {request:"give me "+args.replace(/^(?:me|myself|at (?:s|self)) /i,"")};
+  throw Error("For items say give me 32 oak planks or use /give @s minecraft:oak_planks 32.");
+}
+
 export function supplyRequest(text) {
   const request = text.trim().replace(/\s+/g," ").replace(/^(?:(?:hey|hi|studio|codex|please|okay|ok)[,\s]+)+/i, "");
   if (/\b(?:not|don['’]?t|never|instead of|example|hypothetically|quote|without|would happen|pretend|explain|ideas?|advice|suggestions?|list|tips?|recommendations?)\b|["“”`]/i.test(request)) return false;

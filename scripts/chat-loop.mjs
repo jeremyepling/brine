@@ -8,9 +8,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { stripPrefix } from "../local/server/server/channel.js";
 import { connect } from "../experiments/client.mjs";
 import { createPlanner, defaults, parameters } from "./studio-planner.mjs";
-import { repositoryVoice } from "./studio-git.mjs";
 import { createVoice } from "./studio-voice.mjs";
-import { deliverSupplies, supplyRequest } from "./studio-supplies.mjs";
+import { deliverSupplies, supplyRequest, giveInput } from "./studio-supplies.mjs";
 import { StudioSession, coordinates, inside, selectionName } from "./studio-session.mjs";
 import { surveyBrownRoof } from "./survey-roof.mjs";
 import { StudioState } from "./studio-state.mjs";
@@ -52,7 +51,6 @@ const c=await connect();
 let shadowQuestion;
 let busy, lastPreview, stopping=false, online=false, cursor=0;
 let incoming=Promise.resolve();
-const repo=repositoryVoice();
 const voice=createVoice({directory:dir,instanceDirectory:join(local,"instance"),
   authorize:async()=>{
     if(!online || stopping)return false;
@@ -63,7 +61,7 @@ const voice=createVoice({directory:dir,instanceDirectory:join(local,"instance"),
   onText:async text=>{
     if(!online || stopping)return;
     const body=compact(text).replace(/^@?studio\b[:,]?\s*/i,"").replace(/[.!?]+$/,"").trim();
-    if(body.startsWith("/")){await say("Voice takes Studio requests. Type Minecraft slash commands in chat.");return;}
+    if(body.startsWith("/") && !/^\/give\b/i.test(body)){await say("Voice takes Studio requests. Type Minecraft slash commands in chat.");return;}
     await dispatch(body,true);
   }});
 
@@ -519,9 +517,6 @@ async function dispatch(input,spoken=false) {
     try {
       await context();
       if(spoken)await say("You said: "+compact(input).slice(0,220));
-      // Local player shortcut. Git never enters planner prompts or world command text.
-      const gitReply=await repo.handle(input,async()=>{await context();return online && !stopping;});
-      if(gitReply!==null){await say(gitReply);return;}
       await handle(input);
     } catch(error) {
       console.error("Player request:",error.message);
@@ -532,11 +527,20 @@ async function dispatch(input,spoken=false) {
   await incoming;
 }
 async function handle(input) {
-  const body=input.trim();
+  const {request:body,items}=giveInput(input);
   if(!body)return;
+  if(items) {
+    if(busy){await say("Wait for the current request or say cancel.");return;}
+    start("giving items",async signal=>{
+      const result=await deliverSupplies(c,items,{checkContext:context,signal});
+      acceptNextInput(signal);
+      await reply(result);
+    });
+    return;
+  }
   const cmd=body.toLowerCase();
   if(cmd==="help") {
-    await say("Ask @studio a question, request a build or say give me 32 oak planks and 4 lanterns. Commands include git help, palette BLOCK, BLOCK, mark NAME, markers, select NAME, select A to B, where, look QUESTION, critique this build, art direction, why, export schematic, voice on/off, spoken on/off, provider, session, history, status, cancel, redirect REQUEST, preview and undo.");
+    await say("Ask @studio a question, request a build or say give me 32 oak planks and 4 lanterns. Commands include palette BLOCK, BLOCK, mark NAME, markers, select NAME, select A to B, where, look QUESTION, critique this build, art direction, why, export schematic, voice on/off, spoken on/off, provider, session, history, status, cancel, redirect REQUEST, preview and undo.");
     return;
   }
   if(cmd==="status" || cmd==="session") {
@@ -691,7 +695,6 @@ async function handle(input) {
 }
 
 function disconnect() {
-  repo.reset();
   shadowQuestion=null;
   online=false;
   voice.disconnect();

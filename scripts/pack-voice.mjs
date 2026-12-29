@@ -4,19 +4,24 @@ import {join,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {setTimeout as sleep} from "node:timers/promises";
 import {CodexRuntime} from "./codex-runtime.mjs";
-import {supplyRequest,validateSupplies} from "./studio-supplies.mjs";
-import {repositoryVoice} from "./studio-git.mjs";
+import {supplyRequest,validateSupplies,giveInput} from "./studio-supplies.mjs";
 import {createVoice} from "./studio-voice.mjs";
 
 const schema={type:"object",additionalProperties:false,required:["message","items"],properties:{
   message:{type:"string"},items:{type:"array",items:{type:"object",additionalProperties:false,
     required:["itemId","count"],properties:{itemId:{type:"string"},count:{type:"integer"}}}}}};
 const stateRoot=process.env.WORLDSTUDIO_VOICE_STATE??fileURLToPath(new URL("../local/pack-voice/",import.meta.url));
-export async function answer(text,creative,agent,signal) {
-  const supply=creative && supplyRequest(text);
+export async function answer(input,canGive,agent,signal) {
+  let parsed;
+  try{parsed=giveInput(input);}catch(e){return {message:e.message};}
+  const {request:text}=parsed;
+  if(text.startsWith("/"))return {message:"For items say give me, then the amount and item."};
+  const supply=supplyRequest(text);
+  if(supply && !canGive)return {message:"This player needs /give permission in private singleplayer. No items added."};
+  if(parsed.items)return {message:"Studio item request",items:validateSupplies(parsed.items).map(({id,count})=>({itemId:id,count}))};
   const prompt=[
     "Help a player inside a Minecraft modpack. Reply in a short sentence. You cannot inspect or edit the world, execute commands or access files.",
-    supply?"Only for a clear direct request for items, translate plain stack names into Minecraft registry IDs and quantities. Split stacks as needed, at most twelve stacks, 1 to 64 per stack. Use vanilla IDs by default. Never add NBT or components. Ask if ambiguous. The game checks permissions and delivers the items. Do not claim success.":"Use items=[] for every answer. Giving items requires a direct request in solo Creative with commands.",
+    supply?"Only for a clear direct request for items, translate plain stack names into Minecraft registry IDs and quantities. Split stacks as needed, at most twelve stacks, 1 to 64 per stack. Use vanilla IDs by default. Never add NBT or components. Ask if ambiguous. The game checks permissions and delivers the items. Do not claim success.":"Use items=[] for every answer. Giving items requires a direct request in private singleplayer with give permission.",
     "Player request: "+JSON.stringify(text)
   ].join("\n");
   const result=await agent.turn({prompt,schema,signal,isolated:false,onProgress:()=>{}});
@@ -49,7 +54,7 @@ export async function post(root,session,data) {
     await sleep(100);
   }
   const current=await heartbeat(root);
-  if(!sameSession(session,current) || !current.ready || data.items && !current.creative)return false;
+  if(!sameSession(session,current) || !current.ready || data.items && current.canGive!==true)return false;
   const id=randomUUID(),tmp=join(dir,id+".tmp");
   try{
     await writeFile(tmp,JSON.stringify({...data,id,time:Date.now(),session:session.session}),{flag:"wx"});
@@ -63,7 +68,7 @@ async function attach(root,key,h) {
   await mkdir(directory,{recursive:true});
   try{await writeFile(join(directory,"voice.json"),JSON.stringify({voice:true,key:key==="fabric-2612"?"F7":"F8"}),{flag:"wx"});}
   catch(e){if(e.code!=="EEXIST")throw e;}
-  const repo=repositoryVoice(),agent=new CodexRuntime({}),abort=new AbortController();
+  const agent=new CodexRuntime({}),abort=new AbortController();
   const authorize=async()=>{
     const current=await heartbeat(root);
     return !abort.signal.aborted && sameSession(h,current) && current.ready;
@@ -78,15 +83,12 @@ async function attach(root,key,h) {
     async onText(input) {
       const text=input.replace(/^@?studio\b[:,]?\s*/i,"").replace(/[.!?]+$/,"").trim();
       if(!text || !await authorize())return;
-      if(/^cancel$/i.test(text)){turn?.abort();repo.reset();return;}
+      if(/^cancel$/i.test(text)){turn?.abort();return;}
       if(turn)return;
       turn=new AbortController();
       try{
-        const result=await repo.handle(text,authorize);
-        if(result!==null){await send({message:result});return;}
-        if(/^\/|^(?:git|github)\b/i.test(text)){await send({message:"Say Git help for local actions."});return;}
         const signal=AbortSignal.any([abort.signal,turn.signal,AbortSignal.timeout(90000)]);
-        const reply=await answer(text,(await heartbeat(root))?.creative===true,agent,signal);
+        const reply=await answer(text,(await heartbeat(root))?.canGive===true,agent,signal);
         if(!signal.aborted && await authorize())await send(reply);
       }catch(e){
         if(!abort.signal.aborted)await send({message:e.name==="AbortError"?"Studio request cancelled.":"Studio could not complete the request. Check the local voice host and Codex sign-in."});
@@ -94,7 +96,7 @@ async function attach(root,key,h) {
     }});
   voice.connect();
   await send({message:await voice.configure("voice","status")});
-  return {root,h,async close(){abort.abort();repo.reset();await voice.close();await agent.close();}};
+  return {root,h,async close(){abort.abort();await voice.close();await agent.close();}};
 }
 
 // Workbench provides enrolled game directories. The pack cannot request a shell, repository or host.
