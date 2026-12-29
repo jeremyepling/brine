@@ -4,8 +4,8 @@ license="MIT"
 [[mods]]
 modId="worldstudio_menu"
 version="${version}"
-displayName="Minecraft World Studio"
-description="Local voice companion for private singleplayer sessions."
+displayName="brine"
+description="A local voice and chat companion for private singleplayer. Type @brine help."
 [[dependencies.worldstudio_menu]]
 modId="minecraft"
 type="required"

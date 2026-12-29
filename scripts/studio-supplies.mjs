@@ -187,7 +187,7 @@ export function planPackSupplies(catalog,requests) {
     const {item,message}=findItem(catalog,name.trim());
     if(!item)return {message};
     const {itemId,maxStack}=item;
-    if(itemId.length>256)return {message:"That item's registry ID is too long for Studio."};
+    if(itemId.length>256)return {message:"That item's registry ID is too long."};
     let total=unit==="stacks"?quantity*maxStack:quantity;
     if(total>(12-items.length)*maxStack)
       return {message:item.name+" stacks to "+maxStack+". Request at most twelve stacks in total."};
@@ -197,7 +197,7 @@ export function planPackSupplies(catalog,requests) {
       total-=count;
     }
   }
-  return {message:"Studio item request",items};
+  return {message:"brine item request",items};
 }
 
 // Keep ordinary dictation local, including stack units. Let the conversation
@@ -252,7 +252,7 @@ export function enchantingRequest(text,supply) {
   }
   const explicit=text.match(/^enchant @s ([a-z0-9_.:/-]+(?: \d+)?)$/);
   if(explicit)return {list:explicit[1]};
-  if(text.includes("@"))return {message:"Studio can only enchant your own held item."};
+  if(text.includes("@"))return {message:"I can only enchant your own held item."};
   const enchant=text.match(/^enchant (?:(.+?) (?:with|using) )?(.+)$/);
   if(enchant)return {target:enchant[1],list:enchant[2]};
   const add=text.match(/^(?:add|put|apply) (.+?) (?:on|to|onto) (.+)$/);
@@ -297,7 +297,7 @@ export function planEnchantments(request,snapshot) {
     if(enchants.some(e=>e.id===id))return {message:"Specify each enchantment once."};
     enchants.push({id,level});
   }
-  if(!request.grant)return {message:"Studio enchantment",action:{kind:"enchant",value:"",held:snapshot.held,enchants}};
+  if(!request.grant)return {message:"brine enchantment",action:{kind:"enchant",value:"",held:snapshot.held,enchants}};
   const items=simpleGive(request.grant);
   if(!items)return {message:"Request one item type with its enchantments at a time."};
   const plan=planPackSupplies(snapshot.items,items);

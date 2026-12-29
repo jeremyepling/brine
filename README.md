@@ -11,9 +11,13 @@
 
 World Studio is a local creative lab for **Minecraft Java 26.3 on Fabric**. It connects Minecraft to Codex through MCPFabric. [Installation guide](docs/installation.md) · [Build gallery](screenshots/)
 
-## Voice inside a test pack
+## Meet brine
 
-In Ultimate Selection or a managed Modrinth profile, join a private singleplayer world and hold **F8** to speak. On 26.1.2 Fabric use **F7** to avoid the Wands camera shortcut. Release to submit. You can also open chat and type `/studio clear the weather` or `/studio help`. The [command inventory](docs/command-inventory.md) covers game modes, weather, time, difficulty, game rules and enchantments. Try “What are some good roof colors?” or, with give permission in Survival or Creative, “Give me thirty-two oak planks and four lanterns.” Try “Give me a stack of precision mechanisms” in a pack with Create. Studio looks up names and stack limits in the running game on each request. The [pack guide](docs/pack-voice.md) explains the local helper, publication checks and how this differs from the dedicated building lab.
+In Ultimate Selection or a managed Modrinth profile, enter private singleplayer. Open chat and try `@brine where am I?` or `@brine help`. The companion handles a leading mention locally instead of sending it to Minecraft chat. Both `/brine` and `/studio` work too.
+
+Hold **F8** and say “Hey brine, mark this as base.” Release to submit. On the managed 26.1.2 Fabric profile use **F7**. After moving away, say “Take me to base” and then “Go back”. You can leave out the name when speaking. With commands enabled try “Give me a stack of precision mechanisms” in a pack with Create.
+
+See the [pack guide](docs/pack-voice.md) and [command inventory](docs/command-inventory.md) for places, world controls, effects, experience, supplies, enchantments and repairs. The dedicated building lab retains the World Studio name and controls.
 
 ## Ask about paint
 

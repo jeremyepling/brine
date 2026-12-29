@@ -2,7 +2,7 @@
 
 ## Voice and test packs
 
-World Studio 0.1.4 accepts push-to-talk and local `/studio` text in managed packs. [World controls](command-inventory.md) run as the player with commands enabled. A grant or a held item can receive compatible enchantments. A stale hand, excessive level or conflict must leave all stacks unchanged. Studio resolves item names and stack sizes from the current singleplayer game, including Create Ultimate Selection 2 on 1.21.1 NeoForge. An ambiguous name should prompt for a mod name without delivering any part of the request. The full painter stays in the dedicated lab. [Try pack voice](pack-voice.md).
+The managed pack companion is now **brine**. Version 0.1.5 adds per-player saved places, return travel, position and structure queries, status effects, experience and equipment repairs. A blocked trip must preserve the last departure. A repair must preserve the stack and all components except damage. Hold the voice key or type `@brine`, `/brine` or the original `/studio` followed by a request. [World controls](command-inventory.md) run as the player with commands enabled. A grant or a held item can receive compatible enchantments. A stale hand, excessive level or conflict must leave all stacks unchanged. Studio resolves item names and stack sizes from the current singleplayer game, including Create Ultimate Selection 2 on 1.21.1 NeoForge. An ambiguous name should prompt for a mod name without delivering any part of the request. The full painter stays in the dedicated lab. [Try pack voice](pack-voice.md).
 
 ## Paint existing builds
 

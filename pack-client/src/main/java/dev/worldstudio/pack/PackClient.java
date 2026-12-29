@@ -36,9 +36,21 @@ final class PackClient {
 
     // Both loaders register this as a client-only Brigadier command. Never send the text as public chat.
     <S> void register(CommandDispatcher<S> dispatcher) {
-        dispatcher.register(LiteralArgumentBuilder.<S>literal("studio")
-            .then(RequiredArgumentBuilder.<S, String>argument("text", StringArgumentType.greedyString())
-                .executes(context -> request(StringArgumentType.getString(context, "text")))));
+        for (String name : new String[]{"brine", "studio"}) {
+            dispatcher.register(LiteralArgumentBuilder.<S>literal(name)
+                .executes(context -> request("help"))
+                .then(RequiredArgumentBuilder.<S, String>argument("text", StringArgumentType.greedyString())
+                    .executes(context -> request(StringArgumentType.getString(context, "text")))));
+        }
+    }
+
+    // Consume an addressed message even when the local game cannot accept it.
+    // It must never fall through to ordinary server chat as a failed request.
+    boolean intercept(String message) {
+        String prompt = BrineChat.prompt(message);
+        if (prompt == null) return false;
+        request(prompt);
+        return true;
     }
 
     private int request(String text) {
@@ -46,7 +58,7 @@ final class PackClient {
         var session = current;
         if (session == null || !client.isWindowActive() || client.getSingleplayerServer() != session.server ||
                 client.level != world || client.player != avatar || session.server.isPublished()) {
-            show(client, "Use /studio in your focused private singleplayer world.");
+            show(client, "Use @brine in a focused private singleplayer world.");
             return 0;
         }
         if (text.isBlank() || text.length() > 512) return 0;
@@ -119,8 +131,7 @@ final class PackClient {
                 pending = null;
                 if (ready && Exchange.fresh(request.time(), now)) {
                     exchange.publish(request);
-                    show(client, "Sent to the local Studio host.");
-                } else show(client, "Studio needs a focused game with chat closed. Try again.");
+                } else show(client, "Keep the game focused with chat closed. Try again.");
             }
             if (catalog == null && writing.isDone()) {
                 var request = exchange.pollCatalog(now, ready);
@@ -150,7 +161,8 @@ final class PackClient {
             var player = session.player;
             var hand = player.getMainHandItem();
             return new Exchange.Catalog(items.session(), items.id(), items.time(), items.items(),
-                Enchantments.entries(player), Enchantments.held(player), hand.isEmpty() ? "" : hand.getHoverName().getString());
+                Enchantments.entries(player), Enchantments.held(player), hand.isEmpty() ? "" : hand.getHoverName().getString(),
+                PlayerTools.armorToken(player));
         }, session.server).thenAcceptAsync(result -> {
             if (result == null || current != session || !ready || !exchange.canGive) return;
             try {
@@ -190,7 +202,7 @@ final class PackClient {
     }
 
     private static void show(Minecraft client, String text) {
-        if (client.player != null) client.player.sendSystemMessage(Component.literal("[Studio] " + text.replace('\u00a7', ' ')));
+        if (client.player != null) client.player.sendSystemMessage(Component.literal("[brine] " + text.replace('\u00a7', ' ')));
     }
 
     // Called only on the integrated server. Neither the host nor the client can grant permission.
@@ -214,13 +226,32 @@ final class PackClient {
 
     private static boolean canControl(Session session) {
         return allowed(session, "gamemode") || allowed(session, "weather") || allowed(session, "time") ||
-            allowed(session, "gamerule") || allowed(session, "difficulty");
+            allowed(session, "gamerule") || allowed(session, "difficulty") || allowed(session, "teleport") ||
+            allowed(session, "locate") || allowed(session, "experience") || allowed(session, "effect") || allowed(session, "item");
     }
 
     private String apply(Session session, Exchange.Reply reply) {
         var action = reply.action();
         if (action == null) return supply(session, reply);
         if ("enchant".equals(action.kind())) return enchant(session, reply);
+        boolean travel = Travel.valid(action);
+        if (travel || PlayerTools.valid(action)) {
+            String permission = travel ? Travel.permission(action) : PlayerTools.permission(action);
+            if (current != session || !ready || !Exchange.fresh(reply.time(), System.currentTimeMillis()) ||
+                !privatePlayer(session)) return "Your game changed. Try again in a focused private world.";
+            if (permission != null && !allowed(session, permission))
+                return "This request needs /" + permission + " permission in this world.";
+            if (!travel && session.player.isSpectator()) return "Leave Spectator mode first.";
+            try {
+                return travel ? Travel.apply(session.server, session.player, action,
+                    () -> current == session && ready && Exchange.fresh(reply.time(), System.currentTimeMillis()) &&
+                        (permission == null ? privatePlayer(session) : allowed(session, permission)))
+                    : PlayerTools.apply(session.server, session.player, action);
+            } catch (RuntimeException ex) {
+                LogUtils.getLogger().warn("Could not finish Studio player action {}", action.kind(), ex);
+                return "I could not verify the result. Check your game before trying again.";
+            }
+        }
         String command = Controls.command(action, RuleNames.MODERN);
         if (command == null || current != session || !ready || !Exchange.fresh(reply.time(), System.currentTimeMillis()) ||
                 !allowed(session, action.kind())) return "This control needs permission in a focused private game.";
@@ -271,7 +302,7 @@ final class PackClient {
         if (slots == null) return "Make room for " + stacks.size() + " empty slots. No items given.";
         var names = stacks.stream().map(stack -> stack.getCount() + " " + stack.getHoverName().getString())
             .collect(Collectors.joining(", "));
-        if (!deliverable(session, reply)) return "Studio session or permissions changed. No items given.";
+        if (!deliverable(session, reply)) return "Your session or permissions changed. No items given.";
         for (int i = 0; i < slots.length; i++) inventory.setItem(slots[i], stacks.get(i));
         inventory.setChanged();
         player.inventoryMenu.broadcastChanges();

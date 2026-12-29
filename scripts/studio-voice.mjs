@@ -130,7 +130,7 @@ export function createVoice({directory,instanceDirectory,authorize,onText,onStat
       detail=>{
         if(which!==generation || !host) return;
         host=undefined;opening=undefined;generation++;checking=false;
-        status("Voice helper stopped. Type @studio voice on or @studio spoken on to retry. "+detail);
+        status((packPid?"Voice helper stopped. Use @brine help for text controls. ":"Voice helper stopped. Type @studio voice on or @studio spoken on to retry. ")+detail);
       },packPid)).then(next=>{
         if(which!==generation || !allowed()){next.stop();throw Error("Voice session ended.");}
         host=next;return next;
@@ -147,10 +147,10 @@ export function createVoice({directory,instanceDirectory,authorize,onText,onStat
     const provider=mode==="voice"?config.inputProvider:config.outputProvider;
     if(provider==="off") return (mode==="voice"?"Recognition":"Synthesis")+" provider is off in voice.json.";
     if(config[mode] && allowed() && !opening && !host?.caps[mode==="voice"?"recognition":"synthesis"])
-      return "Configured speech provider is unavailable. Type @studio "+mode+" on to retry.";
+      return packPid?"Speech is unavailable. You can still type requests.":"Configured speech provider is unavailable. Type @studio "+mode+" on to retry.";
     if(mode==="voice") return config.voice
       ? "Push-to-talk on. Hold "+config.key+" while facing your build, speak, then release."
-      : "Push-to-talk off. Type @studio voice on to enable it.";
+      : packPid?"Push-to-talk off.":"Push-to-talk off. Type @studio voice on to enable it.";
     return config.spoken?"Spoken replies on.":"Spoken replies off. Type @studio spoken on to enable them.";
   }
   async function configure(mode,value="status") {

@@ -28,7 +28,7 @@ final class Exchange {
             if ("enchant".equals(kind))
                 return "".equals(value) && rule == null && held != null && !held.isBlank() && held.length() <= 256
                     && validEnchants(enchants);
-            return Controls.command(this, false) != null;
+            return Controls.command(this, false) != null || TravelActions.valid(this) || PlayerToolsActions.valid(this);
         }
     }
 
@@ -40,8 +40,8 @@ final class Exchange {
 
     record CatalogRequest(UUID session, UUID id, long time) {}
     record Entry(String itemId, String name, int maxStack, String mod) {}
-    record Catalog(UUID session, UUID id, long time, List<Entry> items, List<EnchantmentEntry> enchantments, String held, String heldName) {
-        Catalog(UUID session, UUID id, long time, List<Entry> items) { this(session, id, time, items, List.of(), "", ""); }
+    record Catalog(UUID session, UUID id, long time, List<Entry> items, List<EnchantmentEntry> enchantments, String held, String heldName, String armor) {
+        Catalog(UUID session, UUID id, long time, List<Entry> items) { this(session, id, time, items, List.of(), "", "", ""); }
     }
     record Supply(String itemId, int count, Integer maxStack, List<Enchant> enchants) {
         Supply(String itemId, int count, Integer maxStack) { this(itemId, count, maxStack, null); }

@@ -1,6 +1,6 @@
 # Minecraft command inventory
 
-Hold the pack's push-to-talk key or type `/studio` followed by a request in chat. `/studio help` gives examples. `/studio list commands` pages through the game commands visible to this player. Use `/studio list commands 2` for the next page. `/studio list game rules` shows the Studio subset.
+Hold the pack's push-to-talk key or type `@brine` followed by a request in chat. Try `@brine help`, `@brine list commands`, `@brine list commands 2` and `@brine list game rules`. Both `/brine` and `/studio` also accept these requests.
 
 ## What you can ask for now
 
@@ -14,6 +14,30 @@ Hold the pack's push-to-talk key or type `/studio` followed by a request in chat
 | Supplies | “Give me a stack of precision mechanisms.” | Your own empty slots, up to 12 stacks. The loaded registry decides the item ID and count. |
 | Enchanted supplies | “Give me a diamond pickaxe with Efficiency V and Fortune three.” | One item type per enchanted request. Multiple identical stacks can be requested. |
 | Held enchantment | “Add Mending to this.” | Main hand only. Preserve existing components and valid enchantments. |
+
+## Places and player requests
+
+| Say or type after `@brine` | Result |
+| --- | --- |
+| Mark this as base | Save the exact position. Reusing a name updates it. |
+| List my places | See your saved names, coordinates and dimensions. |
+| Forget waypoint base | Remove that name. |
+| Take me back to my base | Travel to the saved spot named base, in the same dimension. |
+| Go back | Return to your last successful brine departure. A second trip swaps the two positions. |
+| Where am I? | Read coordinates, dimension and biome. |
+| Where’s the nearest village? | Run the player’s structure lookup and leave the player in place. |
+| Give me night vision for ten minutes | Apply a level I effect. Say “clear night vision” to remove it. |
+| Give me thirty levels | Add 30 levels. “Give me 30 XP” adds 30 points. |
+| Repair everything I’m wearing | Repair damaged items in the head, chest, legs and feet slots. |
+| Repair this | Repair the main hand item. |
+
+**Saved places.** Name up to 32 places per player per world. Use 1–40 characters starting with an English letter or digit. You can include spaces, underscores and hyphens. “Set my home here” saves a place called home. “Take me home” uses it. Save, list, forget and “Where am I?” work in a private game without enabling cheats. Travel requires teleport permission and a safe landing. Stand on a solid surface when saving a location. Travel never digs out a blocked destination.
+
+**Nearby structures.** Ask for a village, mineshaft, stronghold, woodland mansion, ocean monument, pillager outpost, nether fortress, ancient city or trial chambers. The game checks your locate permission and searches the current dimension only when structures are enabled. A miss means nothing was found nearby. Try again from another area.
+
+**Effects and experience.** Ask for “list effects” for the current 16 supported effects. The default duration is 60 seconds. Use seconds, minutes or an hour, with a maximum of 3600 seconds. Each grant adds at most 100 levels or 10000 points. These actions require their respective command permissions.
+
+**Equipment.** Keep the item in your hand or keep your armor equipped while Studio checks it. Repairs require the same private inventory access as supplies and permission for the item command. An equipment change after the snapshot cancels the repair. The operation leaves the offhand and spare inventory items alone.
 
 A weather or time change is immediate. To keep the new setting, follow “Clear the weather” with “Freeze weather” and “Set time to noon” with “Freeze time”. Say “Resume weather” or “Resume time” to restart the respective cycle. Difficulty and rules affect the world and persist after quitting. There is no Studio undo for these changes.
 
@@ -38,14 +62,14 @@ Discovery provides names for browsing. Execution requires a dedicated action, va
 
 ## Java Edition inventory by purpose
 
-These are all top-level names, including aliases, in the generated reports. Only the first row has Studio actions for the specific operations above. The remaining commands stay manual. A particular world may expose fewer commands.
+These are all top-level names, including aliases, in the generated reports. The first row covers commands used by Studio or checked for permission for the operations above. The remaining commands stay manual. A particular world may expose fewer commands.
 
 | Purpose | Command roots |
 | --- | --- |
-| Available in Studio | `difficulty`, `enchant`, `gamemode`, `gamerule`, `give`, `time`, `weather` |
-| Location and movement | `locate`, `ride`, `rotate`, `seed`, `setworldspawn`, `spawnpoint`, `spectate`, `spreadplayers`, `teleport`, `tp`, `waypoint` |
-| Player effects and progression | `advancement`, `attribute`, `damage`, `defaultgamemode`, `effect`, `experience`, `kill`, `recipe`, `trigger`, `xp` |
-| Inventory and entities | `clear`, `item`, `loot`, `summon`, `tag` |
+| Available in brine | `difficulty`, `effect`, `enchant`, `experience`, `gamemode`, `gamerule`, `give`, `item`, `locate`, `teleport`, `time`, `weather` |
+| Location and movement | `ride`, `rotate`, `seed`, `setworldspawn`, `spawnpoint`, `spectate`, `spreadplayers`, `tp`, `waypoint` |
+| Player effects and progression | `advancement`, `attribute`, `damage`, `defaultgamemode`, `kill`, `recipe`, `trigger`, `xp` |
+| Inventory and entities | `clear`, `loot`, `summon`, `tag` |
 | Building, chunks and world boundaries | `clone`, `fill`, `fillbiome`, `forceload`, `place`, `setblock`, `worldborder` |
 | Chat and presentation | `bossbar`, `dialog`, `me`, `msg`, `particle`, `playsound`, `posteffect`, `say`, `stopsound`, `swing`, `teammsg`, `tell`, `tellraw`, `title`, `tm`, `w` |
 | Player and server information | `fetchprofile`, `help`, `list`, `version` |
@@ -61,9 +85,3 @@ Compared the root keys of the [mcmeta](https://github.com/misode/mcmeta) generat
 | [26.1.2](https://raw.githubusercontent.com/misode/mcmeta/26.1.2-summary/commands/data.json) | 91 | dialog, fetchprofile, rotate, stopwatch, swing, test, version, waypoint |
 | [26.3](https://raw.githubusercontent.com/misode/mcmeta/26.3-summary/commands/data.json) | 94 | compute, posteffect, unpublish |
 | [26.4.1](https://raw.githubusercontent.com/misode/mcmeta/26.4.1-summary/commands/data.json) | 94 | Same roots |
-
-## Suggested next additions
-
-1. Read-only answers about current settings, location, biome and the nearest structure. These complement command discovery without moving the player.
-2. Named return points with “take me home” and “go back”. Validate the destination, dimension, unloaded chunks and safe landing before teleporting.
-3. Bounded effects and experience for the local player, with durations, level caps and explicit removal. Keep destructive inventory changes, world edits and server administration separate.

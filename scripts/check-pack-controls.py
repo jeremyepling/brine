@@ -182,7 +182,7 @@ def verify(root, world):
     require(held["components"]["minecraft:enchantments"]["levels"] == expected, "Incorrect enchantments")
     log = (root / "game/logs/latest.log").read_text(encoding="utf8", errors="replace")
     for command in ("weather rain", "weather clear"):
-        require("[Studio] Applied /" + command in log, "Missing outcome for " + command)
+        require(any(tag + " Applied /" + command in log for tag in ("[brine]", "[Studio]")), "Missing outcome for " + command)
     print("SAVE_VERIFIED", len(others), "original stacks preserved,", expected)
 
 

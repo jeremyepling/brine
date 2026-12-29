@@ -34,7 +34,15 @@ const quantities={
   randomTickSpeed:[100,"random tick speed"],spawnRadius:[128,"spawn radius"],
   playersSleepingPercentage:[100,"players sleeping percentage","sleep percentage","sleeping percentage"]
 };
-const namedAction=(kind,value,rule)=>({message:"Studio control",action:{kind,value,...(rule?{rule}:{})}});
+// Speech may include a greeting and the companion name. The game already
+// consumes the typed mention before it reaches the local host.
+function addressedText(input) {
+  const text=input.trim().replace(/[.!?]+$/,"").trim();
+  const address=text.match(/^(?:(?:hey|hi|ok|okay)[, ]+)?(?:@?brine|@?studio)(?:$|[:,\s]+)/i);
+  return address?text.slice(address[0].length).trim()||"help":text;
+}
+
+const namedAction=(kind,value,rule)=>({message:"brine control",action:{kind,value,...(rule?{rule}:{})}});
 const ruleKey=name=>name.replace(/^minecraft:/,"").replace(/[_ -]/g,"");
 function gameRule(text) {
   const command=spokenInteger(text).replace(/^(?:set|change|switch|turn|toggle) (?:the )?/,"").replace(/^game ?rule /,"");
@@ -88,13 +96,97 @@ export function control(input) {
   return gameRule(text);
 }
 
-const helpText="Try ‘clear the weather’, ‘set time to noon’, ‘switch to creative’, ‘set difficulty to normal’, ‘turn off fire spread’, ‘give me a diamond pickaxe with Efficiency V’ or ‘add Mending to this’. Ask for ‘list game rules’ or ‘list commands’.";
+// These requests only need the current private session. Travel, locate and
+// game changes also need command permission, checked again by the server.
+const personal=new Set(["mark","places","forget","position"]);
+const landmarks=new Map([
+  ["village","village"],["stronghold","stronghold"],["woodland mansion","mansion"],
+  ["mansion","mansion"],["ocean monument","monument"],["monument","monument"],
+  ["pillager outpost","outpost"],["outpost","outpost"],["mineshaft","mineshaft"],
+  ["nether fortress","fortress"],["fortress","fortress"],["ancient city","ancient_city"],
+  ["trial chambers","trial_chambers"],["trial chamber","trial_chambers"]
+]);
+const effects=new Set(["night_vision","speed","haste","strength","jump_boost","regeneration","resistance",
+  "fire_resistance","water_breathing","invisibility","health_boost","absorption","slow_falling","dolphins_grace","luck","conduit_power"]);
+const effectName=text=>text.replace(/'/g,"").replaceAll(" ","_");
+
+function place(kind,name) {
+  const value=name.replace(/^my /,"");
+  if(!/^[a-z0-9][a-z0-9 _-]{0,39}$/.test(value) || /\b(?:and|then|or|instead|unless|if|not)\b/.test(value))
+    return {message:"Use one place name of up to 40 letters, numbers, spaces, underscores or dashes."};
+  return namedAction(kind,value);
+}
+
+function directions(text) {
+  if(/^(?:where am i|what biome (?:is this|am i in)|what(?:'s| is) my (?:position|location|biome)|what are my (?:coordinates|coords)|my (?:coordinates|coords)|coordinates|position)$/.test(text))
+    return namedAction("position","");
+  if(/^(?:list|show(?: me)?) (?:my )?(?:saved )?(?:places|locations|waypoints|markers)$/.test(text))
+    return namedAction("places","");
+  if(/^(?:go back|take me back|send me back|teleport me back|return to my previous location)$/.test(text))
+    return namedAction("back","");
+  if(/^(?:set|mark|save) (?:my )?(home|base)(?: here)?$/.test(text))
+    return place("mark",text.includes("base")?"base":"home");
+  const mark=text.match(/^(?:(?:mark|save|remember|set) (?:this(?: spot| place| location)?|here|my (?:position|location)) as |(?:set|mark|save) (?:a )?(?:waypoint|location) |mark )(.+)$/);
+  if(mark)return place("mark",mark[1]);
+  const forget=text.match(/^(?:forget|remove) (?:the |my )?(?:waypoint|marker|location|place) (.+)$/);
+  if(forget)return place("forget",forget[1]);
+  const travel=text.match(/^(?:(?:take me|send me|teleport me|teleport|go|return|tp)(?: back)? to |tp |(?:take me|send me|go|teleport me|teleport) (?=home$))(.+)$/);
+  if(travel)return place("travel",travel[1]);
+  const locate=text.match(/^(?:where(?:'s| is)|find(?: me)?|locate|show me) (?:(?:the |a |an )?(?:nearest |closest )?)(.+)$/);
+  if(locate){
+    const id=landmarks.get(locate[1].replaceAll("_"," "));
+    if(id)return namedAction("locate",id);
+    if(/\b(?:nearest|closest) /.test(text) || text.startsWith("locate "))
+      return {message:"Try village, stronghold, mansion, monument, outpost, mineshaft, fortress, ancient city or trial chambers."};
+  }
+}
+
+function amount(words) {
+  if(words==="a" || words==="an")return 1;
+  if(words==="one hundred")return 100;
+  const digits=spokenInteger(words);
+  return /^\d+$/.test(digits)?Number(digits):NaN;
+}
+
+function playerRequest(text) {
+  const direction=directions(text);
+  if(direction)return direction;
+  if(/^(?:repair|fix|mend) (?:my (?:worn |equipped )?armou?r|everything (?:i'm|im|i am) wearing|all (?:my )?(?:equipped |worn )?armou?r|what i'm wearing)$/.test(text))
+    return namedAction("repair","armor");
+  if(/^(?:repair|fix|mend) (?:this|this item|(?:my |the )?(?:held item|main hand|item in my (?:main )?hand)|(?:the )?(?:item |tool )?(?:i'm|im|i am) holding|what i'm holding)$/.test(text))
+    return namedAction("repair","hand");
+
+  const xp=text.match(/^(?:give me|add|grant me) (.+?) (levels?(?: of (?:xp|experience))?|(?:xp|experience)(?: levels?| points?)?)(?: to me)?$/);
+  if(xp){
+    const count=amount(xp[1]),unit=xp[2].includes("level")?"levels":"points",max=unit==="levels"?100:10000;
+    if(!Number.isSafeInteger(count) || count<1 || count>max)return {message:"Ask for 1 to "+max+" experience "+unit+"."};
+    return namedAction("experience",String(count),unit);
+  }
+
+  const clear=text.match(/^(?:clear|remove|turn off) (?:my |the )?(.+?)(?: effect)?$/);
+  if(clear && effects.has(effectName(clear[1])))return namedAction("clearEffect",effectName(clear[1]));
+  const add=text.match(/^(?:give me|apply|enable|turn on) (?:the )?(.+?)(?: effect)?(?: for (.+))?$/);
+  if(!add)return;
+  const name=effectName(add[1]);
+  if(!effects.has(name))return;
+  const duration=add[2]?.match(/^(.+?) (hours?|minutes?|seconds?)$/);
+  const seconds=!add[2]?60:duration?amount(duration[1])*(duration[2].startsWith("hour")?3600:duration[2].startsWith("min")?60:1):NaN;
+  if(!Number.isSafeInteger(seconds) || seconds<1 || seconds>3600)
+    return {message:"Choose a duration from one second through one hour."};
+  return namedAction("effect",name,String(seconds));
+}
+
+const helpText="Try ‘clear the weather’, ‘set time to noon’, ‘switch to creative’, ‘set difficulty to normal’, ‘turn off fire spread’, ‘give me a diamond pickaxe with Efficiency V’ or ‘add Mending to this’. Try ‘mark this as base’, ‘take me to base’, ‘where am I’, ‘find the nearest village’, ‘give me night vision for ten minutes’, ‘give me 30 levels’ or ‘repair my armor’. Say ‘list effects’, ‘list game rules’ or ‘list commands’.";
 async function help(input,inventory) {
   const text=directPhrase(input);
+  if(/^(?:who are you|what(?:'s| is) your name)$/.test(text))
+    return {message:"I'm brine, your Minecraft companion. Try @brine help."};
   if(/^(?:help|what (?:commands|can you do|do you support)|what commands (?:can i use|do you support))$/.test(text))
     return {message:helpText};
   if(/^(?:list|show)(?: me)? (?:the )?(?:supported )?game ?rules$/.test(text))
-    return {message:"Studio rules: "+[...Object.keys(switches),...Object.keys(quantities)].join(", ")+"."};
+    return {message:"Supported rules: "+[...Object.keys(switches),...Object.keys(quantities)].join(", ")+"."};
+  if(/^(?:list|show)(?: me)? (?:all |the |available )?(?:status )?effects$/.test(text))
+    return {message:"Supported effects: "+[...effects].map(name=>name.replaceAll("_"," ")).join(", ")+"."};
   const list=spokenInteger(text);
   if(!/^(?:list|show)(?: me)? (?:all |the |available )?(?:minecraft )?commands(?: \d+)?$/.test(list))return;
   const names=await inventory?.();
@@ -112,10 +204,31 @@ function enchantedIntent(text,supply) {
 }
 
 export async function answer(input,canGive,agent,signal,lookup,{canControl=false,inventory}={}) {
+  input=addressedText(input);
   const info=await help(input,inventory);
   if(info)return info;
   const setting=control(input);
   if(setting)return setting.action && !canControl?{message:"Enable commands in private singleplayer to change world settings."}:setting;
+  const request=playerRequest(directPhrase(input));
+  if(request) {
+    const action=request.action;
+    if(!action || personal.has(action.kind))return request;
+    if(!canControl)return {message:"Enable commands in private singleplayer to use this action."};
+    if(action.kind!=="repair")return request;
+    if(!canGive)return {message:"Repairs need inventory access outside Spectator mode."};
+    try {
+      const equipment=await lookup(signal);
+      signal?.throwIfAborted();
+      const hand=action.value==="hand";
+      const token=hand?equipment.held:equipment.armor;
+      if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(token??""))
+        return {message:hand?"Hold the item you want to repair first.":"Equip the armor you want to repair first."};
+      return {...request,action:{...action,held:token}};
+    } catch(e) {
+      if(signal?.aborted)throw e;
+      return {message:"Could not check your equipment. Nothing repaired."};
+    }
+  }
   let parsed;
   try{parsed=giveInput(input,{pack:true});}catch(e){return {message:e.message};}
   const {request:text}=parsed;
@@ -132,7 +245,7 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
   }
   if(!requests && !enchant) {
     const prompt=[
-      "Help a player inside a Minecraft modpack. Reply in a short sentence. You cannot inspect or edit the world, execute commands or access files.",
+      "You are brine, a Minecraft companion. Write your name in lowercase. Help the player inside their Minecraft modpack. Reply in a short sentence. You cannot inspect or edit the world, execute commands or access files.",
       supply?"Extract each exact item name phrase from the request, including the mod qualifier if spoken. Do not translate or invent item IDs. Return a separate entry for each item with a whole quantity and unit items or stacks. Preserve stack counts literally: two stacks means quantity 2, unit stacks. Never infer the stack limit. Default to one item. If any part is unclear return items=[] and ask for clarification. Never claim delivery.":"Use items=[] for every answer.",
       "Player request: "+JSON.stringify(text)
     ].join("\n");
@@ -227,8 +340,10 @@ export async function post(root,session,data) {
     await sleep(100);
   }
   const current=await heartbeat(root);
-  if(!sameSession(session,current) || !current.ready || (data.items || data.action?.kind==="enchant") && current.canGive!==true ||
-     data.action && data.action.kind!=="enchant" && current.canControl!==true)return false;
+  if(!sameSession(session,current) || !current.ready)return false;
+  const kind=data.action?.kind;
+  if((data.items || kind==="enchant" || kind==="repair") && current.canGive!==true)return false;
+  if(kind && kind!=="enchant" && !personal.has(kind) && current.canControl!==true)return false;
   const id=randomUUID(),tmp=join(dir,id+".tmp");
   try{
     await writeFile(tmp,JSON.stringify({...data,id,time:Date.now(),session:session.session}),{flag:"wx"});
@@ -282,10 +397,10 @@ async function attach(root,key,h) {
     return sending;
   }
   async function onText(input) {
-    const text=input.replace(/^@?studio\b[:,]?\s*/i,"").replace(/[.!?]+$/,"").trim();
+    const text=addressedText(input);
     if(!text || !await authorize())return;
     if(/^cancel$/i.test(text)){turn?.abort();return;}
-    if(turn){await send({message:"Studio is busy. Say cancel or try again after the reply."});return;}
+    if(turn){await send({message:"I'm busy. Say cancel or try again after the reply."});return;}
     turn=new AbortController();
     try{
       const signal=AbortSignal.any([abort.signal,turn.signal,AbortSignal.timeout(90000)]);
@@ -295,13 +410,13 @@ async function attach(root,key,h) {
         cancel=>liveCatalog(root,h,cancel,true),{canControl:auth.canControl===true,inventory:()=>commands(root,h)});
       if(!signal.aborted && await authorize())await send(reply);
     }catch(e){
-      if(!abort.signal.aborted)await send({message:e.name==="AbortError"?"Studio request cancelled.":"Studio could not complete the request. Check the local voice host and Codex sign-in."});
+      if(!abort.signal.aborted)await send({message:e.name==="AbortError"?"Request cancelled.":"I couldn't complete the request. Check the local voice host and Codex sign-in."});
     }finally{turn=null;}
   }
   const voice=createVoice({directory,instanceDirectory:root,packPid:h.pid,authorize,
     onStatus:message=>send({message}),onText});
   voice.connect();
-  await send({message:await voice.configure("voice","status")+" Type /studio help for controls."});
+  await send({message:await voice.configure("voice","status")+" Type @brine help for controls."});
   const seen=new Set();
   return {root,h,async poll(){
     const text=await readTyped(root,h,seen);

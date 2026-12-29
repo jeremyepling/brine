@@ -106,3 +106,19 @@ Run `node --test scripts/pack-controls.test.mjs scripts/pack-voice.test.mjs` for
 In a private NeoForge 1.21.1 test copy follow `scripts/check-pack-controls.py`. Run `prepare ROOT` before the guarded scripted client starts, `drive ROOT` while connected, and `verify ROOT` after a clean save and exit. The script requires an isolated temporary copy and a spare hotbar slot. Verify the exact saved tool components, unchanged unrelated slots, mode, daylight, fire spread and weather. Separately run the local host against a fresh private profile with voice disabled, submit `/studio set the time to midnight` from the chat screen and verify 18000 ticks with daylight cycling disabled.
 
 For 0.1.4 the private NeoForge 1.21.1 run passed both checks. It discovered 78 command roots and 42 enchantments. All other targets received build and unit checks. The Windows helper passed synthetic speech. Physical microphone and full third-party pack gameplay remain untested.
+
+#### brine in a test pack
+
+Run `node --test scripts/pack-assistant.test.mjs scripts/pack-controls.test.mjs scripts/pack-voice.test.mjs` and the complete Studio suite. The pack tests check that only a leading standalone mention is intercepted, including mixed case, whitespace, commas and colons. Verify both loader manifests still advertise the same mod ID and display lowercase brine.
+
+Use the guarded, muted scripted client with the matching built jar in a private NeoForge 1.21.1 game directory. `scripts/check-pack-assistant.py` expects the same authorized Survival baseline as the controls smoke case with two free hotbar slots. Follow the fixture header and point each phase at the same disposable root.
+
+1. Run `prepare` while closed. The temporary datapack creates two safe pads and damaged named items with known enchantments and custom data.
+2. Run `outbound` in game. The script exercises the structured reply path and uses independent server probes for position, effect duration and removal, XP replay and both equipment scopes. The flat world with structures disabled must refuse a search immediately.
+3. Exit and run `checkpoint`. Reopen the unchanged save and run `return`. The first trip must use the previous session's return point. Obstruct the next destination, check refusal and then remove the obstruction for a successful retry. Save and exit, then run `verify` to compare inventory and position.
+4. In a separate fresh copy use `prepare ROOT --locate-village` then `locate ROOT` to check a real village lookup without moving the player.
+5. For chat use a separate local host with speech disabled and a scripted chat client. Submit `@brine set the time to midnight` via the chat screen from a frozen noon baseline. The `typed` verifier expects the scripted submission and server observation in the client log, the lowercase response, no raw chat broadcast, and 18000 ticks after a clean save. This verifier needs the private scripted client harness. Do the same manually with chat if the harness is unavailable.
+
+### 0.1.5 playtest on December 29, 2026
+
+The packaged NeoForge 1.21.1 client passed the travel, restart, effect, XP and equipment probes above in disposable saves. A separate structure-enabled save returned a village 213 blocks away. With voice disabled, the real chat screen handled `@brine set the time to midnight` locally and the saved time was 18000. A later transient Windows heartbeat write failure recovered. The other seven targets had build and unit coverage. Voice testing used synthetic speech. This run did not exercise a physical microphone or launch the full Ultimate Selection pack.
