@@ -17,7 +17,7 @@ In the enrolled Riverside singleplayer world, press **F6**, open a quest and ask
 
 [Riverside](https://github.com/jeremyepling/riverside) authors the campaign. [Modpack Toolkit](https://github.com/jeremyepling/modpack-toolkit) generates FTB chapters and shared quest records. Brine reads the pack's `config/brine/knowledge/riverside.json` to connect those records to the current FTB quest, player location and inventory. A planned route describes the intended build. It does not measure remote stock.
 
-[Quest Atlas](https://github.com/jeremyepling/factory-field-guide) owns the website and the desktop relay. The relay exchanges progress, pins and manual requests with Brine through [local files](docs/pack-voice.md#desktop-relay-contract). FTB Quests validates submissions and stores progress. Advancements and reward claims stay in game. The Site credential remains outside Minecraft. A new pack must provide an enrolled adapter for live sync.
+[Quest Atlas](https://github.com/jeremyepling/quest-atlas) owns the website and the desktop relay. The relay exchanges progress, pins and manual requests with Brine through [local files](docs/pack-voice.md#desktop-relay-contract). FTB Quests validates submissions and stores progress. Advancements and reward claims stay in game. The Site credential remains outside Minecraft. A new pack must provide an enrolled adapter for live sync.
 
 [Workbench](https://github.com/jeremyepling/minecraft-workspace) registers this project as `brine` and verifies the client separately from offline pack builds.
 
