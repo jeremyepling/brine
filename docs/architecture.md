@@ -126,3 +126,7 @@ string arguments. The host executes it locally. A second isolated turn can
 return only a message from bounded facts. Explicit project changes use a
 local acknowledgement. Session and player identifiers stay outside prompts.
 The website relay remains independent.
+
+## Quest map delivery
+
+The pack host stages Quest Atlas focus until it posts the response to the same game session. A direct marked-map request takes priority over the item enchantment parser. Quest Atlas resolves a site, then the host posts a single quest_map action. On the integrated server thread Brine checks the session, freshness, permission, Overworld border and slot before creating a vanilla map at scale 2 with a red X. Optional malformed waypoints are skipped independently of quest progress. Only the client outcome confirms a grant.

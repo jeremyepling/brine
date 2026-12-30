@@ -1,5 +1,9 @@
 # Milestone 3 — Artistic intelligence
 
+## brine 0.1.13 - Riverside quest maps
+
+Ask for the next quest, then ask for a map to that location. The pack companion resolves the waypoint from Quest Atlas and can grant a marked map in a private Riverside world. Try the [field guide examples](pack-voice.md#riverside-field-guide). Short phrases like "set day to morning" now resolve to the same time as "set the time to morning".
+
 ## brine 0.1.12 • Riverside field guide
 
 The pack companion reads the enrolled Riverside campaign and checks the active private world's FTB quest state. Ask about a pinned job, a factory's footprint, a material route or the next unfinished build. The [local exchange](pack-voice.md#riverside-field-guide) lets the separate guide relay observe progress, pin a quest or submit a manual checkmark.

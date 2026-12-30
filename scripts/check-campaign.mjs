@@ -47,6 +47,17 @@ async function ask(text,intent,args,check) {
   if(!ok) failures++;
   console.log(JSON.stringify({text,tool:selection?.intent,args:selection?.campaignArgs,reply:reply.message,ok}));
 }
+async function map(text,site,allow=true) {
+  await snapshot();
+  const campaign=await campaignFor(root,h,text,player,null,memory);
+  const agent=runtime??{turn:async()=>({intent:"quest_map"})};
+  const heartbeat=setInterval(()=>utimes(join(dir,"state.json"),new Date(),new Date()).catch(()=>{}),1500);
+  const reply=await answer(text,allow,agent,AbortSignal.timeout(45000),async()=>assert.fail("Unexpected registry request"),
+    {player,campaign}).finally(()=>clearInterval(heartbeat));
+  assert.equal(reply.items,undefined);
+  assert.deepEqual(reply.action,site?{kind:"quest_map",value:String(site)}:undefined,text+" / "+reply.message);
+  console.log(JSON.stringify({text,action:reply.action,ok:true}));
+}
 async function assertSavedProject(building,message) {
   const {atlas}=await campaignFor(root,h,"What's my saved project?",player,null,{});
   const {data}=await atlas.call("get_active_project",{});
@@ -84,7 +95,28 @@ try {
   await ask("Clear my project","clear_active_project",{},/cleared/i);
   state.started=[guide.quests.find(q=>q.code==="01A").ftbId];
   player.inventory=[{id:"minecraft:iron_ingot",count:3}];
+  await map("Give me a map to that location");
+  await ask("What is my next quest?","recommend_next_quest",{},/01A|First shift|Central Ironworks/i);
+  await map("Can you give me a map with that location?",1);
+  await map("Give me a map to the location for the first quest.",1);
+  if(!live){
+    await map("Get me a marked map of the Airship Hangar",15);
+    await map("Give me a map to that location",15);
+    await map("Give me a map for my current quest",15);
+    await map("Give me a map to quest 01A",1);
+    await map("Give me a map to First shift at the press",1);
+    await map("Give me a map to quest First shift at the press",1);
+    await map("Give me a map to Depot's first Iron delivery",3);
+    await map("Give me a map to Depot\u2019s first Iron delivery",3);
+    await map("Give me a map for building 15",15);
+    await map("Give me a map to the first quest",undefined,false);
+    await map("Give me a map to a nonexistent site");
+    await map("Give me a map with that location and two apples");
+    h.session=state.session="different-session";
+    await map("Give me a map to that location");
+  }
   await ask("Which quest did I start?","get_current_quest",{},/01A|First shift/i);
+  await map("Give me a map showing that quest",1);
   await ask("How many more iron ingots do I need for the kit?","compare_inventory",{},/\b5\b|\bfive\b/i);
   await ask("What's the machine for this quest?","get_production_process",{},/mechanical[_ ]press/i);
   await snapshot();

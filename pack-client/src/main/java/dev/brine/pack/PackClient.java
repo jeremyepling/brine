@@ -6,21 +6,28 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import java.io.IOException;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MapItem;
+import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.level.storage.LevelResource;
 
 final class PackClient {
-    private record Session(Exchange exchange, IntegratedServer server, ServerPlayer player, Object dimension) {}
+    private record Session(Exchange exchange, IntegratedServer server, ServerPlayer player, Object dimension,
+                           Map<Integer, QuestExchange.Site> sites) {}
     private volatile Session current;
     private volatile boolean ready;
     private Object world, avatar;
@@ -112,10 +119,11 @@ final class PackClient {
             var id = player.getUUID();
             var exchange = new Exchange(client.gameDirectory.toPath().resolve("brine"));
             joining = exchange;
-            guide = QuestBridge.open(client, exchange.session);
+            var campaign = QuestBridge.campaign(client, exchange.session);
+            guide = QuestBridge.open(campaign, exchange.session);
             server.execute(() -> {
                 var owner = server.getPlayerList().getPlayer(id);
-                var entered = new Session(exchange, server, owner, dimension);
+                var entered = new Session(exchange, server, owner, dimension, campaign == null ? Map.of() : campaign.sites);
                 if (owner != null) {
                     exchange.canGive = canGive(entered);
                     exchange.canControl = canControl(entered);
@@ -291,6 +299,7 @@ final class PackClient {
     private Outcome apply(Session session, Exchange.Reply reply) {
         var action = reply.action();
         if (action == null) return supply(session, reply);
+        if ("quest_map".equals(action.kind())) return questMap(session, reply);
         if ("recipe".equals(action.kind())) {
             if (current != session || !ready || !Exchange.fresh(reply.time(), System.currentTimeMillis()) ||
                 !privatePlayer(session)) return Outcome.refused("Your game changed. Try again.");
@@ -346,6 +355,30 @@ final class PackClient {
     }
 
     // Validate every item and reserve empty slots before any mutation.
+    private Outcome questMap(Session session, Exchange.Reply reply) {
+        var site = session.sites.get(Integer.parseInt(reply.action().value()));
+        var player = session.player;
+        var level = session.server.overworld();
+        if (site == null || player.level() != level)
+            return Outcome.refused("Choose a Riverside waypoint in the Overworld.");
+        var inventory = player.getInventory();
+        int[] slots = Exchange.emptySlots(1, Inventory.INVENTORY_SIZE, i -> inventory.getItem(i).isEmpty());
+        if (slots == null) return Outcome.refused("Free one inventory slot for the quest map.");
+        var xyz = site.waypointXYZ();
+        var target = new BlockPos(xyz.get(0), xyz.get(1), xyz.get(2));
+        if (!level.getWorldBorder().isWithinBounds(target) || !deliverable(session, reply))
+            return Outcome.refused("Check the waypoint, game focus and /give permission. No map added.");
+        // Creating a map allocates world data. All checks precede that call.
+        // Vanilla reveals terrain as the player travels, without scanning remote chunks.
+        var map = MapItem.create(level, target.getX(), target.getZ(), (byte) 2, true, true);
+        MapItemSavedData.addTargetDecoration(map, target, "brine_target", MapDecorationTypes.RED_X);
+        map.set(DataComponents.CUSTOM_NAME, Component.literal(site.name()));
+        inventory.setItem(slots[0], map);
+        inventory.setChanged();
+        player.inventoryMenu.broadcastChanges();
+        return Outcome.applied("Added a map to " + site.name() + " at " + xyz + ". Hold it to see the red X.");
+    }
+
     private Outcome supply(Session session, Exchange.Reply reply) {
         if (!deliverable(session, reply))
             return Outcome.refused("Supplies require a focused private game, /give permission and a non-spectator player.");

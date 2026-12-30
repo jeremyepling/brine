@@ -104,3 +104,46 @@ for(const [group,cases] of Object.entries(groups)){
     });
   }
 }
+
+test("a normalized model proposal must preserve the item, quantity, level and time",async()=>{
+  async function propose(phrase,intent,request,allow=true){
+    const agent={turn:async()=>({intent,request,items:[]})};
+    return summarize(await answer(phrase,allow,agent,undefined,async()=>snapshot,{canControl:allow}));
+  }
+  for(const [phrase,intent,request,expected] of [
+    ["Give me an notch apple","give","give me a notch apple","minecraft:enchanted_golden_apple 1"],
+    ["Give me a stack of enchanged golden apples","give","give me a stack of enchanted golden apples","minecraft:enchanted_golden_apple 64"],
+    ["Enchant with effeciency 5","enchant","enchant with efficiency 5","enchant efficiency 5"],
+    ["Enchant effeciency 5","enchant","enchant efficiency 5","enchant efficiency 5"],
+    ["Set day to morning.","time","set time to morning","time day"],
+    ["Could you change the day to noon?","time","set time to noon","time noon"]
+  ]){
+    assert.equal(await propose(phrase,intent,request),expected,phrase);
+    assert.equal(await propose(phrase,intent,request,false),"no action",phrase);
+  }
+  for(const [phrase,intent,request] of [
+    ["Set day to morning","time","set time to midnight"],
+    ["Don't set day to morning","time","set time to morning"],
+    ["Set day to 5","time","set time to 5"],
+    ["Give me an notch apple","give","give me a stack of notch apples"],
+    ["Enchant effeciency 5","enchant","enchant efficiency 4"]
+  ])assert.equal(await propose(phrase,intent,request),"no action",phrase);
+});
+
+test("a marked map requires a live, confirmed, scoped destination",async()=>{
+  const site={id:12,name:"East Mill",dimension:"minecraft:overworld",waypointXYZ:[20,64,-30]};
+  const campaign={quests:[],atlas:{context:()=>({current:{reason:"conversation"}}),call:async()=>({data:site})},
+    valid:async()=>true,remember:()=>{}};
+  const input="Can you give me a map with that location?";
+  const ask=(text=input,guide=campaign,intent="quest_map",allow=true,player={})=>
+    answer(text,allow,{turn:async()=>({intent,value:"99",request:"give me a map"})},undefined,
+      async()=>({items:[{itemId:"minecraft:map",name:"Map",mod:"Minecraft",maxStack:64}]}),{campaign:guide,player});
+  assert.deepEqual((await ask()).action,{kind:"quest_map",value:"12"});
+  for(const reply of [
+    await ask(input,null),await ask(input,{...campaign,valid:async()=>false}),await ask(input,campaign,"clarify"),
+    await ask(input,campaign,"quest_map",false),await ask(input,campaign,"quest_map",true,{dimension:"minecraft:the_nether"}),
+    await ask("Give someone a map with that location"),await ask("Give me two maps to that place"),
+    await ask("Don't give me a map with that location"),await ask("Give me a map to that place and an apple")
+  ])assert.ok(!reply.action && !reply.items);
+  assert.equal((await ask("Give me a map",null,"give")).items[0].itemId,"minecraft:map");
+});

@@ -86,6 +86,14 @@ Open a quest in F6 and ask `@brine What do I need for this quest?` after closing
 
 The private Riverside save reads `config/brine/knowledge/riverside.json` from the profile. The voice host adds relevant campaign text, planned coordinates, route details, progress and outstanding rewards to the existing Codex request when a question matches the guide. It does not send the complete guide or local quest session identifiers. Closing a screen can clear the live view. A recent view is remembered only while this listener stays attached to that session.
 
+### A map to a quest
+
+1. Ask `@brine What is my next quest?` and wait for the answer.
+2. Say "Can you give me a map with that location?" or type `@brine Give me a map to the first quest`.
+3. Hold the named map. The red X marks the destination. Travel with it equipped to fill in terrain.
+
+You can also name a site or use a code like "give me a map to quest 01A". This needs the local campaign tools, the private Riverside Overworld, permission to give items and one free inventory slot. After changing worlds, name the destination again. "Give me a map" still requests the ordinary item.
+
 ### Desktop relay contract
 
 Brine itself makes no web requests for synchronization. The local relay handles the private site. Keep credentials outside the game directory. Under the profile's `brine/quests` folder the protocol uses atomic UTF-8 JSON files.

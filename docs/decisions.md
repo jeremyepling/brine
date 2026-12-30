@@ -59,3 +59,7 @@ installed client unchanged and avoids a second network endpoint. The host
 provides live context. The toolkit computes counts and traverses authored
 processes. The model interprets the question and explains the result.
 This adds a second inference for most campaign answers.
+
+## Bind map grants to Riverside sites
+
+Codex classifies a one-map request. The host resolves its literal target or current conversational reference using the local guide. A missing reference prompts clarification even if the campaign has a default first job. A client action accepts only a site ID. Coordinates and names come from the client's campaign snapshot. This deliberately limits destinations to enrolled buildings and keeps arbitrary coordinates and item components outside the model response.

@@ -57,3 +57,7 @@ Live subjects use the normal crosshair hit, the main hand and the block just und
 ## Renamed clients
 
 The brine host requires the matching pack client. Restart both after upgrading. The Fabric building lab and the pack companion are separate distributions with the same ID and must never share a mods folder.
+
+## Riverside maps
+
+A marked map shows one authored waypoint. It cannot locate an arbitrary build or verify that a planned building exists. Terrain appears through normal exploration. Inventory grants allocate vanilla map data and have no Brine undo. After guide changes rejoin to refresh the client snapshot. An unavailable client, changed permission or stale reply requires a new request. Ambiguous speech still needs clarification.

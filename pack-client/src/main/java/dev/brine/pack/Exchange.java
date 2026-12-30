@@ -31,6 +31,8 @@ final class Exchange {
     record EnchantmentEntry(String id, String name, int maxLevel) {}
     record Action(String kind, String value, String rule, List<Enchant> enchants, String held) {
         boolean valid() {
+            if ("quest_map".equals(kind))
+                return value != null && value.matches("[1-9][0-9]{0,5}") && rule == null && held == null && enchants == null;
             if ("enchant".equals(kind))
                 return "".equals(value) && rule == null && held != null && !held.isBlank() && held.length() <= 256
                     && validEnchants(enchants);

@@ -36,12 +36,12 @@ final class QuestBridge {
     private long next;
     private boolean warned;
 
-    private QuestBridge(Path root, Path campaign, UUID token) throws ReflectiveOperationException, IOException {
+    private QuestBridge(QuestExchange exchange, UUID token) throws ReflectiveOperationException {
         session = token.toString();
-        files = new QuestExchange(root, campaign, session);
+        files = exchange;
     }
 
-    static QuestBridge open(Minecraft client, UUID token) {
+    static QuestExchange campaign(Minecraft client, UUID token) {
         var server = client.getSingleplayerServer();
         if (server == null || server.isPublished()) return null;
         Path world = server.getWorldPath(LevelResource.ROOT).normalize().getFileName();
@@ -50,8 +50,18 @@ final class QuestBridge {
         Path campaign = root.resolve("config/brine/knowledge/riverside.json");
         if (!Files.isRegularFile(campaign)) return null;
         try {
-            return new QuestBridge(root, campaign, token);
-        } catch (IOException | ReflectiveOperationException | RuntimeException | LinkageError error) {
+            return new QuestExchange(root, campaign, token.toString());
+        } catch (IOException | RuntimeException error) {
+            LogUtils.getLogger().warn("Brine campaign unavailable for this session", error);
+            return null;
+        }
+    }
+
+    static QuestBridge open(QuestExchange exchange, UUID token) {
+        if (exchange == null) return null;
+        try {
+            return new QuestBridge(exchange, token);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
             LogUtils.getLogger().warn("Brine quest integration unavailable for this session", error);
             return null;
         }

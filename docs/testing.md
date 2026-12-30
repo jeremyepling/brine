@@ -185,3 +185,9 @@ The harness creates a disposable projection, inventory and project directory.
 It checks shipment recall, changes to counts, site switching, a reconnect,
 clearing a project, started status, kit versus batch and rejected stale sessions.
 It does not launch the game, capture audio or access a personal save.
+
+## Command recovery and marked maps
+
+Run the pack phrasing and history tests with Node. Repeat the campaign replay above. Expect site 1 after the first quest, site 15 for the Airship Hangar, and no grant after an ungrounded reference or permission loss. The shared QuestMapTest checks invalid and duplicate sites, session changes, expiry, replay, full inventory and permission loss.
+
+For visual verification use a disposable private Riverside copy. Hold the first quest map, confirm one item named Central Ironworks and check the X at the authored waypoint as terrain fills. Repeat with a full inventory and with commands disabled. Confirm no items drop, slots stay intact and no map data is allocated. The dialogue replay checks planned actions only.

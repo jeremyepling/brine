@@ -30,6 +30,7 @@ export function summarize(events,{from=0,world,profile,review=false}={}) {
     let status=r?.status??"unconfirmed";
     if(status==="replied" && d && !d.planned){
       if(d.reason==="permission")status="permission";
+      else if(d.reason==="answered" || (!d.reason && /^(?:get_(?:quest|current_quest|quest_progress|building|building_footprint|production_process|shipping_routes|active_project)|recommend_next_quest|compare_inventory)$/.test(d.kind)))status="answered";
       else if(d.kind==="unsupported" || d.kind==="busy")status=d.kind;
       else if(d.reason || !["help","conversation","identify","facing","surroundings"].includes(d.kind))status="no_action";
     }

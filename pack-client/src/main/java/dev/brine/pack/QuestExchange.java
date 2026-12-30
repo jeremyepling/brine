@@ -2,6 +2,7 @@ package dev.brine.pack;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,7 +20,24 @@ final class QuestExchange {
     private static final Gson JSON = new GsonBuilder().serializeNulls().create();
 
     record Quest(String ftbId, String taskId, String completion) {}
-    private record Campaign(int schemaVersion, String pack, List<Quest> quests) {}
+    record Site(int id, String name, String dimension, List<Integer> waypointXYZ) {
+        boolean valid() {
+            if (id < 1 || id > 999999 || name == null || name.isBlank() || name.length() > 96 ||
+                name.chars().anyMatch(c -> Character.isISOControl(c) || c == '\u00a7') ||
+                !"minecraft:overworld".equals(dimension) || waypointXYZ == null || waypointXYZ.size() != 3 ||
+                waypointXYZ.stream().anyMatch(n -> n == null)) return false;
+            int y = waypointXYZ.get(1);
+            return y >= -64 && y <= 319 && Math.abs((long) waypointXYZ.get(0)) <= 29999984 &&
+                Math.abs((long) waypointXYZ.get(2)) <= 29999984;
+        }
+    }
+    private static int integer(JsonElement n) {
+        if (n == null || !n.isJsonPrimitive() || !n.getAsJsonPrimitive().isNumber())
+            throw new NumberFormatException();
+        return n.getAsBigDecimal().intValueExact();
+    }
+
+    private record Campaign(int schemaVersion, String pack, List<Quest> quests, List<JsonElement> buildings) {}
     record State(String pack, String world, String session, String player, String viewed, List<String> pinned,
                  List<String> completed, List<String> started, List<String> unclaimed) {}
     record Request(String session, String world, String pack, String action, String id, String nonce) {
@@ -37,6 +55,7 @@ final class QuestExchange {
         void submit(Quest quest, String action) throws ReflectiveOperationException;
     }
 
+    final Map<Integer, Site> sites;
     final Map<String, Quest> quests = new LinkedHashMap<>();
     private final Path dir, inbox;
     private final String session;
@@ -61,6 +80,33 @@ final class QuestExchange {
                     quests.putIfAbsent(q.ftbId, q) != null)
                 throw new IOException("Invalid quest identity");
         }
+        // Publish an immutable destination table for this session. A duplicate
+        // ID is ambiguous even when only one of its rows has a usable waypoint.
+        var destinations = new HashMap<Integer, Site>();
+        var seen = new java.util.HashSet<Integer>();
+        if (data.buildings != null) for (JsonElement row : data.buildings) {
+            if (row == null || !row.isJsonObject()) continue;
+            try {
+                var fields = row.getAsJsonObject();
+                int id = integer(fields.get("id"));
+                if (!seen.add(id)) {
+                    destinations.remove(id);
+                    continue;
+                }
+                var coords = fields.get("waypointXYZ");
+                var name = fields.get("name");
+                if (coords == null || !coords.isJsonArray() || coords.getAsJsonArray().size() != 3 ||
+                    name == null || !name.isJsonPrimitive() || !name.getAsJsonPrimitive().isString() ||
+                    !new com.google.gson.JsonPrimitive("minecraft:overworld").equals(fields.get("dimension"))) continue;
+                var xyz = coords.getAsJsonArray();
+                var site = new Site(id, name.getAsString(), "minecraft:overworld",
+                    List.of(integer(xyz.get(0)), integer(xyz.get(1)), integer(xyz.get(2))));
+                if (site.valid()) destinations.put(id, site);
+            } catch (NumberFormatException | ArithmeticException malformed) {
+                // A bad optional waypoint must not disable progress for the rest of the book.
+            }
+        }
+        sites = Map.copyOf(destinations);
         Files.createDirectories(dir);
         if (!Files.isDirectory(dir.getParent(), NOFOLLOW_LINKS) || !Files.isDirectory(dir, NOFOLLOW_LINKS))
             throw new IOException("Invalid quest exchange directory");

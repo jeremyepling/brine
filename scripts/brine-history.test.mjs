@@ -80,3 +80,14 @@ test("authority failures stay distinct from unsupported commands",async()=>{
   assert.equal(row.status,"permission");
   assert.equal(row.needsReview,true);
 });
+
+test("campaign answers are distinct from clarification and lost delivery",()=>{
+  const status=(kind,reason,result="replied")=>summarize(["request","decision","result"].map((event,i)=>({
+    schema:1,session:"test",id:"turn",time:10+i,event,kind,reason,status:result,planned:false
+  })))[0].status;
+  assert.equal(status("recommend_next_quest"),"answered");
+  assert.equal(status("get_current_quest","answered"),"answered");
+  assert.equal(status("get_building","clarification"),"no_action");
+  assert.equal(status("get_building","answered","not_sent"),"not_sent");
+  assert.equal(status("quest_map","permission"),"permission");
+});
