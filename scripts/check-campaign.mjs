@@ -25,6 +25,7 @@ async function ask(text,intent,args,check) {
   await snapshot();
   const campaign=await campaignFor(root,h,text,player,null,memory);
   assert.ok(campaign?.atlas,"Install Quest Atlas and Modpack Toolkit next to brine or set their roots");
+  if (!check) assert.ok(await campaign.valid(),"Project guard replay requires a current session");
   let selection,facts;
   const agent={async turn(opts) {
     assert.doesNotMatch(opts.prompt,/fixture-player|fixture-session/);
@@ -41,9 +42,15 @@ async function ask(text,intent,args,check) {
     {player,campaign,trace,canControl:true}).finally(()=>clearInterval(heartbeat));
   assert.ok(!reply.action && !reply.items);
   const actual=live?reply.message:JSON.stringify(facts??reply.message);
-  const ok=campaign.atlas.tools.some(t=>t.name===trace.kind) && check.test(actual);
+  if (!check) assert.equal(trace.kind,intent,text);
+  const ok=campaign.atlas.tools.some(t=>t.name===trace.kind) && (check?.test(actual)??true);
   if(!ok) failures++;
   console.log(JSON.stringify({text,tool:selection?.intent,args:selection?.campaignArgs,reply:reply.message,ok}));
+}
+async function assertSavedProject(building,message) {
+  const {atlas}=await campaignFor(root,h,"What's my saved project?",player,null,{});
+  const {data}=await atlas.call("get_active_project",{});
+  assert.equal(data.saved && data.building?.name,building,message);
 }
 try {
   await mkdir(dir,{recursive:true});
@@ -63,6 +70,17 @@ try {
   await ask("How big is that one?","get_building_footprint",{},new RegExp(hangar.footprint.join(".{0,14}")));
   h.session=state.session="fixture-restart";
   await ask("What's my saved project?","get_active_project",{},/Precision Mechanism Factory/i);
+  if (!live) {
+    const project="Precision Mechanism Factory";
+    const args={building:hangar.name};
+    await assertSavedProject(project,"Initial project must be persisted before the guard replay");
+    for (const text of ["I’m working on the Airship Hangar, but don’t save it.", "Remember the Airship Hangar?"]) {
+      await ask(text,"set_active_project",args);
+      await assertSavedProject(project,`Saved project changed after ${JSON.stringify(text)}`);
+    }
+    await ask("I'm working on the Airship Hangar","set_active_project",args,/Saved.*Airship Hangar/i);
+    await assertSavedProject(hangar.name,"Explicitly saving the same building must succeed");
+  }
   await ask("Clear my project","clear_active_project",{},/cleared/i);
   state.started=[guide.quests.find(q=>q.code==="01A").ftbId];
   player.inventory=[{id:"minecraft:iron_ingot",count:3}];

@@ -39,8 +39,8 @@ const quantities={
 };
 // Speech may include a greeting and the companion name. The game already
 // consumes the typed mention before it reaches the local host.
-function addressedText(input) {
-  const text=input.trim().replace(/[.!?]+$/,"").trim();
+function addressedText(input,keepPunctuation=false) {
+  const text=keepPunctuation?input.trim():input.trim().replace(/[.!?]+$/,"").trim();
   const address=text.match(/^(?:(?:hey|hi|ok|okay)[, ]+)?@?brine(?:$|[:,\s]+)/i);
   return address?text.slice(address[0].length).trim()||"help":text;
 }
@@ -345,20 +345,32 @@ function atlasPrompt(atlas) {
   ];
 }
 
-async function atlasReply(text,selection,campaign,turn) {
+// Project writes require a whole, affirmative request for this exact subject.
+// Validate before changing disk state, independently of the model's selection.
+function projectRequest(input,intent,args) {
+  const text=addressedText(input,true).replace(/[.!]+$/,"").trim();
+  if (/[?;]|(?:^|\s)(?:not|never|don['’]?t|without|unless|if|instead|but)\b/i.test(text)) return false;
+  if (intent==="clear_active_project")
+    return /^(?:please )?(?:clear|forget|remove|reset) (?:my |the )?(?:active |current |saved )?project$/i.test(text);
+  const match=/^(?:please )?(?:i(?: am|['’]m) working on|remember|focus on|(?:set|make) (?:my |the )?(?:active |current )?project(?: to)?)\s+(.+)$/i.exec(text);
+  const target=args?.quest||args?.building;
+  if (!match || !target || (args.quest && args.building)) return false;
+  const key=s=>String(s).toLowerCase().replace(/^(?:the )?(?:(?:quest|building|site|plot) )?/,"")
+    .replace(/['’]/g,"").replace(/\s+/g," ").trim();
+  return key(match[1])===key(target);
+}
+
+async function atlasReply(text,selection,campaign,turn,originalText,signal) {
   const {intent,campaignArgs={}}=selection;
   const {atlas}=campaign;
   const write=intent==="set_active_project" || intent==="clear_active_project";
-  if (write) {
-    const phrase=intent==="set_active_project"?
-      /^(?:please )?(?:i(?: am|['’]m) working on|remember|focus on|(?:set|make) (?:my |the )?(?:active |current )?project)\b/i:
-      /^(?:please )?(?:clear|forget|remove|reset) (?:my |the )?(?:active |current |saved )?project\b/i;
-    if (!phrase.test(text.trim()) || text.includes("?")) return {message:"Say “I’m working on …” or “clear my project” to change the saved project."};
-  }
+  if (write && !projectRequest(originalText,intent,campaignArgs))
+    return {message:"Say “I’m working on …” or “clear my project” to change the saved project."};
   if (!campaignArgs || typeof campaignArgs!=="object" || Array.isArray(campaignArgs))
     return {message:"Which quest or building do you mean?"};
   const args=Object.fromEntries(Object.entries(campaignArgs).filter(([,v])=>v!==""));
   if (write && !(await campaign.valid())) return {message:"Quest session changed. Please try again."};
+  signal?.throwIfAborted();
   const {data,memory,reset}=await atlas.call(intent,args);
   let message;
   if (write && !data.clarify) {
@@ -373,6 +385,7 @@ async function atlasReply(text,selection,campaign,turn) {
     message=reply?.message;
   }
   if (typeof message!=="string" || !message.trim() || !await campaign.valid()) return {message:"Quest session changed. Please try again."};
+  signal?.throwIfAborted();
   campaign.remember(reset?null:memory);
   return {message};
 }
@@ -418,7 +431,7 @@ export async function readPlayer(root,session,signal){
   }finally{await rm(tmp,{force:true});}
 }
 
-export async function matchCommand(text,agent,signal,{subject,reference,player,campaign,onRetry,isolated=true}={}){
+export async function matchCommand(text,agent,signal,{subject,reference,player,campaign,onRetry,isolated=true,originalText=text}={}){
   const prompt=[
     "You are brine, a Minecraft companion. Match this one typed or dictated request to the catalog. Correct typos and interpret casual Minecraft language. Do not execute anything or claim success.",
     "For an unambiguous direct instruction, return intent and a short English request in the example grammar. Preserve words where possible, fixing spelling. Never use slash commands. Keep quantities, units, levels, targets, polarity, and mod and place names. For give, fill items with exact item phrases as spoken, including any mod qualifiers, and literal quantities and units. Default quantity is one. Never invent IDs. Otherwise items=[].",
@@ -446,7 +459,7 @@ export async function matchCommand(text,agent,signal,{subject,reference,player,c
   const tools=campaign?.atlas?.tools;
   const result=await turn({prompt,schema:tools?atlasSchema(tools):schema});
   if (tools?.some(t=>t.name===result?.intent)) {
-    const reply=await atlasReply(text,result,campaign,turn);
+    const reply=await atlasReply(text,result,campaign,turn,originalText,signal);
     return {intent:"conversation",request:"",items:[],message:reply.message,campaignTool:result.intent};
   }
   signal?.throwIfAborted();
@@ -686,6 +699,7 @@ function adviceSubject(text,focus) {
 // local match nor a provider reply can independently dispatch an edit.
 export async function answer(input,canGive,agent,signal,lookup,{canControl=false,inventory,trace={},focus,player,campaign,onRetry}={}) {
   trace.route=agent?"codex":"local";
+  const originalText=input;
   input=conversational(addressedText(input));
   const options={canControl,inventory,focus};
   let snapshot;
@@ -703,7 +717,7 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
   };
   let result;
   try{
-    result=await matchCommand(input,agent,signal,{subject,reference,player,campaign,onRetry});
+    result=await matchCommand(input,agent,signal,{subject,reference,player,campaign,onRetry,originalText});
     signal?.throwIfAborted();
   }catch(error){
     if(signal?.aborted)throw error;
@@ -1112,7 +1126,7 @@ async function attach(root,key,h,agent) {
       const state=auth.context?.version?await readPlayer(root,h,signal):undefined;
       const player=playerContext(state,focus,auth.context);
       const campaign=await campaignFor(root,auth,text,player,recent,campaignMemory);
-      const reply=await answer(text,auth.canGive===true,agent,signal,
+      const reply=await answer(input,auth.canGive===true,agent,signal,
         cancel=>liveCatalog(root,h,cancel,true),{canControl:auth.canControl===true,inventory:()=>commands(root,h),trace,focus,player,campaign,onRetry:display.onRetry});
       await display.close();
       signal.throwIfAborted();

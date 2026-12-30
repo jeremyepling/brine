@@ -91,3 +91,14 @@ test("a question cannot authorize project edits and a stale result never becomes
   assert.match((await ask("How big is it?","get_building")).message,/session changed/);
   assert.equal(writes,0);
 });
+
+test("cancellation while rechecking the quest session stops a pending project write",async()=>{
+  const controller=new AbortController();
+  let writes=0;
+  const campaign={valid:async()=>{controller.abort();return true;},remember:assert.fail,atlas:{
+    tools:[{name:"clear_active_project"}],context:()=>({}),call:async()=>{writes++;return {data:{},reset:true};}
+  }};
+  await assert.rejects(answer("Clear my project",false,{turn:async()=>({intent:"clear_active_project"})},
+    controller.signal,assert.fail,{campaign}),{name:"AbortError"});
+  assert.equal(writes,0);
+});
