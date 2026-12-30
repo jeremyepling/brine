@@ -51,3 +51,11 @@ A separate client adapter shares the Windows push-to-talk and Codex modules. Eac
 ## Keep lab and pack identities compatible across the rename
 
 Use brine for both client variants and install only one per profile. The lab still checks its existing player, dimension and save before edits. The pack accepts fresh requests only through its renamed mailbox. Preserve per-player saved places by reading the old file only when there is no new one. Both operations avoid a bulk rewrite of existing saves.
+
+## Share Quest Atlas tools with the pack host
+
+Reuse the same registry as the stdio adapter in process. This keeps the
+installed client unchanged and avoids a second network endpoint. The host
+provides live context. The toolkit computes counts and traverses authored
+processes. The model interprets the question and explains the result.
+This adds a second inference for most campaign answers.

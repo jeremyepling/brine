@@ -116,3 +116,13 @@ The catalog exposes opaque identities for the held stack and worn equipment. Arm
 ### Live subjects
 
 The private client samples a small Focus record on the client thread for chat submission and the ready heartbeat. The host uses the typed snapshot or the current voice session, never a previous turn. Only standard item and block names, registry identifiers, stack limits, position, face, hotbar slot, direction and mod labels cross the local bridge. The activity journal's decision includes the chosen source and ID. Unrelated subjects stay out of that decision. A referenced grant must match all plain stacks, the live client subject, then the integrated server’s item or block immediately before insertion. Existing permissions and capacity checks remain in force. Read-only recipe queries use the integrated server. Palette queries call the optional PaintAtlasV1 on the client thread. No map, diary integration or passive travel tracking is required.
+
+## Campaign tool calls
+
+The pack host checks the active singleplayer world and fresh session projection.
+It supplies Quest Atlas with the pack export, bounded inventory, FTB state
+and local conversation references. Codex selects one registry tool with short
+string arguments. The host executes it locally. A second isolated turn can
+return only a message from bounded facts. Explicit project changes use a
+local acknowledgement. Session and player identifiers stay outside prompts.
+The website relay remains independent.

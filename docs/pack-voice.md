@@ -145,3 +145,29 @@ Other languages, the separate lab and installations without this model keep Wind
 Close Minecraft before switching to 0.1.12. Install one brine client for your game and loader. Remove the prior worldstudio_menu jar from active mods. Workbench backs up the old jar in managed profiles. Restart the matching voice host and use @brine or /brine. The old /studio alias is retired. The host and client now exchange requests in the profile's brine directory. Never copy old pending requests into it.
 
 The local .brine/history journal stays in place. Existing player-specific worldstudio-places files remain readable. After a successful change the new brine-places file takes precedence. The original stays available for recovery. In the building lab, start brine.cmd and use @brine. The save WorldStudioLab and its authorized player WorldStudio retain their original identities.
+
+## Local campaign tools
+
+Use Node 24 and trusted checkouts of Quest Atlas and Modpack Toolkit containing
+`campaign-tools.mjs` and `campaign-index.mjs`. The workspace host finds sibling
+checkouts named `brine`, `quest-atlas` and `modpack-toolkit` automatically.
+For a standalone host or feature branches set these in the host environment
+before starting the host. Restart the host after updating the modules.
+
+```powershell
+$env:QUEST_ATLAS_ROOT = 'C:\path\to\quest-atlas'
+$env:MODPACK_TOOLKIT_ROOT = 'C:\path\to\modpack-toolkit'
+```
+
+The host loads the tool registry directly. No listener or separate MCP
+configuration is needed. Without the modules, the existing guide excerpt
+continues to work with limited follow-ups. The campaign and a fresh local
+quest snapshot are required. Both text and F8 use the same conversation.
+An explicit “I'm working on …” or “focus on …” saves the quest or site.
+Ask “What's my saved project?” to return to it. Say “clear my project” to forget it.
+Local files under `brine/quests/projects` are scoped to this profile, pack
+revision, world and player. They contain only quest codes and site IDs.
+Asking about another building changes the conversation without replacing
+the saved project. Reconnecting drops temporary references. A newly viewed
+quest takes precedence over an older conversation. The tools cannot pin,
+complete, claim, edit blocks or give items.

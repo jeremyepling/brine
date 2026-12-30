@@ -49,3 +49,45 @@ test("an addressed question attaches only the bounded read-only campaign excerpt
   const result=await answer(text,false,agent,new AbortController().signal,()=>assert.fail("catalog"),{campaign:questContext(guide,state,text)});
   assert.deepEqual(result,{message:"Feed one Plank into the Deployer."});
 });
+
+test("Atlas follow-ups use empty inferred fields and a message-only answer, never actions",async()=>{
+  const calls=[];
+  const campaign={valid:async()=>true,remember:x=>calls.push(x),atlas:{
+    tools:[{name:"compare_inventory",description:"Compare visible items"}],
+    context:()=>({current:{quest:{code:"06D"}}}),
+    call:async(name,args)=>{
+      assert.equal(name,"compare_inventory");
+      assert.deepEqual(args,{});
+      return {data:{missing:88},memory:{code:"06D"}};
+    }
+  }};
+  const agent={turn:async({prompt,schema})=>{
+    if(schema.properties.intent){
+      assert.ok(schema.properties.intent.enum.includes("compare_inventory"));
+      assert.match(prompt,/06D/);
+      return {intent:"compare_inventory",campaignArgs:{quest:""}};
+    }
+    assert.deepEqual(Object.keys(schema.properties),["message"]);
+    assert.match(prompt,/missing.*88/);
+    return {message:"88 more",intent:"give",items:[{itemId:"bad:id",count:88}]};
+  }};
+  const reply=await answer("How many more?",true,agent,AbortSignal.timeout(1000),assert.fail,{campaign});
+  assert.deepEqual(reply,{message:"88 more"});
+  assert.deepEqual(calls,[{code:"06D"}]);
+});
+test("a question cannot authorize project edits and a stale result never becomes focus",async()=>{
+  let writes=0;
+  const campaign={valid:async()=>false,remember:assert.fail,atlas:{
+    tools:[{name:"clear_active_project"},{name:"get_building"}],context:()=>({}),
+    call:async name=>{
+      if(name==="clear_active_project")writes++;
+      return {data:{id:1},memory:{building:1}};
+    }
+  }};
+  const ask=(text,intent)=>answer(text,false,{turn:async()=>({intent,message:"Old answer"})},
+    AbortSignal.timeout(1000),assert.fail,{campaign});
+  assert.match((await ask("Can I clear my project?","clear_active_project")).message,/Say/);
+  assert.match((await ask("Clear my project","clear_active_project")).message,/session changed/);
+  assert.match((await ask("How big is it?","get_building")).message,/session changed/);
+  assert.equal(writes,0);
+});

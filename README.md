@@ -15,6 +15,15 @@ brine is a local creative lab for **Minecraft Java 26.3 on Fabric**. It connects
 
 In the enrolled Riverside singleplayer world, press **F6**, open a quest and ask `@brine What do I need for this quest?` in chat. For PC voice, close the menu and hold **F8** with Minecraft focused. The private guide can follow the F6 view on another device.
 
+With the [local Quest Atlas tools](docs/pack-voice.md#local-campaign-tools) installed, try these in order.
+
+- `@brine I'm working on the Precision Mechanism Factory`
+- `@brine How big is it?`
+- `@brine What goes from 06 to 15?`
+- `@brine How many more do I need?`
+- `@brine What's my saved project?`
+- `@brine Clear my project`
+
 [Riverside](https://github.com/jeremyepling/riverside) authors the campaign. [Modpack Toolkit](https://github.com/jeremyepling/modpack-toolkit) generates FTB chapters and shared quest records. Brine reads the pack's `config/brine/knowledge/riverside.json` to connect those records to the current FTB quest, player location and inventory. A planned route describes the intended build. It does not measure remote stock.
 
 [Quest Atlas](https://github.com/jeremyepling/quest-atlas) owns the website and the desktop relay. The relay exchanges progress, pins and manual requests with Brine through [local files](docs/pack-voice.md#desktop-relay-contract). FTB Quests validates submissions and stores progress. Advancements and reward claims stay in game. The Site credential remains outside Minecraft. A new pack must provide an enrolled adapter for live sync.

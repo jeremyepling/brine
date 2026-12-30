@@ -173,3 +173,15 @@ Run `scripts/pack-context.test.mjs` with the full Node suite and FocusTest in th
 Use the installed Workbench Invoke-MinecraftParity.ps1 with the brine checkout and Full scope. Check the exact mod ID, game, loader, version and entry point in every jar. Run check-pack-context.py on the private 1.21.1 NeoForge fixture with the matching host. Compare the installed bytes against the tested client. TravelTest covers reading a legacy place file and subsequent writes without losing the old copy. Verify the lab jar separately in its own profile.
 
 Recorded JSON and JSONL observations from previous versions retain the original identifiers and chat text. Use brine for new sessions.
+
+## Campaign dialogue replay
+
+Run `node --test scripts/pack-quests.test.mjs` for isolated host checks.
+With the [two local modules](pack-voice.md#local-campaign-tools) available,
+run `node scripts/check-campaign.mjs C:\path\to\riverside.json` on an exported
+Riverside 0.6.0 campaign. Append `--live` to use the configured Codex account.
+This costs model usage and sends questions and selected campaign facts.
+The harness creates a disposable projection, inventory and project directory.
+It checks shipment recall, changes to counts, site switching, a reconnect,
+clearing a project, started status, kit versus batch and rejected stale sessions.
+It does not launch the game, capture audio or access a personal save.
