@@ -24,6 +24,9 @@ function cleanConfig(data) {
 
 export async function compileVoiceHost(directory) {
   if(process.platform!=="win32") throw Error("The installed speech provider requires Windows.");
+  // Standalone installations ship the speech helper, with no compiler or source files.
+  const packaged=fileURLToPath(new URL("./voice/brine-voice.exe",import.meta.url));
+  if(existsSync(packaged))return packaged;
   const windows=process.env.SystemRoot;
   if(!windows) throw Error("Cannot locate Windows desktop speech.");
   const compiler=join(windows,"Microsoft.NET","Framework64","v4.0.30319","csc.exe");

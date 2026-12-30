@@ -371,6 +371,10 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
       ...(subject?["The player's referenced subject is "+subject.id+" ("+subject.source+"). Give advice only. Do not claim to have made a change."]:[]),
       "Player request: "+JSON.stringify(text)
     ].join("\n");
+    if(!agent){
+      trace.kind="local_only";
+      return {message:"That needs Codex. Enable it from the brine tray menu or try @brine help for local commands."};
+    }
     trace.route="codex";
     trace.kind=supply?"give":"conversation";
     const result=await agent.turn({prompt,schema,signal,isolated:false,onProgress:()=>{}});
@@ -545,12 +549,12 @@ const ratings=new Map([
   ["remember this as a problem","problem"]
 ]);
 
-async function attach(root,key,h) {
+async function attach(root,key,h,{codex=true}={}) {
   const directory=join(stateRoot,key);
   await mkdir(directory,{recursive:true});
   try{await writeFile(join(directory,"voice.json"),JSON.stringify({voice:true,key:key==="fabric-2612"?"F7":"F8"}),{flag:"wx"});}
   catch(e){if(e.code!=="EEXIST")throw e;}
-  const agent=new CodexRuntime({}),abort=new AbortController();
+  const agent=codex?new CodexRuntime({}):null,abort=new AbortController();
   const authorize=async()=>{
     const current=await heartbeat(root);
     return !abort.signal.aborted && sameSession(h,current) && current.ready;
@@ -624,21 +628,27 @@ async function attach(root,key,h) {
   return {root,h,async poll(){
     const request=await readTyped(root,h,seen,true);
     if(request)void onText(request.text,request.id,request.focus).catch(()=>{});
-  },async close(){abort.abort();await voice.close();await agent.close();}};
+  },async close(){abort.abort();await voice.close();await agent?.close();}};
 }
 
-// Workbench provides enrolled game directories. The pack cannot request a shell, repository or host.
-export async function watch(profiles,signal) {
+// Only the host supplies eligible directories. The client cannot choose a path or provider.
+export async function watch(profiles,signal,options={}) {
   const active=new Map();
   try{
     while(!signal.aborted){
-      for(const [key,root] of Object.entries(profiles)){
+      const current=typeof profiles==="function"?await profiles():profiles;
+      for(const [key,app] of active){
+        if(app.root!==current[key]){await app.close();active.delete(key);}
+      }
+      for(const [key,root] of Object.entries(current)){
         if(!/^[a-z0-9-]+$/.test(key))throw Error("Invalid Brine profile.");
-        const h=await heartbeat(root),old=active.get(key);
+        const pulse=await heartbeat(root),old=active.get(key);
+        const h=pulse && (!options.accept || options.accept(key,pulse))?pulse:null;
         if(old && !sameSession(h,old.h)){await old.close();active.delete(key);}
-        if(h?.ready && !active.has(key))active.set(key,await attach(root,key,h));
+        if(h?.ready && !active.has(key))active.set(key,await attach(root,key,h,options));
         if(h?.ready)await active.get(key).poll().catch(()=>{});
       }
+      options.status?.(Object.keys(current).length,active.size);
       await sleep(active.size?450:1200);
     }
   }finally{for(const app of active.values())await app.close();}

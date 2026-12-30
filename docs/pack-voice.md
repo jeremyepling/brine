@@ -1,5 +1,7 @@
 # Play with brine
 
+On Windows x64 the [one-time companion installer](../companion/README.md) provides automatic discovery and local controls. Its tray offers optional Codex access. Use one listener per PC.
+
 In an enrolled profile, enter private singleplayer and wait for the **[brine]** message. For voice, keep Minecraft focused, close menus and hold **F8**. On the managed **26.1.2 Fabric** profile use **F7**. Say “Hey brine, where am I?” or simply “Where am I?” Release the key to send. The name alone does not turn on the microphone.
 
 In chat type `@brine set the time to midnight` and press Enter. Only a leading, standalone address is captured. Capitalization is optional. `@Brine, take me home` and `@brine: help` both work. A mention in the middle of normal chat stays ordinary chat. With the client mod loaded, the leading address is reserved even when a request cannot run. Wait for brine's greeting before using it. On installations without the mod, an ordinary mention can be visible to others.

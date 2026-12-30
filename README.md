@@ -1,5 +1,7 @@
 # brine
 
+Playing a modpack on Windows x64? [Install the standalone companion](companion/README.md) for text and push-to-talk without Workbench.
+
 **Build in Minecraft by showing Brine the spot and telling it what you want.** Mark two riverbanks and ask for a curved stone bridge, or point at a tower and ask for a taller roof. Keep working in Axiom while Brine handles the parts you want help with.
 
 ![Stone watchtower with a stepped copper roof above a winding hillside road in WorldStudioLab](screenshots/hillside-watchtower-and-road.png)
