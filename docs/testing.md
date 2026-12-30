@@ -121,7 +121,7 @@ Use the guarded, muted scripted client with the matching built jar in a private 
 
 ### 0.1.5 playtest on December 29, 2026
 
-The packaged NeoForge 1.21.1 client passed the travel, restart, effect, XP and equipment probes above in disposable saves. A separate structure-enabled save returned a village 213 blocks away. With voice disabled, the real chat screen handled `@brine set the time to midnight` locally and the saved time was 18000. A later transient Windows heartbeat write failure recovered. The other seven targets had build and unit coverage. Voice testing used synthetic speech. This run did not exercise a physical microphone or launch the full Ultimate Selection pack.
+The packaged NeoForge 1.21.1 client passed the travel, restart, effect, XP and equipment probes above in disposable saves. A separate structure-enabled save returned a village 213 blocks away. With voice disabled, the real chat screen handled `@brine set the time to midnight` locally and the saved time was 18000. A later transient Windows heartbeat write failure recovered. The other seven targets had build and unit coverage. Voice testing used synthetic speech. This run did not exercise a physical microphone or launch a full personal modpack.
 
 ### Activity history
 

@@ -12,7 +12,7 @@ test("link within one session across files, keep unconfirmed and rejected action
   const events=[
     ev("a","result",14,{status:"applied",message:"Added 1 Stone."}),
     ev("a","request",10,{source:"chat",world:"Home",profile:"Pack",text:"give me a stone"}),
-    ev("a","decision",11,{profileKey:"ultimate",kind:"give",planned:true}),
+    ev("a","decision",11,{profileKey:"riverside",kind:"give",planned:true}),
     ev("b","request",20,{world:"Hill",source:"voice"}),
     ev("b","feedback",21,{target:"same",rating:"wrong"}),
     ev("c","request",30,{world:"Hill"}),
@@ -23,7 +23,7 @@ test("link within one session across files, keep unconfirmed and rejected action
     ev("e","result",50,{status:"applied"})
   ];
   assert.deepEqual(summarize(events).map(e=>e.status),["applied","unconfirmed","refused","unsupported"]);
-  const [first]=summarize(events,{profile:"ultimate"});
+  const [first]=summarize(events,{profile:"riverside"});
   assert.equal(first.durationMs,4);
   assert.equal(first.feedback,undefined);
   assert.deepEqual(summarize(events,{review:true,world:"Hill"}).map(e=>e.feedback),["wrong",undefined]);

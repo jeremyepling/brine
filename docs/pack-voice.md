@@ -38,9 +38,9 @@ For an exact count, `/give @s minecraft:stone 32` is accepted as brine input. Th
 
 The installed Minecraft workspace manages the pack jars separately from the standalone 26.3 Fabric lab. The pack client has its own source and shares the lab menu ID `brine`. Use one per instance. Keep the lab menu in the lab.
 
-From the installed workspace use `./Sync-Brine.ps1 -InstallTasks` after publishing Brine main. This installs two current-user scheduled tasks. One refreshes the managed test profiles on verified local main publication. The other runs the Windows listener. Use `./Sync-Brine.ps1 -Status` to inspect them. Close Minecraft before updating Ultimate Selection. A busy profile retries later. The listener loads a private copy of the speech, item and Codex code from the deployed revision. Exports contain the client jar. Credentials, voice settings, player state and local tools stay on this PC.
+From the installed workspace use `./Sync-Brine.ps1 -InstallTasks` after publishing Brine main. This installs two current-user scheduled tasks. One refreshes the managed test profiles on verified local main publication. The other runs the Windows listener. Use `./Sync-Brine.ps1 -Status` to inspect them. Close Minecraft before updating Riverside. A busy profile retries later. The listener loads a private copy of the speech, item and Codex code from the deployed revision. Exports contain the client jar. Credentials, voice settings, player state and local tools stay on this PC.
 
-Edit `local/pack-voice/<profile>/voice.json` while the game is closed to choose another function key or turn recognition off. Profile keys are `ultimate`, `fabric-2612`, `neoforge-2612` and `fabric-263`. Disable both **brine** tasks and stop the pack voice task in Task Scheduler to suspend the integration. The original Ultimate Selection personal overlay task remains separate.
+Edit `local/pack-voice/<profile>/voice.json` while the game is closed to choose another function key or turn recognition off. Riverside uses the registered profile key `riverside`. The built-in keys are `fabric-2612`, `neoforge-2612` and `fabric-263`. Disable both **brine** tasks and stop the pack voice task in Task Scheduler to suspend the integration.
 
 ## Point or hold
 
@@ -68,7 +68,7 @@ Ask Codex in the local Brine project to “Review my last week of brine history,
 ```powershell
 node scripts/brine-history.mjs --days 7
 node scripts/brine-history.mjs --days 7 --review
-node scripts/brine-history.mjs --profile ultimate --world "My World" --json
+node scripts/brine-history.mjs --profile riverside --world "My World" --json
 node scripts/brine-history.mjs --status
 node scripts/brine-history.mjs --pause
 node scripts/brine-history.mjs --resume
