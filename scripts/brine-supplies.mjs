@@ -133,23 +133,40 @@ function spokenForms(name) {
   return forms;
 }
 
-// One insertion, deletion, replacement or neighboring swap in one word.
-// Keep short words, selectors, numbers, IDs and mod qualifiers literal.
+// Bounded spelling distance. Only recurse at the first mismatch and stop at
+// two edits. For short words allow only a swap or a repeated letter.
+function withinEdits(x,y,left){
+  if(x===y)return true;
+  if(!left || Math.abs(x.length-y.length)>left)return false;
+  let i=0;
+  while(i<x.length && x[i]===y[i])i++;
+  if(i===x.length || i===y.length)return true;
+  const rest=(a,b)=>withinEdits(x.slice(i+a),y.slice(i+b),left-1);
+  return (x[i]===y[i+1] && x[i+1]===y[i] && rest(2,2)) ||
+    rest(1,1) || rest(0,1) || rest(1,0);
+}
+
+export function nearWord(x,y,extended=false){
+  if(x===y || Math.abs(x.length-y.length)>2 || !/^[a-z]{4,}$/.test(x) || !/^[a-z]{4,}$/.test(y))return false;
+  if(Math.max(x.length,y.length)<6){
+    if(x.length!==y.length)return x.replace(/([a-z])\1/,"$1")===y || y.replace(/([a-z])\1/,"$1")===x;
+    let n=0;
+    while(x[n]===y[n])n++;
+    return x[n]===y[n+1] && x[n+1]===y[n] && x.slice(n+2)===y.slice(n+2);
+  }
+  const two=extended && Math.min(x.length,y.length)>=8 && x.slice(0,2)===y.slice(0,2) && x.at(-1)===y.at(-1);
+  return withinEdits(x,y,two?2:1);
+}
+
 function closeName(query,label) {
-  if(query===label || Math.abs(query.length-label.length)>1)return false;
+  if(query===label || Math.abs(query.length-label.length)>2)return false;
   const a=query.split(" "),b=label.split(" ");
   if(a.length!==b.length)return false;
   let changed=false;
   for(let i=0;i<a.length;i++){
-    let x=a[i],y=b[i];
-    if(x===y)continue;
-    if(changed || !/^[a-z]{4,}$/.test(x) || !/^[a-z]{4,}$/.test(y))return false;
+    if(a[i]===b[i])continue;
+    if(changed || !nearWord(a[i],b[i],true))return false;
     changed=true;
-    if(x.length>y.length)[x,y]=[y,x];
-    let n=0;
-    while(n<x.length && x[n]===y[n])n++;
-    if(x.length===y.length && x[n]===y[n+1] && x[n+1]===y[n] && x.slice(n+2)===y.slice(n+2))continue;
-    if(y.length<6 || x.slice(n+(x.length===y.length?1:0))!==y.slice(n+1))return false;
   }
   return changed;
 }
@@ -208,7 +225,7 @@ function findItem(items,phrase) {
   const choices=matches.length?matches:near;
   const options=choices.slice(0,4).map(i=>i.name+" ("+i.itemId+")").join(", ");
   if(matches.length)return {message:"Which "+phrase+"? "+options+". Repeat the request with the mod name."};
-  return {message:"No exact match for "+phrase+" in this world."+(options?" Did you mean "+options+"?":" Check the item or mod name.")};
+  return {unmatched:true,message:"No exact match for "+phrase+" in this world."+(options?" Did you mean "+options+"?":" Check the item or mod name.")};
 }
 
 export function planPackSupplies(catalog,requests) {
@@ -228,8 +245,9 @@ export function planPackSupplies(catalog,requests) {
     if(typeof name!=="string" || !name.trim() || name.length>256 ||
        !Number.isSafeInteger(quantity) || quantity<1 || !["items","stacks"].includes(unit))
       return {message:"Please repeat the item name and a positive whole quantity."};
-    const {item,message}=findItem(catalog,name.trim());
-    if(!item)return {message};
+    const match=findItem(catalog,name.trim());
+    if(!match.item)return match;
+    const {item}=match;
     const {itemId,maxStack}=item;
     if(itemId.length>256)return {message:"That item's registry ID is too long."};
     let total=unit==="stacks"?quantity*maxStack:quantity;
@@ -345,7 +363,7 @@ export function planEnchantments(request,snapshot) {
           (query.startsWith(mod+" ") && closeName(query.slice(mod.length+1),words(n))));
       });
     }
-    if(matches.length!==1)return {message:matches.length?"Which "+name+"? Use "+matches.slice(0,4).map(e=>e.id).join(" or ")+".":"Unknown enchantment ‘"+name+"’. No changes made."};
+    if(matches.length!==1)return {unmatched:!matches.length,message:matches.length?"Which "+name+"? Use "+matches.slice(0,4).map(e=>e.id).join(" or ")+".":"Unknown enchantment ‘"+name+"’. No changes made."};
     const {id,maxLevel}=matches[0];
     const level=/^max(?:imum)?$/.test(parts?.[2])?maxLevel:enchantLevel(parts?.[2]);
     if(level<1 || level>Math.min(maxLevel,255))return {message:"Choose level 1 to "+Math.min(maxLevel,255)+" for "+matches[0].name+"."};

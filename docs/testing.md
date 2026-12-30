@@ -18,6 +18,18 @@ The shared suite includes replay cases in scripts/pack-language.test.mjs for ali
 
 The second test routes identical synthesized audio through Windows and Whisper, then exercises the real parser against a small fixed registry. Count expected decisions, including clarification for ambiguous healing requests. Whisper gets Minecraft vocabulary hints. A silent sample must produce no command. No microphone, speakers or Minecraft world are used. For live testing, try a short F8 request such as “Where am I?” and compare the latest voice transcript with the actual words spoken.
 
+### Matching evaluation
+
+Run the 60 repeatable player-command cases with the following command. These use a fixed inventory and no model. The mock provider checks also try wrong recipients, quantities, commands and cancellation.
+
+    node --test scripts/pack-phrasing.test.mjs scripts/pack-matching.test.mjs
+
+The following opt-in check uses your signed-in Codex account for eight synthetic requests. It creates ephemeral threads. It does not contact a running game. Inspect the proposed intent, wording and final decision separately. Results can vary between runs.
+
+    node scripts/check-pack-matching.mjs
+
+The first local parser run passed 27 of 60 cases. With the input changes all 60 passed. The Windows desktop and Whisper benchmark produced the expected intent on 7 and 12 of 12 synthetic utterances respectively. The live Codex evaluation went from 7 to 8 of 8 after fixing position queries. These are regression fixtures and do not estimate accuracy for arbitrary speech.
+
 ## Creative supplies
 
 Run the Node suite above for request gating, stack bounds, invalid identifiers, full inventories, hotbar placement, late slot conflicts, cancellation and lost acknowledgements. The opt-in `node --experimental-strip-types scripts/check-agent-session.mjs` checks a signed-in Codex conversation, including spoken numbers in text and a negative follow-up, without accessing a microphone or world.

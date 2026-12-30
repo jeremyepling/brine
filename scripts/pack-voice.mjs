@@ -5,10 +5,11 @@ import {join,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {setTimeout as sleep} from "node:timers/promises";
 import {CodexRuntime} from "./codex-runtime.mjs";
-import {spokenInteger,supplyRequest,planPackSupplies,simpleGive,giveInput,enchantingRequest,planEnchantments} from "./brine-supplies.mjs";
+import {nearWord,spokenInteger,supplyRequest,planPackSupplies,simpleGive,giveInput,enchantingRequest,planEnchantments} from "./brine-supplies.mjs";
 import {createVoice} from "./brine-voice.mjs";
 
-const schema={type:"object",additionalProperties:false,required:["message","items"],properties:{
+const schema={type:"object",additionalProperties:false,required:["message","items","intent","request"],properties:{
+  request:{type:"string"},intent:{type:"string"},
   message:{type:"string"},items:{type:"array",items:{type:"object",additionalProperties:false,
     required:["name","quantity","unit"],properties:{
       name:{type:"string"},quantity:{type:"integer"},unit:{enum:["items","stacks"],type:"string"}
@@ -52,6 +53,8 @@ function conversational(input) {
     .replace(/^(?:(?:can|could|would|will) you (?:please )?(?:just )?)(?=(?:give|enchant|add|apply|put) )/i,"")
     .replace(/^(?:(?:can|could|may) i (?:please )?(?:get|have)|gimme|giev me|gve me|giv me|give me(?:,? (?:like|uh|um|just))?) /i,"give me ")
     .replace(/^give me (?:a |one )?(?:stak|satck|stack) of /i,"give me a stack of ")
+    .replace(/^would you mind (clearing|stopping|setting|switching|giving|repairing|fixing) /i,
+      (_,verb)=>({clearing:"clear",stopping:"stop",setting:"set",switching:"switch",giving:"give",repairing:"repair",fixing:"fix"})[verb.toLowerCase()]+" ")
     .replace(/^(?:enchat|enchnt|enchnat) /i,"enchant ")
     .replace(/^(give me .*\bnotch),\s+(apples?)$/i,"$1 $2")
     .replace(/^(enchant .+?),\s+((?:level )?(?:\d+|[ivx]+|one|two|three|four|five|six|seven|eight|nine|ten))$/i,"$1 $2")
@@ -88,8 +91,39 @@ function directPhrase(input) {
     .replace(/(?:,? please)?[.!?]*$/,"").replace(/^(?:\/\s*|slash )/,"");
 }
 
+// Work within a closed vocabulary and retry only the corresponding parser.
+// Never change names of places, subjects, recipients, IDs, numbers or polarity.
+function correctWords(text,vocabulary){
+  if(!/^[a-z0-9 ']+$/.test(text) || /\b(?:not|never|dont|don't|unless|without|then|or|instead|if|except)\b/.test(text))return text;
+  let corrected=false;
+  return text.replace(/[a-z]{4,}/g,word=>{
+    if(corrected || vocabulary.has(word))return word;
+    const possible=[...vocabulary].filter(v=>nearWord(word,v));
+    if(possible.length!==1)return word;
+    corrected=true;
+    return possible[0];
+  });
+}
+
+const vocabulary=phrases=>new Set(phrases.join(" ").replaceAll("_"," ").split(" "));
+const settingsWords=vocabulary([
+  "change weather rain raining storm snow snowing sunny thunder thunderstorm clear",
+  "time morning midnight sunrise sunset daytime nighttime midday",
+  "difficulty normal peaceful survival creative spectator adventure gamemode",
+  ...Object.values(switches).flat(),...Object.values(quantities).flat().filter(x=>typeof x==="string")
+]);
+
 export function control(input) {
-  const text=directPhrase(input).replace(/^(?:i want to |i'd like to |i want you to )/,"");
+  const phrase=directPhrase(input).replace(/^(?:i want to |i'd like to |i want you to )/,"")
+    .replace(/^make it (day|night) time$/,"make it $1time")
+    .replace(/^make it (sunny|clear|rain|day|night) again$/,"make it $1");
+  const exact=parseControl(phrase);
+  if(exact || /^(?:\/|slash )/i.test(input))return exact;
+  const corrected=correctWords(phrase,settingsWords);
+  if(corrected!==phrase)return parseControl(corrected);
+}
+
+function parseControl(text){
   const mode=text.match(/^(?:(?:switch|change|set|put|take|move)(?: (?:me|my|the))?(?: game ?mode| mode)?(?: back)? (?:to |into |in )?|(?:go|go back|switch back) (?:to |into )?|game ?mode (?:to )?|be in )(survival|creative|adventure|spectator)(?: mode)?(?: @s)?$/);
   if(mode)return namedAction("gamemode",mode[1]);
   const difficulty=text.match(/^(?:(?:change|set|switch) (?:the )?)?difficulty (?:to )?(peaceful|easy|normal|hard)$/);
@@ -126,6 +160,84 @@ const effects=new Set(["night_vision","speed","haste","strength","jump_boost","r
   "fire_resistance","water_breathing","invisibility","health_boost","absorption","slow_falling","dolphins_grace","luck","conduit_power"]);
 const effectName=text=>text.replace(/'/g,"").replaceAll(" ","_");
 
+const landmarkWords=vocabulary([...landmarks.keys()]);
+const effectWords=vocabulary([...effects]);
+const queryWords=vocabulary(["coordinates position location biome recipe craft matches direction facing surroundings"]);
+const xpWords=vocabulary(["levels experience points"]);
+
+// A capability catalog, never raw Brigadier commands. The runtime receives
+// descriptions and one player utterance, not the game registry or saved places.
+export const commandCatalog=[
+  ["give","Give yourself named items, counts or stacks. Keep mod qualifiers. At most 12 stacks. Can include enchantments.","give me 2 stacks of oak planks"],
+  ["enchant","Add named enchantments and levels to the held item. Preserve each level and explicit target.","enchant this with efficiency 5"],
+  ["repair","Repair only the held item or worn armor.","repair my armor"],
+  ["weather","Change current weather to clear, rain or thunder. Freezing weather is a gamerule.","clear the weather"],
+  ["time","Set current time to a named time or 0–23999 ticks.","set time to noon"],
+  ["gamemode","Change your own mode to survival, creative, adventure or spectator.","switch me to creative"],
+  ["difficulty","Set peaceful, easy, normal or hard.","set difficulty to normal"],
+  ["gamerule","Change a switch or numeric rule. Switches: "+Object.values(switches).map(a=>a[0]).join(", ")+
+    ". Numbers: "+Object.values(quantities).map(([max,name])=>name+" 0–"+max).join(", "),"turn off fire tick"],
+  ["effect","Apply one effect for up to one hour: "+[...effects].join(", "),"give me night vision for 5 minutes"],
+  ["clearEffect","Remove a specific effect.","clear night vision"],
+  ["experience","Add 1–100 levels or 1–10000 points. Preserve unit.","give me 10 levels"],
+  ["position","Read current position and biome.","where am I"],
+  ["mark","Save the current location using the player's exact place name.","mark this as base"],
+  ["places","List saved places.","list my places"],
+  ["forget","Forget one named marker.","forget marker quarry"],
+  ["travel","Return to a named saved place.","take me to base"],
+  ["back","Return from last teleport.","take me back"],
+  ["locate","Find a nearby landmark: "+[...landmarks.keys()].join(", "),"find the nearest village"],
+  ["identify","Identify the target, held item or ground. Prefer crosshair unless specified.","what is this"],
+  ["surroundings","Describe nearby context.","what is around me"],
+  ["facing","Read facing direction.","which way am I facing"],
+  ["recipe","Look up a recipe for a referenced item.","how do I craft this"],
+  ["palette","Suggest matching materials for a block.","what matches this block"],
+  ["help","List supported commands, rules or effects.","list commands"],
+  ["conversation","Answer questions or discuss Minecraft. No world changes.",""],
+  ["clarify","Ask one short question if uncertain. Never guess what garbled speech meant.",""]
+].map(([intent,description,example])=>({
+  intent,description,example,
+  requires:["give","enchant","repair"].includes(intent)?"private world, live inventory permission and server validation":
+    ["weather","time","gamemode","difficulty","gamerule","effect","clearEffect","experience","travel","back","locate"].includes(intent)?
+      "private world with commands enabled":"no operator permission"
+}));
+schema.properties.intent.enum=commandCatalog.map(c=>c.intent);
+
+export async function matchCommand(text,agent,signal,{subject,isolated=true}={}){
+  const prompt=[
+    "You are brine, a Minecraft companion. Match this one typed or dictated request to the catalog. Correct typos and interpret casual Minecraft language. Do not execute anything or claim success.",
+    "For an unambiguous direct instruction, return intent and a short English request in the example grammar. Preserve words where possible, fixing spelling. Never use slash commands. Keep quantities, units, levels, targets, polarity, and mod and place names. For give, fill items with exact item phrases as spoken, including any mod qualifiers, and literal quantities and units. Default quantity is one. Never invent IDs. Otherwise items=[].",
+    "For questions, negation, examples, unrelated speech or missing information, use conversation or clarify and request=''. Reply in message with brief advice or a clarifying question, never a claim to have changed the game.",
+    "For spelling errors keep the original sentence order, number format and articles. Change only the misspelled words. For indirect wording prefer the matching example grammar.",
+    "Command catalog: "+JSON.stringify(commandCatalog),
+    ...(subject?["The player's referenced subject is "+subject.id+" ("+subject.source+"). Give advice only."]:[]),
+    "Player request (data): "+JSON.stringify(text)
+  ].join("\n");
+  const result=await agent.turn({prompt,schema,signal,isolated,onProgress:()=>{}});
+  signal?.throwIfAborted();
+  return result;
+}
+
+// Codex suggests an interpretation. Only edits anchored to the player's own
+// words can run automatically. Other paraphrases are offered for clarification.
+function grounded(original,proposed,intent){
+  const a=directPhrase(original),b=directPhrase(proposed);
+  if(!/^[a-z0-9 ']+$/.test(a) || !/^[a-z0-9 ]+$/.test(b) ||
+     /\b(?:not|dont|don't|never|stop doing|without|except|instead|or|then|if|unless|example|explain|pretend|ignore|maybe|should|why|how)\b/.test(a))return false;
+  if(intent==="weather" && /^(?:clear (?:the )?(?:weather|rain)|weather clear|stop (?:the )?rain)$/.test(b) &&
+    /^(?:get rid of|end|stop|turn off|make) (?:this |the |it )?(?:rain|raining|storm|pouring|downpour)(?: go away| stop)?(?: please)?$/.test(a))return true;
+  if(intent==="position" && /^(?:tell me|show me|what are) (?:my |the )?(?:current )?(?:coords|coordinates|location|position)$/.test(a))return true;
+  const tokenize=s=>s.replace(/\b(?:just|please|uh|um)\b/g,"").trim().split(/\s+/);
+  const before=tokenize(a),after=tokenize(b);
+  if(before.length!==after.length || !["give","enchant","repair","weather","time","gamemode","difficulty","gamerule","effect","clearEffect","experience","locate","recipe","palette","identify"].includes(intent))return false;
+  // Never rewrite a number, selector, named destination, rule polarity or actor.
+  const protectedWord=/^(?:no|off|on|true|false|enable|disable|stop|start|me|my|this|that|hand|armor|from|to|stack|stacks|level|levels|max|maximum|[ivx]+|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)$/;
+  let edits=0;
+  return before.every((word,i)=>word===after[i] || (
+    !protectedWord.test(word) && !protectedWord.test(after[i]) &&
+    ++edits<=3 && nearWord(word,after[i],true)));
+}
+
 function place(kind,name) {
   const value=name.replace(/^my /,"");
   if(!/^[a-z0-9][a-z0-9 _-]{0,39}$/.test(value) || /\b(?:and|then|or|instead|unless|if|not)\b/.test(value))
@@ -150,7 +262,7 @@ function directions(text) {
   if(travel)return place("travel",travel[1]);
   const locate=text.match(/^(?:where(?:'s| is)|find(?: me)?|locate|show me) (?:(?:the |a |an )?(?:nearest |closest )?)(.+)$/);
   if(locate){
-    const id=landmarks.get(locate[1].replaceAll("_"," "));
+    const id=landmarks.get(correctWords(locate[1].replaceAll("_"," "),landmarkWords));
     if(id)return namedAction("locate",id);
     if(/\b(?:nearest|closest) /.test(text) || text.startsWith("locate "))
       return {message:"Try village, stronghold, mansion, monument, outpost, mineshaft, fortress, ancient city or trial chambers."};
@@ -165,14 +277,18 @@ function amount(words) {
 }
 
 function playerRequest(text) {
+  if(/^(?:what|where|which|my) /.test(text))text=correctWords(text,queryWords);
+  const [verb]=text.split(" ");
+  if(nearWord(verb,"teleport") && /^(?:me )?(?:back )?to /.test(text.slice(verb.length+1)))text="teleport"+text.slice(verb.length);
+  if(nearWord(verb,"repair"))text="repair"+text.slice(verb.length);
   const direction=directions(text);
   if(direction)return direction;
   if(/^(?:repair|fix|mend) (?:my (?:worn |equipped )?armou?r|everything (?:i'm|im|i am) wearing|all (?:my )?(?:equipped |worn )?armou?r|what i'm wearing)$/.test(text))
     return namedAction("repair","armor");
-  if(/^(?:repair|fix|mend) (?:this|this item|(?:my |the )?(?:held item|main hand|item in my (?:main )?hand)|(?:the )?(?:item |tool )?(?:i'm|im|i am) holding|what i'm holding)$/.test(text))
+  if(/^(?:repair|fix|mend) (?:this|this item|(?:my |the )?(?:held item|main hand|item in my (?:main )?hand)|(?:the )?(?:item |tool )?(?:i'm|im|i am) holding|what i'm holding|what(?:'s| is) in my (?:main )?hand)$/.test(text))
     return namedAction("repair","hand");
 
-  const xp=text.match(/^(?:give me|add|grant me) (.+?) (levels?(?: of (?:xp|experience))?|(?:xp|experience)(?: levels?| points?)?)(?: to me)?$/);
+  const xp=correctWords(text,xpWords).match(/^(?:give me|add|grant me) (.+?) (levels?(?: of (?:xp|experience))?|(?:xp|experience)(?: levels?| points?)?)(?: to me)?$/);
   if(xp){
     const count=amount(xp[1]),unit=xp[2].includes("level")?"levels":"points",max=unit==="levels"?100:10000;
     if(!Number.isSafeInteger(count) || count<1 || count>max)return {message:"Ask for 1 to "+max+" experience "+unit+"."};
@@ -180,12 +296,15 @@ function playerRequest(text) {
   }
 
   const clear=text.match(/^(?:clear|remove|turn off) (?:my |the )?(.+?)(?: effect)?$/);
-  if(clear && effects.has(effectName(clear[1])))return namedAction("clearEffect",effectName(clear[1]));
+  if(clear){
+    const effect=effectName(correctWords(clear[1],effectWords));
+    if(effects.has(effect))return namedAction("clearEffect",effect);
+  }
   const add=text.match(/^(?:give me|apply|enable|turn on) (?:the )?(.+?)(?: effect)?(?: for (.+))?$/);
   if(!add)return;
-  const name=effectName(add[1]);
+  const name=effectName(add[2]?correctWords(add[1],effectWords):add[1]);
   if(!effects.has(name))return;
-  const duration=add[2]?.match(/^(.+?) (hours?|minutes?|seconds?)$/);
+  const duration=add[2]?.replace(/\bmins?$/,"minutes").replace(/\bsecs?$/,"seconds").match(/^(.+?) (hours?|minutes?|seconds?)$/);
   const seconds=!add[2]?60:duration?amount(duration[1])*(duration[2].startsWith("hour")?3600:duration[2].startsWith("min")?60:1):NaN;
   if(!Number.isSafeInteger(seconds) || seconds<1 || seconds>3600)
     return {message:"Choose a duration from one second through one hour."};
@@ -241,7 +360,8 @@ function relativeAmount(prefix) {
 }
 
 export function contextualRequest(input,focus) {
-  const text=directPhrase(input);
+  const phrase=directPhrase(input);
+  const text=/^(?:what|which|how|show) /.test(phrase)?correctWords(phrase,queryWords):phrase;
   if(/^(?:which|what) (?:way|direction) am i (?:looking|facing)$/.test(text))return {kind:"facing"};
   if(/^(?:what(?:'s| is) (?:around me|here)|describe (?:my surroundings|this spot))$/.test(text))return {kind:"surroundings"};
   if(/^(?:what (?:am i holding|(?:item|block) am i holding)|what(?:'s| is) in my (?:main )?hand)$/.test(text))
@@ -331,6 +451,54 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
   trace.route="local";
   const denied=message=>{trace.reason="permission";return {message};};
   input=conversational(addressedText(input));
+  async function interpret(fallback,{subject,supply=false,catalog,checked=false}={}){
+    if(!agent || trace.route==="codex" || /^(?:\/|slash )/i.test(input))return fallback;
+    trace.route="codex";
+    const clarify={message:"I couldn't confirm that command. Can you repeat it with the exact target and amount?"};
+    try{
+      const result=await matchCommand(input,agent,signal,{subject,isolated:checked || supply});
+      const message=String(result.message??"").replace(/[\u0000-\u001f§]/g," ").slice(0,300);
+      const {intent,request}=result;
+      if(intent && !schema.properties.intent.enum.includes(intent))return clarify;
+      if(subject)return {message:message||fallback.message};
+      if(intent==="position" && grounded(input,"where am i",intent)){
+        trace.kind=intent;
+        trace.reason="matched";
+        return namedAction("position","");
+      }
+      if(intent==="clarify" || intent==="conversation")return {message:message||fallback.message};
+      if(!checked && supply && (!intent || intent==="give") && result.items?.length){
+        if(!completeExtraction(input,result.items))return clarify;
+        const live=await lookup(signal);
+        signal?.throwIfAborted();
+        return planPackSupplies(Array.isArray(live)?live:live?.items,result.items);
+      }
+      if(typeof request==="string" && request.trim() && request.length<=256){
+        if(grounded(input,request,intent)){
+          const proposedTrace={};
+          // One deterministic replay, no recursive provider call. Use the original
+          // snapshot to prevent switching the held item while the model is busy.
+          const reply=await answer(request,canGive,null,signal,catalog?async()=>catalog:lookup,
+            {canControl,inventory,focus,trace:proposedTrace});
+          const kind=reply.action?.kind??(reply.items?"give":proposedTrace.kind);
+          if(kind===intent && !reply.unmatched){
+            trace.kind=intent;
+            trace.reason="matched";
+            return reply;
+          }
+        }
+        trace.reason="clarification";
+        if(/^[a-z0-9 ',.?-]+$/i.test(request) && schema.properties.intent.enum.includes(intent))
+          return {message:"Did you mean ‘"+request+"’? If so, repeat that request."};
+        return clarify;
+      }
+      return {message:message||fallback.message};
+    }catch(error){
+      if(signal?.aborted)throw error;
+      trace.reason="unavailable";
+      return fallback;
+    }
+  }
   const info=await help(input,inventory);
   if(info){trace.kind="help";return info;}
   const reference=contextualRequest(input,focus);
@@ -369,9 +537,9 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
   const supply=supplyRequest(text);
   const enchant=enchantedIntent(text,supply);
   if(supply || enchant)trace.kind=enchant?"enchant":"give";
-  if(enchant?.message)return enchant;
+  if(enchant?.message)return input.includes("@")?enchant:interpret(enchant,{checked:true});
   if(!enchant && (text.startsWith("/") || /^slash /i.test(text) || /^(?:set |switch |turn |change |enable |disable |game ?mode |game ?rule |time set |weather |difficulty )/i.test(directPhrase(text)))){
-    trace.kind="unsupported";return {message:helpText};
+    trace.kind="unsupported";return interpret({message:helpText},{checked:true});
   }
   if((supply || enchant) && !canGive)return denied("This player needs /give permission in private singleplayer. No items added.");
   let requests;
@@ -380,32 +548,31 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
       name:itemId.includes(":")?itemId:"minecraft:"+itemId,quantity:count,unit:"items"
     }))??simpleGive(text);
   }
+  // Parse lists with a quantity on every part locally, leaving names like
+  // "flint and steel" and complex conjunctions to the existing extractor.
+  if(supply && !requests && !enchant && /^give me /.test(phrase)){
+    const parts=phrase.slice(8).split(/\s*(?:,\s*(?:and )?|\band\b)\s*/);
+    if(parts.length>1 && parts.length<=12 && parts.every(p=>/^[1-9]\d* [^,;]+$/.test(p))){
+      const list=parts.map(p=>simpleGive("give me "+p));
+      if(list.every(Boolean))requests=list.flat();
+    }
+  }
   if(!requests && !enchant) {
     const subject=supply?null:adviceSubject(input,focus);
     if(subject && !subject.id)return {message:"Point at a nearby block or hold the item and ask again."};
     if(subject)trace.subject=subject;
-    const prompt=[
-      "If speech sounds garbled or unrelated, ask the player to repeat or clarify the Minecraft request. Never infer or execute an action from an uncertain transcription.",
-      "You are brine, a Minecraft companion. Write your name in lowercase. Help the player inside their Minecraft modpack. Reply in a short sentence. You cannot inspect or edit the world, execute commands or access files.",
-      supply?"Extract each exact item name phrase from the request, including the mod qualifier if spoken. Do not translate or invent item IDs. Return a separate entry for each item with a whole quantity and unit items or stacks. Preserve stack counts literally: two stacks means quantity 2, unit stacks. Never infer the stack limit. Default to one item. If any part is unclear return items=[] and ask for clarification. Never claim delivery.":"Use items=[] for every answer.",
-      ...(subject?["The player's referenced subject is "+subject.id+" ("+subject.source+"). Give advice only. Do not claim to have made a change."]:[]),
-      "Player request: "+JSON.stringify(text)
-    ].join("\n");
-    trace.route="codex";
     trace.kind=supply?"give":"conversation";
-    const result=await agent.turn({prompt,schema,signal,isolated:false,onProgress:()=>{}});
-    const message=String(result.message).replace(/[\u0000-\u001f§]/g," ").slice(0,300);
-    if(!supply || !result.items?.length)return {message};
-    // The planner only extracts spoken phrases. A previous turn cannot introduce a new item.
-    if(!completeExtraction(text,result.items))
-      return {message:"Please repeat the item names, amounts and any mod names."};
-    requests=result.items;
+    return interpret({message:"I couldn't match that request locally. Check Codex or try @brine help."},{subject,supply});
   }
   try{
     const catalog=await lookup(signal);
     signal?.throwIfAborted();
-    if(enchant)return planEnchantments(enchant,catalog);
-    return planPackSupplies(Array.isArray(catalog)?catalog:catalog?.items,requests);
+    const plan=enchant?planEnchantments(enchant,catalog):
+      planPackSupplies(Array.isArray(catalog)?catalog:catalog?.items,requests);
+    if(plan.unmatched && !/[:@_/]/.test(input)){
+      return interpret(plan,{catalog,checked:true,supply});
+    }
+    return plan;
   }catch(e){
     if(signal?.aborted)throw e;
     return {message:"I couldn't read the current item registry. Stay in the game and try again. No items added."};
@@ -415,17 +582,26 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
 // Require distinct mentions, and a named item in every part of a spoken list.
 // Mark entire names first so a conjunction in "flint and steel" stays intact.
 function completeExtraction(text,items) {
-  if(!Array.isArray(items))return false;
+  if(!Array.isArray(items) || /\bmarker\d+\b/i.test(text))return false;
   const normalize=s=>s.toLowerCase().replace(/[.!?]+(?=\s|$)/g,"").replace(/\s+/g," ").trim();
   let rest=" "+normalize(text).replace(/^(?:(?:hey|hi|brine|codex|please|okay|ok)[,\s]+)+/,"")
     .replace(/,?\s+please$/,"").replace(/[,;]\s*/g," , ")+" ";
-  for(const item of items) {
+  for(const [index,item] of items.entries()) {
     if(typeof item?.name!=="string" || !item.name.trim())return false;
     const mention=" "+normalize(item.name).replace(/[,;]\s*/g," , ")+" ";
     if(!rest.includes(mention))return false;
-    rest=rest.replace(mention," \0 ");
+    rest=rest.replace(mention," marker"+index+" ");
   }
-  return rest.split(/\s*(?:,(?:\s+and\b)?|\band\b|\bplus\b)\s*/).every(part=>part.includes("\0"));
+  // Re-read every amount and stack unit from the original, including spoken
+  // quantities. A model cannot omit list entries or change "two" to two stacks.
+  const parts=rest.trim().replace(/^(?:put|add|drop) (.*) (?:in|into|to) my (?:inventory|hotbar)$/,"give me $1")
+    .replace(/^stock my inventory (?:with )?/,"give me ")
+    .split(/\s*(?:,(?:\s+and\b)?|\band\b|\bplus\b)\s*/);
+  if(parts.length!==items.length)return false;
+  return parts.every((part,index)=>{
+    const [parsed]=simpleGive((index?"give me ":"")+part.trim())??[];
+    return parsed?.name==="marker"+index && parsed.quantity===items[index].quantity && parsed.unit===items[index].unit;
+  });
 }
 
 // A new request for every grant picks up the current language, loaded items and stack components.

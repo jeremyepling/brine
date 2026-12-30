@@ -96,6 +96,12 @@ The host accepts only a fresh pulse from an enrolled profile. During a hold it c
 
 Try “Can I have a stack of Notch apples?”, “Enchant with Efficiency five” or “Add Mending to this”. A Notch apple uses the live enchanted golden apple entry. Explicit item and enchantment IDs stay exact. Display names and spoken item names tolerate a single nearby letter error when only one match remains. Multiple matches still require a mod name or exact ID. The current registry determines every stack size and level limit. For “give me health”, brine offers regeneration and health boost as separate choices.
 
+### When brine asks Codex
+
+Clear commands and small typos stay local. For unfamiliar wording, a missed item or enchantment, or an unrecognized control, the signed-in listener can send the request text to Codex with a [catalog of supported intents](../scripts/pack-voice.mjs). Each entry names a capability, describes arguments and permission requirements and gives an example. Ask a question about a targeted item and the listener can include that item's registry ID. It does not attach a full registry or your inventory.
+
+Codex can propose a corrected English request. The listener checks it against your words and parses it once without another model call. Ambiguous paraphrases become clarification questions. Raw slash commands from a model are never used. Explicit item IDs, target permissions, stack limits, enchantment limits and current game sessions still apply. The journal distinguishes local and Codex decisions.
+
 ## Local English speech
 
 The Windows x64 pack listener automatically uses local Whisper for English when installed. Run the following once from the checkout with PowerShell 7. This optional download is about 200 MB. It needs no API key.

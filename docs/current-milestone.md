@@ -2,7 +2,7 @@
 
 ## brine 0.1.9 • Pack input refinements
 
-The shared pack listener now supports [near spellings, held-item shorthand and optional local English Whisper](pack-voice.md#imperfect-requests). The client protocol is unchanged.
+The shared pack listener now supports [near spellings, held-item shorthand and optional local English Whisper](pack-voice.md#imperfect-requests). The client protocol is unchanged. Unclear requests can use the Codex command catalog with a single bounded local replay. See [matching evaluation](testing.md#matching-evaluation).
 
 ## brine 0.1.8
 
