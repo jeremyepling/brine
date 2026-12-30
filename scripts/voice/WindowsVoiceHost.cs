@@ -93,6 +93,7 @@ namespace Brine.Voice
         private readonly int key;
         private readonly string culture;
         private readonly string voice;
+        private readonly bool whisper;
         private readonly Stopwatch clock=Stopwatch.StartNew();
         private readonly ConcurrentQueue<Dictionary<string,object>> inbox=new ConcurrentQueue<Dictionary<string,object>>();
         private readonly JavaScriptSerializer json=new JavaScriptSerializer();
@@ -104,7 +105,8 @@ namespace Brine.Voice
         private volatile bool eof;
 
         private Host(string path,int key,string culture,string voice,int packPid)
-        {window=new GameWindow(path,packPid); this.key=key; this.culture=culture; this.voice=voice;}
+        {window=new GameWindow(path,packPid); this.key=key; this.culture=culture; this.voice=voice;
+         whisper=packPid>0 && LocalSpeech.UseWhisper(culture);}
         private void Emit(string kind,string text="")
         {
             Console.WriteLine(json.Serialize(new {type=kind,text=text,hold=hold}));
@@ -123,12 +125,12 @@ namespace Brine.Voice
             byte[] pcm;
             try {pcm=microphone.Stop();}
             finally {microphone.Dispose();microphone=null;}
-            Emit("status","Transcribing.");
+            Emit("status",whisper?"Transcribing with local Whisper.":"Transcribing with Windows dictation.");
             int token=epoch;
             decoding=true;
             ThreadPool.QueueUserWorkItem(_=>{
                 string text="",error="";
-                try {text=LocalSpeech.Transcribe(pcm,culture);}
+                try {text=whisper?LocalSpeech.Whisper(pcm):LocalSpeech.Transcribe(pcm,culture);}
                 catch(Exception ex) {error=ex.GetBaseException().Message;}
                 finally {Array.Clear(pcm,0,pcm.Length);}
                 inbox.Enqueue(new Dictionary<string,object>{{"op","result"},{"epoch",token},{"text",text},{"error",error}});
@@ -222,7 +224,10 @@ namespace Brine.Voice
             reader.IsBackground=true;reader.Start();
             bool recognition=false,synthesis=false;
             string recognitionError="",synthesisError="";
-            try {using(var engine=LocalSpeech.Recognizer(culture)) recognition=true;} catch(Exception ex){recognitionError=ex.GetBaseException().Message;}
+            try {
+                if(whisper) recognition=true;
+                else using(var engine=LocalSpeech.Recognizer(culture)) recognition=true;
+            } catch(Exception ex){recognitionError=ex.GetBaseException().Message;}
             try {using(var speaker=LocalSpeech.Synthesizer(voice)) synthesis=speaker.GetInstalledVoices().Any(v=>v.Enabled);} catch(Exception ex){synthesisError=ex.GetBaseException().Message;}
             Console.WriteLine(json.Serialize(new {type="ready",recognition=recognition,synthesis=synthesis,recognitionError=recognitionError,synthesisError=synthesisError}));
             Console.Out.Flush();
@@ -245,6 +250,17 @@ namespace Brine.Voice
             Console.InputEncoding=new UTF8Encoding(false);Console.OutputEncoding=new UTF8Encoding(false);
             try
             {
+                if(args.Length==2 && args[0]=="--compare")
+                {
+                    if(!LocalSpeech.UseWhisper("en-US"))throw new Exception("Install the optional local speech pack first.");
+                    var sample=LocalSpeech.Sample("",args[1]);
+                    var desktop=LocalSpeech.Transcribe(sample,"en-US");
+                    var timer=Stopwatch.StartNew();
+                    var local=LocalSpeech.Whisper(sample);
+                    if(LocalSpeech.Whisper(new byte[16000])!="")throw new Exception("Expected silence.");
+                    Console.WriteLine(new JavaScriptSerializer().Serialize(new {desktop,local,ms=timer.ElapsedMilliseconds}));
+                    return 0;
+                }
                 if(args.Length>=1 && args[0]=="--test")
                 {
                     string path=@"C:\brine\local\instance";
@@ -252,7 +268,8 @@ namespace Brine.Voice
                     if(!GameWindow.Matches(cli+"\""+path+"\"",path) || GameWindow.Matches(cli+"\""+path+"-other\"",path) ||
                        GameWindow.Matches("java.exe -jar other.jar --gameDir \""+path+"\"",path))
                         throw new Exception("Foreground identity matcher failed.");
-                    var transcript=LocalSpeech.RoundTrip(args.Length>1?args[1]:"",args.Length>2?args[2]:"");
+                    var sample=LocalSpeech.Sample(args.Length>2?args[2]:"","The river runs through the valley.");
+                    var transcript=LocalSpeech.Transcribe(sample,args.Length>1?args[1]:"");
                     Console.WriteLine(new JavaScriptSerializer().Serialize(new {transcript=transcript,identity=true}));
                     return transcript.Length==0?1:0;
                 }

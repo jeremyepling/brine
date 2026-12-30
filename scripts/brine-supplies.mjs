@@ -133,6 +133,27 @@ function spokenForms(name) {
   return forms;
 }
 
+// One insertion, deletion, replacement or neighboring swap in one word.
+// Keep short words, selectors, numbers, IDs and mod qualifiers literal.
+function closeName(query,label) {
+  if(query===label || Math.abs(query.length-label.length)>1)return false;
+  const a=query.split(" "),b=label.split(" ");
+  if(a.length!==b.length)return false;
+  let changed=false;
+  for(let i=0;i<a.length;i++){
+    let x=a[i],y=b[i];
+    if(x===y)continue;
+    if(changed || !/^[a-z]{4,}$/.test(x) || !/^[a-z]{4,}$/.test(y))return false;
+    changed=true;
+    if(x.length>y.length)[x,y]=[y,x];
+    let n=0;
+    while(n<x.length && x[n]===y[n])n++;
+    if(x.length===y.length && x[n]===y[n+1] && x[n+1]===y[n] && x.slice(n+2)===y.slice(n+2))continue;
+    if(y.length<6 || x.slice(n+(x.length===y.length?1:0))!==y.slice(n+1))return false;
+  }
+  return changed;
+}
+
 function findItem(items,phrase) {
   const query=words(phrase);
   const labels=[],aliases=[],near=[];
@@ -159,7 +180,30 @@ function findItem(items,phrase) {
     else if(paths.some(matches))aliases.push(item);
     else if(near.length<4 && names.some(n=>(" "+n+" ").includes(" "+query+" ")))near.push(item);
   }
-  const matches=labels.length?labels:aliases;
+  let matches=labels.length?labels:aliases;
+  if(!matches.length && !/[:@_/\[\]{};]/.test(phrase)){
+    if(/^notch apples?$/.test(query)){
+      matches=items.filter(i=>i.itemId==="minecraft:enchanted_golden_apple");
+    }else{
+      // A qualified request can only match the named mod, even during correction.
+      const suffix=query.match(/^(.+) from (?:the )?(.+?)(?: mod)?$/);
+      matches=items.filter(item=>{
+        const [namespace,path]=item.itemId.split(":");
+        const forms=[...spokenForms(item.name),...spokenForms(path)];
+        let name=query;
+        if(suffix){
+          if(![item.mod,namespace].some(m=>compactName(m)===compactName(suffix[2])))return false;
+          name=suffix[1];
+        }else{
+          if(forms.some(n=>closeName(query,n)))return true;
+          const prefix=[words(item.mod),words(namespace)].find(m=>m && query.startsWith(m+" "));
+          if(!prefix)return false;
+          name=query.slice(prefix.length+1);
+        }
+        return forms.some(n=>closeName(name,n));
+      });
+    }
+  }
   if(matches.length===1)return {item:matches[0]};
   const choices=matches.length?matches:near;
   const options=choices.slice(0,4).map(i=>i.name+" ("+i.itemId+")").join(", ");
@@ -246,6 +290,8 @@ export function enchantingRequest(text,supply) {
   if(supply){
     const grant=text.match(/^(.+?)\s+(?:enchanted\s+)?with\s+(.+)$/i);
     if(grant)return {grant:grant[1].replace(/\b(an? )enchanted /i,"$1"),list:grant[2]};
+    const namedItem=/\benchanted\b/i.test(text)?simpleGive(text)?.[0]?.name:null;
+    if(namedItem?.startsWith("enchanted ") && ["enchanted golden apple","enchanted golden apples"].some(n=>closeName(namedItem,n)))return;
     if(/\benchants?\b|\benchantments?\b|\benchanted\b(?! (?:golden apple|book))/i.test(text))
       return {message:"Try ‘Give me a diamond pickaxe with Efficiency V and Mending’."};
     return;
@@ -253,8 +299,8 @@ export function enchantingRequest(text,supply) {
   const explicit=text.match(/^enchant @s ([a-z0-9_.:/-]+(?: \d+)?)$/);
   if(explicit)return {list:explicit[1]};
   if(text.includes("@"))return {message:"I can only enchant your own held item."};
-  const enchant=text.match(/^enchant (?:(.+?) (?:with|using) )?(.+)$/);
-  if(enchant)return {target:enchant[1],list:enchant[2]};
+  const enchant=text.match(/^enchant (?:(?:(.+?) )?(?:with|using) )?(.+)$/);
+  if(enchant)return {target:enchant[1],list:enchant[1]?enchant[2]:enchant[2].replace(/^(?:this|it|my held item) /,"")};
   const add=text.match(/^(?:add|put|apply) (.+?) (?:on|to|onto) (.+)$/);
   if(add)return {list:add[1],target:add[2]};
 }
@@ -280,16 +326,25 @@ export function planEnchantments(request,snapshot) {
     .split(/\s*(?:,\s*(?:and )?|\band\b|\bplus\b|&)\s*/);
   if(list.length>16)return {message:"Request up to 16 enchantments on one item type at a time."};
   const enchants=[];
+  const valid=snapshot.enchantments.filter(e=>registryId.test(e?.id) && typeof e.name==="string" &&
+    Number.isInteger(e.maxLevel) && e.maxLevel>=1);
   for(const raw of list) {
     const phrase=raw.trim().replace(/ enchantment$/,"");
     const parts=phrase.match(/^(.+?) (?:at )?(?:level )?(\d+|[ivx]+|one|two|three|four|five|six|seven|eight|nine|ten|max|maximum)$/);
     const name=parts?.[1]??phrase;
-    const matches=snapshot.enchantments.filter(e=>{
-      if(!registryId.test(e.id) || typeof e.name!=="string" || !Number.isInteger(e.maxLevel) || e.maxLevel<1)return false;
+    const query=words(name);
+    let matches=valid.filter(e=>{
       if(name.includes(":"))return e.id===name;
       const [mod,path]=e.id.split(":");
       return [e.name,path,mod+" "+e.name,mod+" "+path].some(n=>words(n)===words(name));
     });
+    if(!matches.length && /^[a-z ]+$/.test(name)){
+      matches=valid.filter(e=>{
+        const [mod,path]=e.id.split(":");
+        return [e.name,path].some(n=>closeName(query,words(n)) ||
+          (query.startsWith(mod+" ") && closeName(query.slice(mod.length+1),words(n))));
+      });
+    }
     if(matches.length!==1)return {message:matches.length?"Which "+name+"? Use "+matches.slice(0,4).map(e=>e.id).join(" or ")+".":"Unknown enchantment ‘"+name+"’. No changes made."};
     const {id,maxLevel}=matches[0];
     const level=/^max(?:imum)?$/.test(parts?.[2])?maxLevel:enchantLevel(parts?.[2]);

@@ -9,6 +9,15 @@ node --experimental-strip-types --test $tests.FullName
 
 These tests exercise deterministic tower edits, material revisions, guarded writes, conflicts, lost acknowledgements, restart recovery and undo receipts. They can run with Minecraft closed.
 
+## Pack language and voice
+
+The shared suite includes replay cases in scripts/pack-language.test.mjs for aliases, spelling, shorthand, ambiguity, permission failures and explicit IDs. On Windows with desktop English speech, run the following after [installing local speech](pack-voice.md#local-english-speech).
+
+    node scripts/check-voice.mjs
+    node scripts/check-minecraft-speech.mjs
+
+The second test routes identical synthesized audio through Windows and Whisper, then exercises the real parser against a small fixed registry. Count expected decisions, including clarification for ambiguous healing requests. Whisper gets Minecraft vocabulary hints. A silent sample must produce no command. No microphone, speakers or Minecraft world are used. For live testing, try a short F8 request such as “Where am I?” and compare the latest voice transcript with the actual words spoken.
+
 ## Creative supplies
 
 Run the Node suite above for request gating, stack bounds, invalid identifiers, full inventories, hotbar placement, late slot conflicts, cancellation and lost acknowledgements. The opt-in `node --experimental-strip-types scripts/check-agent-session.mjs` checks a signed-in Codex conversation, including spoken numbers in text and a negative follow-up, without accessing a microphone or world.

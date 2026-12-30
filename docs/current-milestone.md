@@ -1,5 +1,9 @@
 # Milestone 3 — Artistic intelligence
 
+## brine 0.1.9 • Pack input refinements
+
+The shared pack listener now supports [near spellings, held-item shorthand and optional local English Whisper](pack-voice.md#imperfect-requests). The client protocol is unchanged.
+
 ## brine 0.1.8
 
 The pack companion and the separate building lab now use brine for the repository, mod ID, commands, namespace and Workbench key. The lab retains its existing singleplayer account and save identity so authorization and saved designs still match. Use matching clients and hosts. See [upgrades](pack-voice.md#upgrades).

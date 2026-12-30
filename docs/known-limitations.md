@@ -1,5 +1,7 @@
 # Known limitations
 
+* **Voice and imprecise wording.** Local Whisper is optional and English-only on Windows x64. It adds a model load and CPU inference after each hold. Short names and unclear commands can still need clarification. A journal transcript cannot establish the original spoken words. The earlier standalone installer requires a new build to pick up host changes.
+
 * **Inventory.** Supplies are limited to the current Creative lab player, twelve plain stacks and empty slots. No merging, item components, targeted grants to others or inventory undo. Registry and space checks precede delivery. Minecraft enforces each item's actual stack limit at write time. An interrupted batch can leave earlier stacks delivered. [Controls](collaborate.md#ask-for-supplies)
 
 * **Artistic painting.** Masonry painting supports registered designs and [one connected face](paint-and-placement.md#paint-a-wall-you-built) of an existing build. The three curated palettes use full, stateless blocks. The offline sampler supports basic pack ZIPs. Focal point and mood are planning metadata. Multi-material facade recognition, automatic hue ramps, cross-world preferences and independent cameras are planned. [Scope and priorities](painterly-building.md)

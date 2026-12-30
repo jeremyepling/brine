@@ -43,6 +43,21 @@ function addressedText(input) {
   return address?text.slice(address[0].length).trim()||"help":text;
 }
 
+// Only normalize whole, direct requests. Leave advice, quoted commands,
+// explicit IDs, negation and recipients to the existing strict parsers.
+function conversational(input) {
+  if(/^(?:\/|slash )|["“”@;]|\b(?:not|never|don['’]?t|without|instead|pretend|example|explain|unless|if|or|then)\b/i.test(input))return input;
+  return input.replace(/\s+/g," ")
+    .replace(/^(?:(?:hey|okay|ok|please|um|uh)[, ]+)+/i,"")
+    .replace(/^(?:(?:can|could|would|will) you (?:please )?(?:just )?)(?=(?:give|enchant|add|apply|put) )/i,"")
+    .replace(/^(?:(?:can|could|may) i (?:please )?(?:get|have)|gimme|giev me|gve me|giv me|give me(?:,? (?:like|uh|um|just))?) /i,"give me ")
+    .replace(/^give me (?:a |one )?(?:stak|satck|stack) of /i,"give me a stack of ")
+    .replace(/^(?:enchat|enchnt|enchnat) /i,"enchant ")
+    .replace(/^(give me .*\bnotch),\s+(apples?)$/i,"$1 $2")
+    .replace(/^(enchant .+?),\s+((?:level )?(?:\d+|[ivx]+|one|two|three|four|five|six|seven|eight|nine|ten))$/i,"$1 $2")
+    .replace(/^(give me|enchant) (.+?)(?:,? please| for me)$/i,"$1 $2");
+}
+
 const namedAction=(kind,value,rule)=>({message:"brine control",action:{kind,value,...(rule?{rule}:{})}});
 const ruleKey=name=>name.replace(/^minecraft:/,"").replace(/[_ -]/g,"");
 function gameRule(text) {
@@ -315,7 +330,7 @@ function adviceSubject(text,focus) {
 export async function answer(input,canGive,agent,signal,lookup,{canControl=false,inventory,trace={},focus}={}) {
   trace.route="local";
   const denied=message=>{trace.reason="permission";return {message};};
-  input=addressedText(input);
+  input=conversational(addressedText(input));
   const info=await help(input,inventory);
   if(info){trace.kind="help";return info;}
   const reference=contextualRequest(input,focus);
@@ -323,7 +338,11 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
   const setting=control(input);
   if(setting)trace.kind=setting.action?.kind??"unsupported";
   if(setting)return setting.action && !canControl?denied("Enable commands in private singleplayer to change world settings."):setting;
-  const request=playerRequest(directPhrase(input));
+  const phrase=directPhrase(input);
+  if(/^(?:give me (?:some |more )?health|heal me|restore my health)(?: in mine ?craft)?$/.test(phrase)){
+    return {message:"For healing, try ‘give me regeneration for 10 seconds’. For extra hearts, try ‘give me health boost’."};
+  }
+  const request=playerRequest(phrase);
   if(request) {
     const action=request.action;
     trace.kind=action?.kind??"unsupported";
@@ -366,6 +385,7 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
     if(subject && !subject.id)return {message:"Point at a nearby block or hold the item and ask again."};
     if(subject)trace.subject=subject;
     const prompt=[
+      "If speech sounds garbled or unrelated, ask the player to repeat or clarify the Minecraft request. Never infer or execute an action from an uncertain transcription.",
       "You are brine, a Minecraft companion. Write your name in lowercase. Help the player inside their Minecraft modpack. Reply in a short sentence. You cannot inspect or edit the world, execute commands or access files.",
       supply?"Extract each exact item name phrase from the request, including the mod qualifier if spoken. Do not translate or invent item IDs. Return a separate entry for each item with a whole quantity and unit items or stacks. Preserve stack counts literally: two stacks means quantity 2, unit stacks. Never infer the stack limit. Default to one item. If any part is unclear return items=[] and ask for clarification. Never claim delivery.":"Use items=[] for every answer.",
       ...(subject?["The player's referenced subject is "+subject.id+" ("+subject.source+"). Give advice only. Do not claim to have made a change."]:[]),

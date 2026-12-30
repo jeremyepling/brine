@@ -4,7 +4,7 @@ In an enrolled profile, enter private singleplayer and wait for the **[brine]** 
 
 In chat type `@brine set the time to midnight` and press Enter. Only a leading, standalone address is captured. Capitalization is optional. `@Brine, take me home` and `@brine: help` both work. A mention in the middle of normal chat stays ordinary chat. With the client mod loaded, the leading address is reserved even when a request cannot run. Wait for brine's greeting before using it. On installations without the mod, an ordinary mention can be visible to others.
 
-For command input, `/brine` works with the same local host. Windows transcribes speech locally. Direct controls and simple supplies run locally. General questions and more complicated requests can send text to a private Codex session. See the [command inventory](command-inventory.md) for examples and limits. The standalone Creative lab retains its own `@brine` chat path.
+For command input, `/brine` works with the same local host. Windows desktop dictation handles speech locally by default. For English, the [optional Whisper pack](#local-english-speech) takes over when installed. Direct controls and simple supplies run locally. General questions and more complicated requests can send text to a private Codex session. See the [command inventory](command-inventory.md) for examples and limits. The standalone Creative lab retains its own `@brine` chat path.
 
 | Say or type after `@brine` | Result |
 | --- | --- |
@@ -92,8 +92,22 @@ Set the next shipped patch in `pack-client/version.txt`. The pack uses Gradle 9.
 
 The host accepts only a fresh pulse from an enrolled profile. During a hold it checks foreground Java identity and the current session. The launcher can use a JVM argument file. Session identity uses the active process ID and the companion's random session ID. Profile files are a trusted local boundary. Keep untrusted programs out of enrolled profiles. Responses expire in 15 seconds. No transcript in a pack file is interpreted as a command.
 
+## Imperfect requests
+
+Try “Can I have a stack of Notch apples?”, “Enchant with Efficiency five” or “Add Mending to this”. A Notch apple uses the live enchanted golden apple entry. Explicit item and enchantment IDs stay exact. Display names and spoken item names tolerate a single nearby letter error when only one match remains. Multiple matches still require a mod name or exact ID. The current registry determines every stack size and level limit. For “give me health”, brine offers regeneration and health boost as separate choices.
+
+## Local English speech
+
+The Windows x64 pack listener automatically uses local Whisper for English when installed. Run the following once from the checkout with PowerShell 7. This optional download is about 200 MB. It needs no API key.
+
+    ./scripts/Install-LocalSpeech.ps1
+
+Reopen the world after installing. Keep the game focused while holding F8 and until the answer arrives. The transcription status names the engine. The helper pipes the recording to a local [whisper.cpp CPU process](https://github.com/ggml-org/whisper.cpp/releases/tag/b5907) with a [quantized English small model](https://huggingface.co/ggerganov/whisper.cpp/blob/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.en-q5_1.bin) and a short Minecraft vocabulary prompt. It writes no audio files. The usual transcript journal and optional Codex processing of text still apply.
+
+Other languages, the separate lab and installations without this model keep Windows dictation. To switch back, close the game, rename the folder %LOCALAPPDATA%\brine\speech\whisper-b5907-small-en and reopen the game. A failed decode asks you to repeat. It never retries the same recording as a second action.
+
 ## Upgrades
 
-Close Minecraft before switching to 0.1.8. Install one brine client for your game and loader. Remove the prior worldstudio_menu jar from active mods. Workbench backs up the old jar in managed profiles. Restart the matching voice host and use @brine or /brine. The old /studio alias is retired. The host and client now exchange requests in the profile's brine directory. Never copy old pending requests into it.
+Close Minecraft before switching to 0.1.9. Install one brine client for your game and loader. Remove the prior worldstudio_menu jar from active mods. Workbench backs up the old jar in managed profiles. Restart the matching voice host and use @brine or /brine. The old /studio alias is retired. The host and client now exchange requests in the profile's brine directory. Never copy old pending requests into it.
 
 The local .brine/history journal stays in place. Existing player-specific worldstudio-places files remain readable. After a successful change the new brine-places file takes precedence. The original stays available for recovery. In the building lab, start brine.cmd and use @brine. The save WorldStudioLab and its authorized player WorldStudio retain their original identities.
