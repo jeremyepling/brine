@@ -25,6 +25,7 @@ final class PackClient {
     private volatile boolean ready;
     private Object world, avatar;
     private Exchange joining;
+    private QuestBridge guide;
     private long nextCheck;
     private boolean failed;
     private boolean showingRetry;
@@ -94,6 +95,7 @@ final class PackClient {
             current = null;
             retryOverlay(client, null);
             world = avatar = joining = null;
+            guide = null;
             ready = false;
             return;
         }
@@ -110,6 +112,7 @@ final class PackClient {
             var id = player.getUUID();
             var exchange = new Exchange(client.gameDirectory.toPath().resolve("brine"));
             joining = exchange;
+            guide = QuestBridge.open(client, exchange.session);
             server.execute(() -> {
                 var owner = server.getPlayerList().getPlayer(id);
                 var entered = new Session(exchange, server, owner, dimension);
@@ -131,6 +134,7 @@ final class PackClient {
         var session = current;
         long now = System.currentTimeMillis();
         if (session == null) return;
+        if (guide != null) guide.tick(client, now);
         try {
             var exchange = session.exchange;
             if (catalog != null) {

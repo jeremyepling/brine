@@ -1,5 +1,6 @@
 # Known limitations
 
+* **Riverside.** The quest adapter targets the 1.21.1 NeoForge Riverside profile and FTB Quests 2101.1.34. The host reports planned factory contents, not measured inventory in distant workshops. Open the guide in a private world. Pausing may postpone server confirmation. A server timeout cannot prove a change was rejected. Look at the updated FTB state before retrying.
 * **Retry timing.** The installed Codex app server exposes the wait duration in structured diagnostics. If their format changes, the overlay can still report a retryable rate limit without an estimate. The hotbar overlay shares Minecraft’s action bar with other mods. The countdown estimates the next attempt only.
 
 * **Pack requests.** Requires signed-in Codex even for simple gameplay commands. The [player snapshot](pack-voice.md#when-brine-asks-codex) covers standard inventory and container components. Proprietary storage can be invisible. Context is a point-in-time observation and may change while Codex replies.

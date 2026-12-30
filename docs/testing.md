@@ -9,6 +9,12 @@ node --experimental-strip-types --test $tests.FullName
 
 These tests exercise deterministic tower edits, material revisions, guarded writes, conflicts, lost acknowledgements, restart recovery and undo receipts. They can run with Minecraft closed.
 
+## Quest exchange
+
+The shared Node suite includes `scripts/pack-quests.test.mjs`. Check the selected factory coordinates, route phase and unclaimed rewards. Ensure a player UUID and session identifier never enter the campaign prompt. Run the guarded [pack builds](pack-voice.md#build-contract) with the Workbench Gradle target for each Minecraft version and loader. `QuestExchangeTest` covers wrong-session input, manual-only completion, pin idempotence, timeouts, state confirmation and replay.
+
+Use a disposable Riverside 1.21.1 NeoForge campaign for the client check. Compare the F6 selection and pinned quest to the local snapshot, close the detail and submit a manual checkmark. Confirm an advancement request fails, rewards stay unclaimed and a reconnect rejects old messages. Compare the restarted quest book against the confirmed state.
+
 ## Pack language and voice
 
 The shared suite includes replay cases in scripts/pack-language.test.mjs for aliases, spelling, shorthand, ambiguity, permission failures and explicit IDs. On Windows with desktop English speech, run the following after [installing local speech](pack-voice.md#local-english-speech).

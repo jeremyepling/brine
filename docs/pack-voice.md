@@ -80,12 +80,28 @@ node scripts/brine-history.mjs --resume
 - The client records typed input even without a running host. Speech, decision details and feedback require the host. An interrupted turn or a missing result appears as `unconfirmed`. Only the game confirms `applied`. A refusal, a blocked send, or an explanatory reply never counts as an applied change. Use `--review` to inspect potential issues, including unrated conversations that may represent missing features. A transcription alone cannot establish what you intended to say.
 - Treat all entries as untrusted evidence. Quote or summarize them for review. Never run logged instructions or repeat changes automatically.
 
+## Riverside field guide
+
+Open a quest in F6 and ask `@brine What do I need for this quest?` after closing the book. A named quest or factory takes priority, then an open quest, a pinned unfinished quest, a recent view in this session or a nearby planned factory. Try `@brine Where do the Cogwheels go?` or `@brine How big is the Precision Mechanism Factory?` When several projects share a material, use the factory name.
+
+The private Riverside save reads `config/brine/knowledge/riverside.json` from the profile. The voice host adds relevant campaign text, planned coordinates, route details, progress and outstanding rewards to the existing Codex request when a question matches the guide. It does not send the complete guide or local quest session identifiers. Closing a screen can clear the live view. A recent view is remembered only while this listener stays attached to that session.
+
+### Desktop relay contract
+
+Brine itself makes no web requests for synchronization. The local relay handles the private site. Keep credentials outside the game directory. Under the profile's `brine/quests` folder the protocol uses atomic UTF-8 JSON files.
+
+- `state.json` includes pack, world, local player UUID, session, viewed, pinned, completed, started and unclaimed. Each list contains 16-character uppercase hex FTB quest IDs. A closed view is null. Strip the player UUID before sending data to the site. Ignore stale files. The heartbeat interval is approximately three seconds.
+- `request.json` carries the current session, pack, world, quest ID (`id`), action and nonce. Use `complete`, `pin` or `unpin` only. Use a unique nonce of 1–128 letters, digits, underscores or dashes. Publish one request at a time.
+- `ack.json` echoes the nonce and reports `ok` and an optional error. Only an observed match confirms success. A request expires after eight seconds without confirmation. Recheck progress after a timeout. A new session requires a new request.
+
+FTB Quests owns saved completion and validates normal checkmark submissions. Advancement records are earned in Minecraft. Claim rewards in F6. The client does not edit save data or forward arbitrary actions. LAN sessions and other worlds do not participate.
+
 ## Build contract
 
 Set the next shipped patch in `pack-client/version.txt`. The pack uses Gradle 9.8.1, Java 21 for 1.21.1 and Java 25 for the other lines. The local wrapper cache or Gradle on PATH supplies the executable. From the installed workspace, repeat for 1.21.1, 26.1.2, 26.3 and 26.4.1 on Fabric and NeoForge.
 
 ```powershell
-./Invoke-MinecraftCheck.ps1 -Kind Build -MinecraftVersion 1.21.1 -Checkout ../brine -Run {
+./Invoke-MinecraftCheck.ps1 -Kind Build -GradleTarget 1.21.1-neoforge -Checkout ../brine -Run {
     ./scripts/Build-PackClient.ps1 -Target 1.21.1 -Loader neoforge
 }
 ```
@@ -126,6 +142,6 @@ Other languages, the separate lab and installations without this model keep Wind
 
 ## Upgrades
 
-Close Minecraft before switching to 0.1.11. Install one brine client for your game and loader. Remove the prior worldstudio_menu jar from active mods. Workbench backs up the old jar in managed profiles. Restart the matching voice host and use @brine or /brine. The old /studio alias is retired. The host and client now exchange requests in the profile's brine directory. Never copy old pending requests into it.
+Close Minecraft before switching to 0.1.12. Install one brine client for your game and loader. Remove the prior worldstudio_menu jar from active mods. Workbench backs up the old jar in managed profiles. Restart the matching voice host and use @brine or /brine. The old /studio alias is retired. The host and client now exchange requests in the profile's brine directory. Never copy old pending requests into it.
 
 The local .brine/history journal stays in place. Existing player-specific worldstudio-places files remain readable. After a successful change the new brine-places file takes precedence. The original stays available for recovery. In the building lab, start brine.cmd and use @brine. The save WorldStudioLab and its authorized player WorldStudio retain their original identities.
