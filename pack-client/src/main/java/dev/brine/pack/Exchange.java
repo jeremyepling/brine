@@ -155,6 +155,28 @@ final class Exchange {
         return r;
     }
 
+    // Read-only status is independent of the single-use command/reply queue.
+    private record Retry(UUID session, long time, long retryAt, long deadline) {}
+
+    String retryNotice(long now) {
+        var file = directory.resolve("retry-" + session + ".json");
+        try {
+            if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) > 1024) return null;
+            var r = JSON.fromJson(Files.readString(file), Retry.class);
+            if (r == null || !session.equals(r.session) || r.time < now - 3000 || r.time > now + 1000 ||
+                r.deadline <= now || r.deadline > now + 91_000 || r.retryAt < 0 || r.retryAt > now + 86_400_000)
+                return null;
+            String prefix = "[brine] Codex rate limited. ";
+            if (r.retryAt == 0) return prefix + "Waiting to retry.";
+            if (r.retryAt <= now) return null;
+            long seconds = (r.retryAt - now + 999) / 1000;
+            return prefix + (r.retryAt >= r.deadline ? "Retry in " + seconds + "s exceeds timeout."
+                : "Retrying in " + seconds + "s.");
+        } catch (IOException | RuntimeException ignored) {
+            return null; // A missing or malformed status must never block a real reply.
+        }
+    }
+
     Reply poll(long now) throws IOException {
         Reply reply = claim("reply.json", Reply.class);
         if (reply == null || !session.equals(reply.session) || reply.id == null ||

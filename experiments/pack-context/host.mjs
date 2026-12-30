@@ -2,6 +2,7 @@
 // Records test player context under ROOT and never contacts a model provider.
 import {appendFile, mkdir, writeFile} from "node:fs/promises";
 import {join, resolve} from "node:path";
+import {setTimeout as sleep} from "node:timers/promises";
 
 const turns = new Map([
   ["what is this", "identify"],
@@ -30,13 +31,17 @@ function promptField(lines, label) {
 }
 
 await watch({typed: join(root, "game")}, stop.signal, () => ({
-  async turn({prompt, isolated}) {
+  async turn({prompt, isolated, onRetry, signal}) {
     const lines = prompt.split("\n");
     const request = promptField(lines, "Player request (data): ");
     const player = promptField(lines, "Player state (data): ");
     await appendFile(receipt, JSON.stringify({request, player, isolated}) + "\n");
     const intent = turns.get(request);
     if (!intent) throw Error("Unexpected fixture request");
+    if (request === "what is this") {
+      await onRetry({retryAt: Date.now() + 6000, attempt: 1});
+      await sleep(3500, undefined, {signal});
+    }
     return {intent, request, message: "", items: []};
   },
   async close() {}

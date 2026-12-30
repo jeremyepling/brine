@@ -18,6 +18,12 @@ The shared suite includes replay cases in scripts/pack-language.test.mjs for ali
 
 The second test routes identical synthesized audio through Windows and Whisper, then exercises the real parser against a small fixed registry. Count expected decisions, including clarification for ambiguous healing requests. Whisper gets Minecraft vocabulary hints. A silent sample must produce no command. No microphone, speakers or Minecraft world are used. For live testing, try a short F8 request such as “Where am I?” and compare the latest voice transcript with the actual words spoken.
 
+### Rate limit notification
+
+Run `node --test scripts/retry-notice.test.mjs` to check both event orderings, missing timing, cancellation and terminal failure. The shared Java tests check time rounding, stale statuses, session changes and independence from the reply queue. In the protected typed fixture below, a simulated first-turn wait triggers a six-second countdown. The test samples the Minecraft overlay, requires a decrease and checks that the first reply clears it. No countdown line should enter chat or the request journal.
+
+A separate loopback check used Codex CLI 0.180.0-alpha.5.1 with a temporary home and synthetic responses. An HTTP 429 with a three-second Retry-After followed by success yielded three, two and one seconds in the status file, one resolved action and no remaining status. No provider account or game world was used for that check.
+
 ### Matching evaluation
 
 The [paired evaluation](command-comparison.md) separates model decisions from local validation. The pack listener and live smoke test both use GPT-6.2 Sol on low reasoning. The protected 1.21.1 NeoForge typed test uses `experiments/pack-context/host.mjs` with a recording test double. Follow `scripts/check-pack-context.py` to verify the six isolated prompts, inventory, equipment, shulker contents, stats, XP, stale-hand rejection and recovery. Keep its temporary recordings outside Git.

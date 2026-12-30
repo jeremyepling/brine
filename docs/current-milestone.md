@@ -1,5 +1,9 @@
 # Milestone 3 — Artistic intelligence
 
+## brine 0.1.11 • Codex retry notice
+
+Typed and voice requests show a [rate limit countdown](pack-voice.md#rate-limit-countdown) above the hotbar. The existing Codex client owns retries. The pack keeps the status separate from gameplay results.
+
 ## brine 0.1.10 • Context for every pack request
 
 [Sol Low](pack-voice.md#when-brine-asks-codex) interprets chat and dictation with a fresh private-world snapshot. Validate the proposed action locally, preserve explicit references and leave the world unchanged on cancellation, ambiguity or lost authority. [Model comparison](command-comparison.md)

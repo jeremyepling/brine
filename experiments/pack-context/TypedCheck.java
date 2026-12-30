@@ -10,13 +10,16 @@ package fixture;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
@@ -44,6 +47,11 @@ public final class TypedCheck {
     private static final BlockPos TABLE = new BlockPos(0, 202, 3);
     private static final String NAME = "Brine context source";
     private static final String GRANT_HELD = "give me another stack of what I am holding";
+    private static final String RETRY_PREFIX = "[brine] Codex rate limited.";
+    private static final Pattern RETRY_NOTICE =
+        Pattern.compile(Pattern.quote(RETRY_PREFIX) + " Retrying in ([1-6])s\\.");
+    private static final Field OVERLAY_TEXT = guiField("overlayMessageString");
+    private static final Field OVERLAY_TICKS = guiField("overlayMessageTime");
     private static final String[] PROMPTS = {
         "what is this",
         "what am I holding",
@@ -58,6 +66,9 @@ public final class TypedCheck {
     private int turn;
     private int warmupTicks;
     private int closingTicks;
+    private int retrySeconds;
+    private int retrySamples;
+    private long firstReplySeen;
     private long submitted;
     private ChatScreen chat;
     private String requestId;
@@ -97,6 +108,7 @@ public final class TypedCheck {
             return;
         }
         if (!setupDone) return;
+        boolean retryVisible = observeRetry(client);
 
         if (checking) {
             if (!checked) return;
@@ -139,6 +151,14 @@ public final class TypedCheck {
             if (client.level.getGameTime() % 4 != 0) return;
             pollOutcome();
             if (requestId == null) return;
+            if (turn == 0) {
+                check(retrySamples >= 2, "Expected the first turn's retry countdown to decrease above the hotbar");
+                if (firstReplySeen == 0) firstReplySeen = System.nanoTime();
+                check(System.nanoTime() - firstReplySeen < TimeUnit.MILLISECONDS.toNanos(1500),
+                    "The retry overlay did not clear after the first reply");
+                if (retryVisible) return;
+                System.out.println("CONTEXT_RETRY_CLEARED");
+            }
             checking = true;
             int completed = turn;
             onServer(server, playerId, player -> {
@@ -153,6 +173,40 @@ public final class TypedCheck {
         if (!client.player.getMainHandItem().is(Items.ENDER_PEARL)) return;
         chat = new ChatScreen("@brine " + PROMPTS[turn]);
         client.setScreen(chat);
+    }
+
+    private boolean observeRetry(Minecraft client) {
+        String message;
+        try {
+            var line = (Component) OVERLAY_TEXT.get(client.gui);
+            if (line == null || OVERLAY_TICKS.getInt(client.gui) <= 0) return false;
+            message = line.getString();
+        } catch (IllegalAccessException error) {
+            throw new IllegalStateException("Could not read the 1.21.1 overlay", error);
+        }
+        if (!message.startsWith(RETRY_PREFIX)) return false;
+        check(turn == 0 && submitted != 0, "Retry overlay survived beyond the first request");
+        var match = RETRY_NOTICE.matcher(message);
+        check(match.matches(), "Unexpected retry overlay text: " + message);
+        int seconds = Integer.parseInt(match.group(1));
+        if (seconds != retrySeconds) {
+            check(retrySeconds == 0 ? seconds == 6 : seconds < retrySeconds, "Retry countdown advanced");
+            retrySeconds = seconds;
+            retrySamples++;
+            System.out.println("CONTEXT_RETRY_SECONDS " + seconds);
+        }
+        return true;
+    }
+
+    // The disposable ModDev client uses Mojang's 1.21.1 field names.
+    private static Field guiField(String name) {
+        try {
+            var field = Gui.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Could not resolve the 1.21.1 overlay field " + name, error);
+        }
     }
 
     private void pollOutcome() {

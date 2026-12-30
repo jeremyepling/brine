@@ -267,7 +267,7 @@ export async function readPlayer(root,session,signal){
   }finally{await rm(tmp,{force:true});}
 }
 
-export async function matchCommand(text,agent,signal,{subject,reference,player,isolated=true}={}){
+export async function matchCommand(text,agent,signal,{subject,reference,player,onRetry,isolated=true}={}){
   const prompt=[
     "You are brine, a Minecraft companion. Match this one typed or dictated request to the catalog. Correct typos and interpret casual Minecraft language. Do not execute anything or claim success.",
     "For an unambiguous direct instruction, return intent and a short English request in the example grammar. Preserve words where possible, fixing spelling. Never use slash commands. Keep quantities, units, levels, targets, polarity, and mod and place names. For give, fill items with exact item phrases as spoken, including any mod qualifiers, and literal quantities and units. Default quantity is one. Never invent IDs. Otherwise items=[].",
@@ -282,7 +282,7 @@ export async function matchCommand(text,agent,signal,{subject,reference,player,i
     ]:[]),
     "Player request (data): "+JSON.stringify(text)
   ].join("\n");
-  const result=await agent.turn({prompt,schema,signal,isolated,onProgress:()=>{}});
+  const result=await agent.turn({prompt,schema,signal,isolated,onRetry,onProgress:()=>{}});
   signal?.throwIfAborted();
   return result;
 }
@@ -518,7 +518,7 @@ function adviceSubject(text,focus) {
 
 // Resolve equipment and contextual references at submission time. Neither a
 // local match nor a provider reply can independently dispatch an edit.
-export async function answer(input,canGive,agent,signal,lookup,{canControl=false,inventory,trace={},focus,player}={}) {
+export async function answer(input,canGive,agent,signal,lookup,{canControl=false,inventory,trace={},focus,player,onRetry}={}) {
   trace.route=agent?"codex":"local";
   input=conversational(addressedText(input));
   const options={canControl,inventory,focus};
@@ -537,10 +537,14 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
   };
   let result;
   try{
-    result=await matchCommand(input,agent,signal,{subject,reference,player});
+    result=await matchCommand(input,agent,signal,{subject,reference,player,onRetry});
     signal?.throwIfAborted();
   }catch(error){
     if(signal?.aborted)throw error;
+    if(error?.code==="CODEX_RATE_LIMIT"){
+      trace.reason="rate_limit";
+      return {message:"Codex is still rate limited. No changes made. Try again later."};
+    }
     trace.reason="unavailable";
     return {message:"Codex is unavailable. Nothing changed. Check your connection and sign-in, then try again."};
   }
@@ -836,6 +840,45 @@ const ratings=new Map([
   ["remember this as a problem","problem"]
 ]);
 
+// Only the current request may refresh this short-lived HUD status. Serialize
+// writes and cleanup separately from reply.json so no progress can become a result.
+export function retryDisplay(root,session,signal,deadline) {
+  const dir=join(root,"brine"),file=join(dir,"retry-"+session+".json");
+  let timer,closed=false,work=Promise.resolve(),limited=false;
+  function clear(){
+    clearInterval(timer);
+    timer=undefined;
+    work=work.then(()=>rm(file,{force:true})).catch(()=>{});
+  }
+  function close(){
+    if(!closed && limited)clear();
+    closed=true;
+    signal.removeEventListener("abort",close);
+    return work;
+  }
+  signal.addEventListener("abort",close,{once:true});
+  function onRetry({retryAt}){
+    if(closed || signal.aborted)return;
+    limited=true;
+    clearInterval(timer);
+    const at=Number.isSafeInteger(retryAt)?retryAt:0;
+    const refresh=()=>{
+      if(Date.now()>=deadline || (at && Date.now()>=at)){clear();return;}
+      work=work.then(async()=>{
+        if(closed || signal.aborted)return;
+        const tmp=join(dir,randomUUID()+".tmp");
+        try{
+          await writeFile(tmp,JSON.stringify({session,time:Date.now(),retryAt:at,deadline}),{flag:"wx"});
+          if(!closed && !signal.aborted)await rename(tmp,file);
+        }finally{await rm(tmp,{force:true});}
+      }).catch(()=>{}); // A missing HUD must not prevent completion.
+    };
+    timer=setInterval(refresh,1000);
+    refresh();
+  }
+  return {onRetry,close,get limited(){return limited;}};
+}
+
 async function attach(root,key,h,agent) {
   const directory=join(stateRoot,key);
   await mkdir(directory,{recursive:true});
@@ -893,18 +936,23 @@ async function attach(root,key,h,agent) {
     previous=id;
     turn=new AbortController();
     const trace={route:"codex"};
-    const signal=AbortSignal.any([abort.signal,turn.signal,AbortSignal.timeout(90000)]);
+    const timeout=90000;
+    const signal=AbortSignal.any([abort.signal,turn.signal,AbortSignal.timeout(timeout)]);
+    const display=retryDisplay(root,h.session,signal,Date.now()+timeout);
     try{
       const focus=typedId?typedFocus:auth.focus;
       const state=auth.context?.version?await readPlayer(root,h,signal):undefined;
       const player=playerContext(state,focus,auth.context);
       const reply=await answer(text,auth.canGive===true,agent,signal,
-        cancel=>liveCatalog(root,h,cancel,true),{canControl:auth.canControl===true,inventory:()=>commands(root,h),trace,focus,player});
+        cancel=>liveCatalog(root,h,cancel,true),{canControl:auth.canControl===true,inventory:()=>commands(root,h),trace,focus,player,onRetry:display.onRetry});
+      await display.close();
       signal.throwIfAborted();
       await respond(reply,trace,signal);
     }catch(e){
       const status=abort.signal.aborted?"interrupted":turn.signal.aborted?"cancelled":signal.aborted?"timeout":"error";
-      const message=status==="cancelled"?"Request cancelled.":"I couldn't complete the request. Check the local voice host and Codex sign-in.";
+      await display.close();
+      const message=status==="cancelled"?"Request cancelled.":
+        status==="timeout" && display.limited?"Codex rate limit wait timed out. No changes made. Try again later.":"I couldn't complete the request. Check the local voice host and Codex sign-in.";
       if(!trace.recorded)await log("decision",{route:trace.route,kind:trace.kind??"no_action",profileKey:key,planned:false});
       await finish(status,message);
       if(!abort.signal.aborted)await send({message});

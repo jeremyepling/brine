@@ -5,7 +5,8 @@ fixture in experiments/pack-context/TypedCheck.java and a copy of the authorized
 Survival saves/playtest baseline. Install the current pack client and run
 node experiments/pack-context/host.mjs ROOT for the private typed profile.
 Give the JVM BRINE_HISTORY_DIR=ROOT/history and save the guarded launcher
-output to ROOT/typed-client.log. Keep all captures and saves private.
+output to ROOT/typed-client.log. The test host simulates a single model rate
+limit during the first request. Keep all captures and saves private.
 
 From the checkout run python -B scripts/check-pack-context.py ROOT.
 """
@@ -72,6 +73,16 @@ def check_client(root, log):
                 f"Missing server check for turn {index}")
         ids.append(nonce)
     require(len(set(ids)) == len(PROMPTS), "Each turn needs a distinct journal request ID")
+    countdown = list(re.finditer(r"^CONTEXT_RETRY_SECONDS ([1-6])$", launcher, re.MULTILINE))
+    seconds = [int(marker.group(1)) for marker in countdown]
+    clear = list(re.finditer(r"^CONTEXT_RETRY_CLEARED$", launcher, re.MULTILINE))
+    require(len(seconds) >= 2 and seconds[0] == 6
+            and all(before > after for before, after in zip(seconds, seconds[1:])),
+            "Expected the retry overlay to start at six seconds and count down")
+    require(len(clear) == 1
+            and launcher.index(f"CONTEXT_SUBMITTED 1 @brine {PROMPTS[0]}") < countdown[0].start()
+            and countdown[-1].end() < clear[0].start() < launcher.index(f"CONTEXT_VERIFIED 1 {ids[0]}"),
+            "The retry overlay must appear during the first request and clear after its reply")
     submitted = launcher.index(f"CONTEXT_SUBMITTED 4 @brine {PEARL_PROMPT}")
     swapped = launcher.find("CONTEXT_SWITCHED slot=1")
     verified = launcher.index(f"CONTEXT_VERIFIED 4 {ids[3]}")
@@ -219,14 +230,16 @@ def verify(root):
     check_player_context(root)
     replies = check_history(root, ids)
     chat = [line for line in log.splitlines() if "[CHAT]" in line or "[Not Secure]" in line]
+    require(not any("Codex rate limited." in line for line in chat),
+            "The above-hotbar retry notice reached chat")
     require(not any("@brine " + prompt.lower() in line.lower() for prompt in PROMPTS for line in chat),
             "An addressed Brine message reached public chat")
     hud = [line.split("[brine] ", 1)[1] for line in chat if "[brine] " in line]
     turn_replies = [message for message in hud if message in replies]
     require(turn_replies == replies, "Expected exactly one visible reply in the HUD for each private turn")
     check_save(root)
-    print("BRINE CONTEXT VERIFIED: six typed Codex turns with fresh player state, separate crosshair and hand, "
-          "table recipe, stale refusal, private journal, and exact grants with original equipment saved")
+    print("BRINE CONTEXT VERIFIED: six typed Codex turns, a transient retry countdown, fresh player state, "
+          "separate crosshair and hand, table recipe, stale refusal, private journal, and exact grants saved")
 
 
 if __name__ == "__main__":

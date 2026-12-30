@@ -1,5 +1,7 @@
 # Known limitations
 
+* **Retry timing.** The installed Codex app server exposes the wait duration in structured diagnostics. If their format changes, the overlay can still report a retryable rate limit without an estimate. The hotbar overlay shares Minecraft’s action bar with other mods. The countdown estimates the next attempt only.
+
 * **Pack requests.** Requires signed-in Codex even for simple gameplay commands. The [player snapshot](pack-voice.md#when-brine-asks-codex) covers standard inventory and container components. Proprietary storage can be invisible. Context is a point-in-time observation and may change while Codex replies.
 
 * **Voice and imprecise wording.** Local Whisper is optional and English-only on Windows x64. It adds a model load and CPU inference after each hold. Short names and unclear commands can still need clarification. A journal transcript cannot establish the original spoken words. The earlier standalone installer requires a new build to pick up host changes.

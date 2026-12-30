@@ -27,6 +27,13 @@ final class PackClient {
     private Exchange joining;
     private long nextCheck;
     private boolean failed;
+    private boolean showingRetry;
+
+    private void retryOverlay(Minecraft client, String notice) {
+        if (notice == null && !showingRetry) return;
+        ScreenState.overlay(client, notice == null ? Component.empty() : Component.literal(notice));
+        showingRetry = notice != null;
+    }
     private final Function<String, String> modName;
     private final LiveFocus focus;
     private LiveCatalog catalog;
@@ -85,11 +92,13 @@ final class PackClient {
             pending = null;
             catalog = null;
             current = null;
+            retryOverlay(client, null);
             world = avatar = joining = null;
             ready = false;
             return;
         }
         if (client.level != world || player != avatar) {
+            retryOverlay(client, null);
             var level = client.level;
             world = level;
             avatar = player;
@@ -133,6 +142,7 @@ final class PackClient {
             }
             if (nextCheck > now) return;
             nextCheck = now + 500;
+            retryOverlay(client, ready ? exchange.retryNotice(now) : null);
             exchange.publish(new Exchange.Heartbeat(exchange.session, ProcessHandle.current().pid(), now,
                 ready, player.isCreative(), exchange.canGive, player.getScoreboardName(), exchange.canControl, context(client, session), ready ? focus.capture(client) : null));
             server.execute(() -> { if (current == session) refresh(session); });

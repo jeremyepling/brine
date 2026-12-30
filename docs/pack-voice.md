@@ -108,6 +108,12 @@ Try “What do I have in my shulker boxes?”, “How much XP until my next leve
 
 Codex proposes an intent and wording. Brine compares resolved actions, checks registry IDs, stack sizes, item targets, levels and permissions, and asks if the plans disagree. No generated slash commands are executed. The integrated server checks authority again. [Comparison of 60 requests](command-comparison.md)
 
+## Rate limit countdown
+
+If Codex needs to wait, look above the hotbar for **[brine] Codex rate limited. Retrying in 12s.** The number counts down to the next attempt. The answer can take longer. You can keep playing, or say or type `@brine cancel`. There is no need to repeat the request. A second rate limit can start another countdown.
+
+If Codex supplies no delay, brine shows **Waiting to retry.** When the retry would be too late for the 90-second request window, the notice flags that limit. Closing the world, cancelling or receiving the answer ends the notice. Switching away from gameplay temporarily hides the overlay. The separate building lab uses its progress messages.
+
 ## Local English speech
 
 The Windows x64 pack listener automatically uses local Whisper for English when installed. Run the following once from the checkout with PowerShell 7. This optional download is about 200 MB. It needs no API key.
@@ -120,6 +126,6 @@ Other languages, the separate lab and installations without this model keep Wind
 
 ## Upgrades
 
-Close Minecraft before switching to 0.1.10. Install one brine client for your game and loader. Remove the prior worldstudio_menu jar from active mods. Workbench backs up the old jar in managed profiles. Restart the matching voice host and use @brine or /brine. The old /studio alias is retired. The host and client now exchange requests in the profile's brine directory. Never copy old pending requests into it.
+Close Minecraft before switching to 0.1.11. Install one brine client for your game and loader. Remove the prior worldstudio_menu jar from active mods. Workbench backs up the old jar in managed profiles. Restart the matching voice host and use @brine or /brine. The old /studio alias is retired. The host and client now exchange requests in the profile's brine directory. Never copy old pending requests into it.
 
 The local .brine/history journal stays in place. Existing player-specific worldstudio-places files remain readable. After a successful change the new brine-places file takes precedence. The original stays available for recovery. In the building lab, start brine.cmd and use @brine. The save WorldStudioLab and its authorized player WorldStudio retain their original identities.
