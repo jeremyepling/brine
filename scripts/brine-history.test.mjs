@@ -56,12 +56,12 @@ test("voice and host records handle pause, bad lines, unrelated files and unavai
   assert.equal(await journal(session,id,"request",{text:"discard"}),false);
 });
 
-test("journal whitelists action details and distinguishes Codex from direct controls",async()=>{
+test("journal whitelists action details and records Codex for direct controls",async()=>{
   const trace={},signal=new AbortController().signal;
-  const agent={turn:async()=>({message:"An answer.",items:[]})};
+  const agent={turn:async({prompt})=>prompt.includes('data): "repair this"')?{intent:"repair",request:"repair this"}:{intent:"conversation",message:"An answer.",items:[]}};
   const ask=text=>answer(text,true,agent,signal,async()=>({held:randomUUID()}),{trace,canControl:true});
   const repair=decision(await ask("repair this"),trace,"test");
-  assert.equal(repair.route,"local");
+  assert.equal(repair.route,"codex");
   assert.equal(repair.kind,"repair");
   assert.equal("held" in repair,false);
   assert.equal(decision(await ask("what is a creeper"),trace,"test").route,"codex");

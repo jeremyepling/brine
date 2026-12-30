@@ -4,7 +4,7 @@ import {mkdtemp,readFile,writeFile,rm,mkdir} from "node:fs/promises";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {randomUUID} from "node:crypto";
-import {answer,heartbeat,post,liveCatalog} from "./pack-voice.mjs";
+import {answer,heartbeat,post,liveCatalog,readPlayer} from "./pack-voice.mjs";
 
 const stone={itemId:"minecraft:stone",mod:"Minecraft",name:"Stone",maxStack:64};
 const gear={itemId:"create:precision_mechanism",mod:"Create",name:"Precision Mechanism",maxStack:64};
@@ -64,7 +64,7 @@ test("the planner supplies spoken phrases and units only, all items resolve befo
   const names=[{name:"precision mechanisms",quantity:1,unit:"stacks"},{name:"ender pearls",quantity:20,unit:"items"}];
   const agent={turn:async({prompt})=>{
     assert.doesNotMatch(prompt,/create:precision_mechanism/);
-    return {message:"Request",items:names};
+    return {intent:"give",request:"give me a stack of precision mechanisms and twenty ender pearls",message:"Request",items:names};
   }};
   const request=rows=>ask("Give me a stack of precision mechanisms and twenty ender pearls.",rows,agent);
   assert.deepEqual((await request(catalog)).items,[stack(gear),stack(pearl),stack(pearl,4)]);
@@ -80,7 +80,7 @@ test("the planner supplies spoken phrases and units only, all items resolve befo
 
 test("a spoken conjunction within a single item stays part of its name",async()=>{
   const item={...tool,name:"Flint and Steel",itemId:"minecraft:flint_and_steel",mod:"Minecraft"};
-  const agent={turn:async()=>({message:"",items:[{name:item.name,quantity:1,unit:"items"}]})};
+  const agent={turn:async()=>({intent:"give",request:"give me a flint and steel",message:"",items:[{name:item.name,quantity:1,unit:"items"}]})};
   assert.deepEqual((await ask("Give me a flint and steel.",[item],agent)).items,[stack(item)]);
 });
 
@@ -132,4 +132,28 @@ test("profile mail is scoped to the original session, process, readiness and cur
   assert.equal(reply.session,h.session);
   assert.equal(reply.message,"a");
   assert.match(reply.id,/^[a-f0-9-]{36}$/);
+});
+
+test("read-only player state ignores stale responses and consumes only this request",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"brine-player-")),dir=join(root,"brine");
+  t.after(()=>rm(root,{force:true,recursive:true}));
+  await mkdir(dir);
+  const h={pid:77,session:randomUUID(),ready:true,time:Date.now(),creative:false,canGive:false};
+  const save=(name,data)=>writeFile(join(dir,name+".json"),JSON.stringify(data));
+  await save("heartbeat",h);
+  await save("player",{...h,id:randomUUID(),player:{level:99}});
+  const pending=readPlayer(root,h,AbortSignal.timeout(4000));
+  const request=join(dir,"player-request.json");
+  let id;
+  for(let i=0;i<100 && !id;i++){
+    await new Promise(resolve=>setTimeout(resolve,10));
+    id=await readFile(request,"utf8").then(text=>JSON.parse(text).id).catch(()=>null);
+  }
+  assert.ok(id);
+  await new Promise(resolve=>setTimeout(resolve,110));
+  await save("player",{...h,id,time:Date.now(),player:{level:7}});
+  assert.deepEqual(await pending,{level:7});
+  await assert.rejects(readFile(join(dir,"player.json")),{code:"ENOENT"});
+  await save("heartbeat",{...h,session:randomUUID()});
+  await assert.rejects(readPlayer(root,h,AbortSignal.timeout(3000)),/session changed/);
 });

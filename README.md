@@ -15,6 +15,8 @@ brine is a local creative lab for **Minecraft Java 26.3 on Fabric**. It connects
 
 Point at a block and ask `@brine what is this?`, `@brine how do I make one of those?` or `@brine give me another stack of these`. [Brine checks the crosshair first, then your main hand.](docs/pack-voice.md#point-or-hold)
 
+**Pack 0.1.10** sends each gameplay request and a bounded [player snapshot](docs/pack-voice.md#when-brine-asks-codex) to GPT-6.2 Sol with low reasoning. Ask how much XP you need to level up or what is inside a carried shulker box. The listener needs Codex sign-in.
+
 Starting with 0.1.6, brine keeps a [30-day local activity journal](docs/pack-voice.md#activity-journal) across private worlds. Try `@brine that was wrong` immediately after a mistake. You can pause the journal across profiles.
 
 In Riverside or another enrolled Modrinth profile, enter private singleplayer. Open chat and try `@brine where am I?` or `@brine help`. The companion handles a leading mention locally instead of sending it to Minecraft chat. The /brine command works too.

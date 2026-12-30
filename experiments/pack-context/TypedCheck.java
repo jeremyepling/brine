@@ -1,8 +1,8 @@
 // Copy to src/main/java/fixture/TypedCheck.java in a disposable NeoForge 1.21.1
-// ModDev project and register the typedcheck client mod. Use the Brine 0.1.7
+// ModDev project and register the typedcheck client mod. Use the current Brine
 // jar in ROOT/game/mods, with the authorized Survival baseline in saves/playtest.
 // Launch with --quickPlaySingleplayer playtest via Workbench ScriptedClient,
-// sharing ROOT/history as BRINE_HISTORY_DIR with the matching typed host.
+// sharing ROOT/history as BRINE_HISTORY_DIR with experiments/pack-context/host.mjs.
 // The fixture edits only its copied world and closes it after the six turns.
 // Verify the closed run with python -B scripts/check-pack-context.py ROOT.
 package fixture;
@@ -12,6 +12,7 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -22,8 +23,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.LevelResource;
@@ -194,6 +198,14 @@ public final class TypedCheck {
         return source;
     }
 
+    private static ItemStack supplies() {
+        var box = new ItemStack(Items.BLUE_SHULKER_BOX);
+        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(
+            ItemStack.EMPTY, new ItemStack(Items.DIAMOND, 4), new ItemStack(Items.TORCH, 17)
+        )));
+        return box;
+    }
+
     private static void prepare(ServerPlayer player) {
         check(player.level().dimension() == Level.OVERWORLD && player.hasPermissions(2)
             && !player.isCreative() && !player.isSpectator(), "Expected authorized Overworld Survival");
@@ -208,11 +220,27 @@ public final class TypedCheck {
         }
         player.level().setBlockAndUpdate(TABLE, Blocks.CRAFTING_TABLE.defaultBlockState());
         player.connection.teleport(.5, 201, .5, 0, 0);
+        var server = player.getServer();
+        server.setDifficulty(Difficulty.NORMAL, true);
+        server.getGameRules().getRule(GameRules.RULE_NATURAL_REGENERATION).set(false, server);
+        player.setHealth(14);
+        player.getFoodData().setFoodLevel(13);
+        player.getFoodData().setSaturation(3);
+        player.setExperienceLevels(7);
+        player.setExperiencePoints(5);
+        player.totalExperience = 96;
         var inventory = player.getInventory();
         inventory.clearContent();
         inventory.selected = 0;
         inventory.setItem(0, original());
         inventory.setItem(1, new ItemStack(Items.STICK));
+        inventory.setItem(11, supplies());
+        inventory.setItem(14, new ItemStack(Items.CARROT, 7));
+        inventory.setItem(36, new ItemStack(Items.LEATHER_BOOTS));
+        inventory.setItem(37, new ItemStack(Items.GOLDEN_LEGGINGS));
+        inventory.setItem(38, new ItemStack(Items.CHAINMAIL_CHESTPLATE));
+        inventory.setItem(39, new ItemStack(Items.IRON_HELMET));
+        inventory.setItem(40, new ItemStack(Items.SHIELD));
         inventory.setChanged();
         player.inventoryMenu.broadcastChanges();
     }
@@ -233,6 +261,13 @@ public final class TypedCheck {
                 case 1 -> new ItemStack(Items.STICK);
                 case 2 -> completed >= 4 ? new ItemStack(Items.ENDER_PEARL, 16) : ItemStack.EMPTY;
                 case 3 -> completed >= 5 ? new ItemStack(Items.CRAFTING_TABLE, 3) : ItemStack.EMPTY;
+                case 11 -> supplies();
+                case 14 -> new ItemStack(Items.CARROT, 7);
+                case 36 -> new ItemStack(Items.LEATHER_BOOTS);
+                case 37 -> new ItemStack(Items.GOLDEN_LEGGINGS);
+                case 38 -> new ItemStack(Items.CHAINMAIL_CHESTPLATE);
+                case 39 -> new ItemStack(Items.IRON_HELMET);
+                case 40 -> new ItemStack(Items.SHIELD);
                 default -> ItemStack.EMPTY;
             };
             var stack = inventory.getItem(slot);

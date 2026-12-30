@@ -7,7 +7,7 @@ const hand={kind:"item",id:"minecraft:ender_pearl",itemId:"minecraft:ender_pearl
 const target={kind:"block",id:"example:beam",itemId:"example:beam_item",name:"Beam",mod:"Example",maxStack:32,x:7,y:10,z:-8,face:"east"};
 const ground={...target,id:"minecraft:andesite",itemId:"minecraft:andesite",name:"Andesite",mod:"Minecraft",face:"up"};
 const view={hand,target,ground,facing:"south"};
-const ask=(text,focus=view,canGive=true,trace={},agent={turn:()=>assert.fail("unexpected agent turn")})=>
+const ask=(text,focus=view,canGive=true,trace={},agent=null)=>
   answer(text,canGive,agent,new AbortController().signal,()=>assert.fail("unexpected catalog request"),{trace,focus});
 
 test("all ambiguous references prefer crosshair, then hand, even when requesting more",async()=>{

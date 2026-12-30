@@ -1,5 +1,7 @@
 # Known limitations
 
+* **Pack requests.** Requires signed-in Codex even for simple gameplay commands. The [player snapshot](pack-voice.md#when-brine-asks-codex) covers standard inventory and container components. Proprietary storage can be invisible. Context is a point-in-time observation and may change while Codex replies.
+
 * **Voice and imprecise wording.** Local Whisper is optional and English-only on Windows x64. It adds a model load and CPU inference after each hold. Short names and unclear commands can still need clarification. A journal transcript cannot establish the original spoken words. The earlier standalone installer requires a new build to pick up host changes.
 
 * **Inventory.** Supplies are limited to the current Creative lab player, twelve plain stacks and empty slots. No merging, item components, targeted grants to others or inventory undo. Registry and space checks precede delivery. Minecraft enforces each item's actual stack limit at write time. An interrupted batch can leave earlier stacks delivered. [Controls](collaborate.md#ask-for-supplies)

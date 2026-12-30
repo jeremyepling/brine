@@ -143,7 +143,11 @@ test("typed input works end-to-end through the local host with the microphone di
     }
     assert.fail("No host response");
   };
-  running=watch({test:root},abort.signal);
+  let calls=0;
+  running=watch({test:root},abort.signal,()=>({
+    async turn(){calls++;return {intent:"weather",request:"clear the rain"};},
+    async close(){}
+  }));
   assert.equal((await receive()).session,session);
   await beat();
   const id=randomUUID();
@@ -157,6 +161,8 @@ test("typed input works end-to-end through the local host with the microphone di
   const {readHistory}=await import("./brine-history.mjs");
   const {rows}=await readHistory(process.env.BRINE_HISTORY_DIR);
   assert.equal(rows.length,1);
+  assert.equal(calls,1);
+  assert.equal(rows[0].decision.route,"codex");
   assert.equal(rows[0].decision.kind,"weather");
   assert.equal(rows[0].feedback,"wrong");
   assert.equal(rows[0].status,"unconfirmed");

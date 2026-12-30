@@ -1,5 +1,9 @@
 # Milestone 3 — Artistic intelligence
 
+## brine 0.1.10 • Context for every pack request
+
+[Sol Low](pack-voice.md#when-brine-asks-codex) interprets chat and dictation with a fresh private-world snapshot. Validate the proposed action locally, preserve explicit references and leave the world unchanged on cancellation, ambiguity or lost authority. [Model comparison](command-comparison.md)
+
 ## brine 0.1.9 • Pack input refinements
 
 The shared pack listener now supports [near spellings, held-item shorthand and optional local English Whisper](pack-voice.md#imperfect-requests). The client protocol is unchanged. Unclear requests can use the Codex command catalog with a single bounded local replay. See [matching evaluation](testing.md#matching-evaluation).

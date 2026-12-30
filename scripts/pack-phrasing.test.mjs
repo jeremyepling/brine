@@ -96,8 +96,8 @@ assert.equal(Object.values(groups).flat().length,60);
 for(const [group,cases] of Object.entries(groups)){
   for(const [phrase,expected="no action"] of cases){
     test(group+" | "+phrase,async()=>{
-      // A conversation is never a command. No model may fill gaps in the fixture.
-      const ask=allow=>answer(phrase,allow,{turn:async()=>({message:"clarify",items:[]})},
+      // Keep an independent local validation baseline without a model.
+      const ask=allow=>answer(phrase,allow,null,
         new AbortController().signal,async()=>snapshot,{focus,canControl:allow});
       assert.equal(summarize(await ask(true)),expected);
       if(!/^(position|recipe|palette)\b/.test(expected))assert.equal(summarize(await ask(false)),"no action");

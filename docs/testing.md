@@ -20,6 +20,8 @@ The second test routes identical synthesized audio through Windows and Whisper, 
 
 ### Matching evaluation
 
+The [paired evaluation](command-comparison.md) separates model decisions from local validation. The pack listener and live smoke test both use GPT-6.2 Sol on low reasoning. The protected 1.21.1 NeoForge typed test uses `experiments/pack-context/host.mjs` with a recording test double. Follow `scripts/check-pack-context.py` to verify the six isolated prompts, inventory, equipment, shulker contents, stats, XP, stale-hand rejection and recovery. Keep its temporary recordings outside Git.
+
 Run the 60 repeatable player-command cases with the following command. These use a fixed inventory and no model. The mock provider checks also try wrong recipients, quantities, commands and cancellation.
 
     node --test scripts/pack-phrasing.test.mjs scripts/pack-matching.test.mjs

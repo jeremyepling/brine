@@ -1,10 +1,9 @@
 // Opt-in live model evaluation. Synthetic requests and a fixed catalog only.
 // No world, microphone, executable commands or player history.
 import {randomUUID} from "node:crypto";
-import {CodexRuntime} from "./codex-runtime.mjs";
-import {answer} from "./pack-voice.mjs";
+import {answer,createPackAgent} from "./pack-voice.mjs";
 
-const agent=new CodexRuntime({});
+const agent=createPackAgent();
 const held=randomUUID();
 const snapshot={held,heldName:"Diamond chestplate",items:[
   {itemId:"minecraft:diamond_pickaxe",mod:"Minecraft",name:"Diamond Pickaxe",maxStack:1}],

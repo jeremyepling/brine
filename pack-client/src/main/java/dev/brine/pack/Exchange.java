@@ -96,6 +96,13 @@ final class Exchange {
         write("catalog.json", value);
     }
 
+    record PlayerReply(UUID session, UUID id, long time, PlayerSnapshot player) {}
+
+    void publish(PlayerReply value) throws IOException {
+        if (!session.equals(value.session)) throw new IllegalArgumentException("Wrong player session.");
+        write("player.json", value);
+    }
+
     void publish(CommandInventory value) throws IOException {
         if (!session.equals(value.session)) throw new IllegalArgumentException("Wrong commands session.");
         write("commands.json", value);
@@ -134,9 +141,17 @@ final class Exchange {
     }
 
     CatalogRequest pollCatalog(long now, boolean ready) throws IOException {
-        CatalogRequest r = claim("catalog-request.json", CatalogRequest.class);
+        return pollRequest("catalog-request.json", now, ready && canGive);
+    }
+
+    CatalogRequest pollPlayer(long now, boolean ready) throws IOException {
+        return pollRequest("player-request.json", now, ready);
+    }
+
+    private CatalogRequest pollRequest(String file, long now, boolean ready) throws IOException {
+        CatalogRequest r = claim(file, CatalogRequest.class);
         if (r == null || !session.equals(r.session) || r.id == null || !fresh(r.time, now)
-                || !requested.add(r.id) || !ready || !canGive) return null;
+                || !requested.add(r.id) || !ready) return null;
         return r;
     }
 

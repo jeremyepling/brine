@@ -147,6 +147,8 @@ final class PackClient {
                     show(client, outcome.message());
                 }
             }
+            var stateRequest = exchange.pollPlayer(now, ready);
+            if (stateRequest != null) sendPlayer(session, stateRequest);
             if (catalog == null && writing.isDone()) {
                 var request = exchange.pollCatalog(now, ready);
                 if (request != null) catalog = new LiveCatalog(request, modName);
@@ -176,6 +178,24 @@ final class PackClient {
             if (!failed) LogUtils.getLogger().warn("Brine could not exchange a local voice message", ex);
             failed = true;
         }
+    }
+
+    private void sendPlayer(Session session, Exchange.CatalogRequest request) {
+        CompletableFuture.supplyAsync(() -> {
+            if (current != session || !ready || !privatePlayer(session)) return null;
+            return new Exchange.PlayerReply(session.exchange.session, request.id(), System.currentTimeMillis(),
+                PlayerSnapshot.capture(session.player));
+        }, session.server).thenAcceptAsync(result -> {
+            if (result == null || current != session || !ready) return;
+            try {
+                session.exchange.publish(result);
+            } catch (IOException ex) {
+                LogUtils.getLogger().warn("Could not publish brine player context", ex);
+            }
+        }).exceptionally(ex -> {
+            LogUtils.getLogger().warn("Could not collect brine player context", ex);
+            return null;
+        });
     }
 
     private void sendCatalog(Session session, Exchange.Catalog items) {

@@ -28,6 +28,26 @@ class ExchangeTest {
         Files.writeString(directory.resolve("catalog-request.json"), new Gson().toJson(query));
     }
 
+    @Test void playerStateIsReadOnlyWithoutGiveAndLimitedToThisSessionAndRequest() throws IOException {
+        var session = new Exchange(directory);
+        var file = directory.resolve("player-request.json");
+        var json = new Gson();
+        var fresh = new Exchange.CatalogRequest(session.session, UUID.randomUUID(), now);
+        assertFalse(session.canGive);
+        Files.writeString(file, json.toJson(fresh));
+        assertEquals(fresh, session.pollPlayer(now, true));
+        Files.writeString(file, json.toJson(fresh));
+        assertNull(session.pollPlayer(now, true));
+        for (var bad : List.of(new Exchange.CatalogRequest(UUID.randomUUID(), UUID.randomUUID(), now),
+                new Exchange.CatalogRequest(session.session, UUID.randomUUID(), now - 20000))) {
+            Files.writeString(file, json.toJson(bad));
+            assertNull(session.pollPlayer(now, true));
+        }
+        Files.writeString(file, json.toJson(new Exchange.CatalogRequest(session.session, UUID.randomUUID(), now)));
+        assertNull(session.pollPlayer(now, false));
+        assertFalse(session.canGive);
+    }
+
     @Test void catalogOnlyAnswersFreshAuthorizedSameSessionRequestsOnce() throws IOException {
         var session = new Exchange(directory);
         var lookup = new Exchange.CatalogRequest(session.session, UUID.randomUUID(), now);
