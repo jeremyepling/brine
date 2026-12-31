@@ -1,9 +1,5 @@
 # Milestone 3 — Artistic intelligence
 
-## Windows companion 1.0.0
-
-The [standalone installer](../companion/README.md) connects the existing 0.1.8 clients without the development workspace. The installer has its own version and keeps the lab separate. Codex is optional for players.
-
 ## brine 0.1.8
 
 The pack companion and the separate building lab now use brine for the repository, mod ID, commands, namespace and Workbench key. The lab retains its existing singleplayer account and save identity so authorization and saved designs still match. Use matching clients and hosts. See [upgrades](pack-voice.md#upgrades).
