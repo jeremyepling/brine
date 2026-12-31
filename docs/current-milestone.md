@@ -1,5 +1,25 @@
 # Milestone 3 — Artistic intelligence
 
+## brine 0.1.13 - Riverside quest maps
+
+Ask for the next quest, then ask for a map to that location. The pack companion resolves the waypoint from Quest Atlas and can grant a marked map in a private Riverside world. Try the [field guide examples](pack-voice.md#riverside-field-guide). Short phrases like "set day to morning" now resolve to the same time as "set the time to morning".
+
+## brine 0.1.12 • Riverside field guide
+
+The pack companion reads the enrolled Riverside campaign and checks the active private world's FTB quest state. Ask about a pinned job, a factory's footprint, a material route or the next unfinished build. The [local exchange](pack-voice.md#riverside-field-guide) lets the separate guide relay observe progress, pin a quest or submit a manual checkmark.
+
+## brine 0.1.11 • Codex retry notice
+
+Typed and voice requests show a [rate limit countdown](pack-voice.md#rate-limit-countdown) above the hotbar. The existing Codex client owns retries. The pack keeps the status separate from gameplay results.
+
+## brine 0.1.10 • Context for every pack request
+
+[Sol Low](pack-voice.md#when-brine-asks-codex) interprets chat and dictation with a fresh private-world snapshot. Validate the proposed action locally, preserve explicit references and leave the world unchanged on cancellation, ambiguity or lost authority. [Model comparison](command-comparison.md)
+
+## brine 0.1.9 • Pack input refinements
+
+The shared pack listener now supports [near spellings, held-item shorthand and optional local English Whisper](pack-voice.md#imperfect-requests). The client protocol is unchanged. Unclear requests can use the Codex command catalog with a single bounded local replay. See [matching evaluation](testing.md#matching-evaluation).
+
 ## brine 0.1.8
 
 The pack companion and the separate building lab now use brine for the repository, mod ID, commands, namespace and Workbench key. The lab retains its existing singleplayer account and save identity so authorization and saved designs still match. Use matching clients and hosts. See [upgrades](pack-voice.md#upgrades).
@@ -10,7 +30,7 @@ The pack companion and the separate building lab now use brine for the repositor
 
 In 0.1.6, [activity history](pack-voice.md#activity-journal) connects player input, local or Codex decisions, and the executor's result. Check real outcomes separately from player satisfaction. Prioritize repeated failures and missing capabilities using private playtest evidence.
 
-The managed pack companion is now **brine**. Version 0.1.5 adds per-player saved places, return travel, position and structure queries, status effects, experience and equipment repairs. A blocked trip must preserve the last departure. A repair must preserve the stack and all components except damage. Hold the voice key or type `@brine`, `/brine` or the original `/brine` followed by a request. [World controls](command-inventory.md) run as the player with commands enabled. A grant or a held item can receive compatible enchantments. A stale hand, excessive level or conflict must leave all stacks unchanged. Brine resolves item names and stack sizes from the current singleplayer game, including Create Ultimate Selection 2 on 1.21.1 NeoForge. An ambiguous name should prompt for a mod name without delivering any part of the request. The full painter stays in the dedicated lab. [Try pack voice](pack-voice.md).
+The managed pack companion is now **brine**. Version 0.1.5 adds per-player saved places, return travel, position and structure queries, status effects, experience and equipment repairs. A blocked trip must preserve the last departure. A repair must preserve the stack and all components except damage. Hold the voice key or type `@brine`, `/brine` or the original `/brine` followed by a request. [World controls](command-inventory.md) run as the player with commands enabled. A grant or a held item can receive compatible enchantments. A stale hand, excessive level or conflict must leave all stacks unchanged. Brine resolves item names and stack sizes from the current singleplayer game, including Riverside Industrial Company on 1.21.1 NeoForge. An ambiguous name should prompt for a mod name without delivering any part of the request. The full painter stays in the dedicated lab. [Try pack voice](pack-voice.md).
 
 ## Paint existing builds
 
@@ -79,3 +99,9 @@ Registered towers and bridges support three curated masonry palettes, quiet to e
 Point and ask what goes with a block, or request a named or custom palette. Block & Brush reads the loaded atlas and offers measured palette choices, eight pattern descriptions, surface selectors and native paint plans. The agent interprets the report. A new tower or bridge on a clear site can use WorldEdit while keeping Brine undo. In-game Codex turns stay out of Recents. [Try it](paint-and-placement.md) · [Conversation lifetime](agent-providers.md)
 
 The live Fabric 26.3 test built a curved bridge, revised its full masonry and then changed only 41 north-facing blocks twice. A later lantern survived undo. [Compare the four views](paint-and-placement.md#four-turn-bridge-test). Next, compare the same treatments on a tall facade, where value spacing, surface depth and material transitions are easier to judge.
+
+## Campaign conversation
+
+For an enrolled Riverside player, follow a selected site or shipment through
+short questions, refresh carried counts each turn and recover an explicit
+project after reconnecting. [Setup and examples](pack-voice.md#local-campaign-tools).

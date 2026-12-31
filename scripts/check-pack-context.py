@@ -1,10 +1,12 @@
 """Verify the private Brine typed-context case after stopping the client and host.
 
 Use a disposable 1.21.1 NeoForge ScriptedClient with the typed ChatScreen
-fixture in experiments/pack-context/TypedCheck.java and a copy of the authorized Survival saves/playtest baseline. Install
-the current pack client and start the matching host with a private typed profile.
-Disable recognition and give the JVM and host the same empty BRINE_HISTORY_DIR
-at ROOT/history. Save the guarded launcher output to ROOT/typed-client.log.
+fixture in experiments/pack-context/TypedCheck.java and a copy of the authorized
+Survival saves/playtest baseline. Install the current pack client and run
+node experiments/pack-context/host.mjs ROOT for the private typed profile.
+Give the JVM BRINE_HISTORY_DIR=ROOT/history and save the guarded launcher
+output to ROOT/typed-client.log. The test host simulates a single model rate
+limit during the first request. Keep all captures and saves private.
 
 From the checkout run python -B scripts/check-pack-context.py ROOT.
 """
@@ -12,6 +14,7 @@ From the checkout run python -B scripts/check-pack-context.py ROOT.
 import argparse
 from collections import defaultdict
 import json
+import math
 from pathlib import Path
 import re
 import runpy
@@ -24,6 +27,17 @@ require, snapshot = (controls[key] for key in ("require", "snapshot"))
 
 TABLE = "minecraft:crafting_table"
 PEARL = "minecraft:ender_pearl"
+STICK = "minecraft:stick"
+BOX = "minecraft:blue_shulker_box"
+CARROT = "minecraft:carrot"
+SHIELD = "minecraft:shield"
+ARMOR = {
+    "head": "minecraft:iron_helmet",
+    "chest": "minecraft:chainmail_chestplate",
+    "legs": "minecraft:golden_leggings",
+    "feet": "minecraft:leather_boots",
+}
+CONTENTS = [("minecraft:diamond", 4), ("minecraft:torch", 17)]
 PEARL_PROMPT = "give me another stack of what I am holding"
 PROMPTS = (
     "what is this",
@@ -59,6 +73,16 @@ def check_client(root, log):
                 f"Missing server check for turn {index}")
         ids.append(nonce)
     require(len(set(ids)) == len(PROMPTS), "Each turn needs a distinct journal request ID")
+    countdown = list(re.finditer(r"^CONTEXT_RETRY_SECONDS ([1-6])$", launcher, re.MULTILINE))
+    seconds = [int(marker.group(1)) for marker in countdown]
+    clear = list(re.finditer(r"^CONTEXT_RETRY_CLEARED$", launcher, re.MULTILINE))
+    require(len(seconds) >= 2 and seconds[0] == 6
+            and all(before > after for before, after in zip(seconds, seconds[1:])),
+            "Expected the retry overlay to start at six seconds and count down")
+    require(len(clear) == 1
+            and launcher.index(f"CONTEXT_SUBMITTED 1 @brine {PROMPTS[0]}") < countdown[0].start()
+            and countdown[-1].end() < clear[0].start() < launcher.index(f"CONTEXT_VERIFIED 1 {ids[0]}"),
+            "The retry overlay must appear during the first request and clear after its reply")
     submitted = launcher.index(f"CONTEXT_SUBMITTED 4 @brine {PEARL_PROMPT}")
     swapped = launcher.find("CONTEXT_SWITCHED slot=1")
     verified = launcher.index(f"CONTEXT_VERIFIED 4 {ids[3]}")
@@ -75,6 +99,10 @@ def check_history(root, ids):
     for path in sorted((root / "history").glob("*.jsonl")):
         for line in path.read_text(encoding="utf8").splitlines():
             event = json.loads(line)
+            require(not any(json.dumps(value) in line
+                            for value in (BOX, CARROT, SHIELD, "Brine context source", "playerContext",
+                                          "player", "hotbar", "inventory", "health", "totalXp")),
+                    "The history included private player state")
             key = event.get("event")
             require(key in EVENT_ORDER, f"Unexpected event {key!r} in {path.name}")
             time = event.get("time")
@@ -95,8 +123,8 @@ def check_history(root, ids):
                        version=VERSION, canGive=True, canControl=True)
         for key, value in context.items():
             require(request.get(key) == value, f"Turn {index} has wrong request {key}")
-        require(decision.get("profileKey") == "typed" and decision.get("route") == "local",
-                f"Turn {index} did not use the private local host decision")
+        require(decision.get("profileKey") == "typed" and decision.get("route") == "codex",
+                f"Turn {index} did not reach the private Codex test double")
         if index <= 3:
             require(not decision.get("items"), f"Read-only turn {index} planned a grant")
         else:
@@ -123,13 +151,56 @@ def check_history(root, ids):
     return replies
 
 
+def check_player_context(root):
+    path = root / "player-context.jsonl"
+    turns = [json.loads(line) for line in path.read_text(encoding="utf8").splitlines()]
+    require([turn["request"] for turn in turns] == list(PROMPTS),
+            "Expected exactly one model call for each typed request in sequence")
+
+    def stack(item):
+        return item.get("id"), item.get("count")
+
+    for index, turn in enumerate(turns, 1):
+        player = turn["player"]
+        require(isinstance(player, dict), f"Turn {index} has no live player state in the model prompt")
+        require(turn.get("isolated") is True, f"Turn {index} must use an isolated model turn")
+        expected_stats = dict(health=14, maxHealth=20, hunger=13, saturation=3,
+                              level=7, totalXp=96, xpToNextLevel=16)
+        for key, value in expected_stats.items():
+            require(player.get(key) == value, f"Turn {index} has wrong player {key}")
+        require(math.isclose(player.get("progress", -1), 5 / 21, abs_tol=1e-5),
+                f"Turn {index} has wrong XP progress")
+
+        selected = 1 if index == 4 else 0
+        expected_hand = (STICK, 1) if selected == 1 else (PEARL, 2)
+        require(player["selectedSlot"] == selected and stack(player["mainHand"]) == expected_hand,
+                f"Turn {index} has stale main-hand state")
+        require(stack(player["offHand"]) == (SHIELD, 1),
+                f"Turn {index} has wrong offhand")
+        require({slot: stack(item) for slot, item in player["armor"].items()}
+                == {slot: (item, 1) for slot, item in ARMOR.items()},
+                f"Turn {index} has wrong equipped armor")
+        expected_hotbar = [(0, PEARL, 2), (1, STICK, 1)]
+        if index == 6:
+            expected_hotbar.append((2, PEARL, 16))
+        require([(item["slot"], *stack(item)) for item in player["hotbar"]] == expected_hotbar,
+                f"Turn {index} has wrong hotbar or missed the prior grant")
+        require([(item["slot"], *stack(item)) for item in player["inventory"]]
+                == [(11, BOX, 1), (14, CARROT, 7)], f"Turn {index} has wrong main inventory")
+        box, _ = player["inventory"]
+        require([stack(item) for item in box["contents"]] == CONTENTS,
+                f"Turn {index} has wrong shulker contents")
+        require("Brine context source" not in json.dumps(player),
+                f"Turn {index} model prompt leaked the custom item name")
+
+
 def check_save(root):
     data = snapshot(root / "game/saves/playtest")
     player = data["Player"]
     require(data["allowCommands"] and player["playerGameType"] == 0 and player["SelectedItemSlot"] == 0,
             "Save must retain the authorized Survival player and original selected slot")
     inventory = player["Inventory"]
-    require(sorted(stack["Slot"] for stack in inventory) == [0, 1, 2, 3],
+    require(sorted(stack["Slot"] for stack in inventory) == [-106, 0, 1, 2, 3, 11, 14, 100, 101, 102, 103],
             "Unexpected saved slot, lost stack or unsolicited grant")
     slots = {stack["Slot"]: {key: value for key, value in stack.items() if key != "Slot"} for stack in inventory}
     original = slots[0]
@@ -139,9 +210,16 @@ def check_save(root):
     require(set(components) == {"minecraft:custom_name"}, "Original components changed")
     name = json.loads(components["minecraft:custom_name"])
     require(name in ("Brine context source", {"text": "Brine context source"}), "Original custom name changed")
-    for slot, item, count in ((1, "minecraft:stick", 1), (2, PEARL, 16), (3, TABLE, 3)):
+    for slot, item, count in ((1, STICK, 1), (2, PEARL, 16), (3, TABLE, 3), (14, CARROT, 7),
+                              (-106, SHIELD, 1), (100, ARMOR["feet"], 1), (101, ARMOR["legs"], 1),
+                              (102, ARMOR["chest"], 1), (103, ARMOR["head"], 1)):
         require(slots[slot] == {"id": item, "count": count},
                 f"Saved slot {slot} must contain exactly {count} unmodified {item}")
+    box = slots[11]
+    require(box["id"] == BOX and box["count"] == 1, "Saved inventory must keep the original shulker")
+    contents = box["components"]["minecraft:container"]
+    require([(entry["slot"], entry["item"]["id"], entry["item"]["count"]) for entry in contents]
+            == [(1, *CONTENTS[0]), (2, *CONTENTS[1])], "Saved shulker contents changed")
 
 
 def verify(root):
@@ -149,16 +227,19 @@ def verify(root):
     ids = check_client(root, log)
     voice = json.loads((root / "voice-state/typed/voice.json").read_text(encoding="utf-8-sig"))
     require(voice.get("voice") is False, "Voice recognition must stay disabled for typed input")
+    check_player_context(root)
     replies = check_history(root, ids)
     chat = [line for line in log.splitlines() if "[CHAT]" in line or "[Not Secure]" in line]
+    require(not any("Codex rate limited." in line for line in chat),
+            "The above-hotbar retry notice reached chat")
     require(not any("@brine " + prompt.lower() in line.lower() for prompt in PROMPTS for line in chat),
             "An addressed Brine message reached public chat")
     hud = [line.split("[brine] ", 1)[1] for line in chat if "[brine] " in line]
     turn_replies = [message for message in hud if message in replies]
     require(turn_replies == replies, "Expected exactly one visible reply in the HUD for each private turn")
     check_save(root)
-    print("BRINE CONTEXT VERIFIED: six typed turns, correct block and hand, table recipe, stale refusal, "
-          "and exact plain grants saved alongside the named source stack")
+    print("BRINE CONTEXT VERIFIED: six typed Codex turns, a transient retry countdown, fresh player state, "
+          "separate crosshair and hand, table recipe, stale refusal, private journal, and exact grants saved")
 
 
 if __name__ == "__main__":

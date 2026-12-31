@@ -11,6 +11,41 @@ node --experimental-strip-types --test $tests.FullName
 
 These tests exercise deterministic tower edits, material revisions, guarded writes, conflicts, lost acknowledgements, restart recovery and undo receipts. They can run with Minecraft closed.
 
+## Quest exchange
+
+The shared Node suite includes `scripts/pack-quests.test.mjs`. Check the selected factory coordinates, route phase and unclaimed rewards. Ensure a player UUID and session identifier never enter the campaign prompt. Run the guarded [pack builds](pack-voice.md#build-contract) with the Workbench Gradle target for each Minecraft version and loader. `QuestExchangeTest` covers wrong-session input, manual-only completion, pin idempotence, timeouts, state confirmation and replay.
+
+Use a disposable Riverside 1.21.1 NeoForge campaign for the client check. Compare the F6 selection and pinned quest to the local snapshot, close the detail and submit a manual checkmark. Confirm an advancement request fails, rewards stay unclaimed and a reconnect rejects old messages. Compare the restarted quest book against the confirmed state.
+
+## Pack language and voice
+
+The shared suite includes replay cases in scripts/pack-language.test.mjs for aliases, spelling, shorthand, ambiguity, permission failures and explicit IDs. On Windows with desktop English speech, run the following after [installing local speech](pack-voice.md#local-english-speech).
+
+    node scripts/check-voice.mjs
+    node scripts/check-minecraft-speech.mjs
+
+The second test routes identical synthesized audio through Windows and Whisper, then exercises the real parser against a small fixed registry. Count expected decisions, including clarification for ambiguous healing requests. Whisper gets Minecraft vocabulary hints. A silent sample must produce no command. No microphone, speakers or Minecraft world are used. For live testing, try a short F8 request such as “Where am I?” and compare the latest voice transcript with the actual words spoken.
+
+### Rate limit notification
+
+Run `node --test scripts/retry-notice.test.mjs` to check both event orderings, missing timing, cancellation and terminal failure. The shared Java tests check time rounding, stale statuses, session changes and independence from the reply queue. In the protected typed fixture below, a simulated first-turn wait triggers a six-second countdown. The test samples the Minecraft overlay, requires a decrease and checks that the first reply clears it. No countdown line should enter chat or the request journal.
+
+A separate loopback check used Codex CLI 0.180.0-alpha.5.1 with a temporary home and synthetic responses. An HTTP 429 with a three-second Retry-After followed by success yielded three, two and one seconds in the status file, one resolved action and no remaining status. No provider account or game world was used for that check.
+
+### Matching evaluation
+
+The [paired evaluation](command-comparison.md) separates model decisions from local validation. The pack listener and live smoke test both use GPT-6.2 Sol on low reasoning. The protected 1.21.1 NeoForge typed test uses `experiments/pack-context/host.mjs` with a recording test double. Follow `scripts/check-pack-context.py` to verify the six isolated prompts, inventory, equipment, shulker contents, stats, XP, stale-hand rejection and recovery. Keep its temporary recordings outside Git.
+
+Run the 60 repeatable player-command cases with the following command. These use a fixed inventory and no model. The mock provider checks also try wrong recipients, quantities, commands and cancellation.
+
+    node --test scripts/pack-phrasing.test.mjs scripts/pack-matching.test.mjs
+
+The following opt-in check uses your signed-in Codex account for eight synthetic requests. It creates ephemeral threads. It does not contact a running game. Inspect the proposed intent, wording and final decision separately. Results can vary between runs.
+
+    node scripts/check-pack-matching.mjs
+
+The first local parser run passed 27 of 60 cases. With the input changes all 60 passed. The Windows desktop and Whisper benchmark produced the expected intent on 7 and 12 of 12 synthetic utterances respectively. The live Codex evaluation went from 7 to 8 of 8 after fixing position queries. These are regression fixtures and do not estimate accuracy for arbitrary speech.
+
 ## Creative supplies
 
 Run the Node suite above for request gating, stack bounds, invalid identifiers, full inventories, hotbar placement, late slot conflicts, cancellation and lost acknowledgements. The opt-in `node --experimental-strip-types scripts/check-agent-session.mjs` checks a signed-in Codex conversation, including spoken numbers in text and a negative follow-up, without accessing a microphone or world.
@@ -123,7 +158,7 @@ Use the guarded, muted scripted client with the matching built jar in a private 
 
 ### 0.1.5 playtest on December 29, 2026
 
-The packaged NeoForge 1.21.1 client passed the travel, restart, effect, XP and equipment probes above in disposable saves. A separate structure-enabled save returned a village 213 blocks away. With voice disabled, the real chat screen handled `@brine set the time to midnight` locally and the saved time was 18000. A later transient Windows heartbeat write failure recovered. The other seven targets had build and unit coverage. Voice testing used synthetic speech. This run did not exercise a physical microphone or launch the full Ultimate Selection pack.
+The packaged NeoForge 1.21.1 client passed the travel, restart, effect, XP and equipment probes above in disposable saves. A separate structure-enabled save returned a village 213 blocks away. With voice disabled, the real chat screen handled `@brine set the time to midnight` locally and the saved time was 18000. A later transient Windows heartbeat write failure recovered. The other seven targets had build and unit coverage. Voice testing used synthetic speech. This run did not exercise a physical microphone or launch a full personal modpack.
 
 ### Activity history
 
@@ -140,3 +175,21 @@ Run `scripts/pack-context.test.mjs` with the full Node suite and FocusTest in th
 Use the installed Workbench Invoke-MinecraftParity.ps1 with the brine checkout and Full scope. Check the exact mod ID, game, loader, version and entry point in every jar. Run check-pack-context.py on the private 1.21.1 NeoForge fixture with the matching host. Compare the installed bytes against the tested client. TravelTest covers reading a legacy place file and subsequent writes without losing the old copy. Verify the lab jar separately in its own profile.
 
 Recorded JSON and JSONL observations from previous versions retain the original identifiers and chat text. Use brine for new sessions.
+
+## Campaign dialogue replay
+
+Run `node --test scripts/pack-quests.test.mjs` for isolated host checks.
+With the [two local modules](pack-voice.md#local-campaign-tools) available,
+run `node scripts/check-campaign.mjs C:\path\to\riverside.json` on an exported
+Riverside 0.6.0 campaign. Append `--live` to use the configured Codex account.
+This costs model usage and sends questions and selected campaign facts.
+The harness creates a disposable projection, inventory and project directory.
+It checks shipment recall, changes to counts, site switching, a reconnect,
+clearing a project, started status, kit versus batch and rejected stale sessions.
+It does not launch the game, capture audio or access a personal save.
+
+## Command recovery and marked maps
+
+Run the pack phrasing and history tests with Node. Repeat the campaign replay above. Expect site 1 after the first quest, site 15 for the Airship Hangar, and no grant after an ungrounded reference or permission loss. The shared QuestMapTest checks invalid and duplicate sites, session changes, expiry, replay, full inventory and permission loss.
+
+For visual verification use a disposable private Riverside copy. Hold the first quest map, confirm one item named Central Ironworks and check the X at the authored waypoint as terrain fills. Repeat with a full inventory and with commands disabled. Confirm no items drop, slots stay intact and no map data is allocated. The dialogue replay checks planned actions only.

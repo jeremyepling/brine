@@ -31,6 +31,8 @@ final class Exchange {
     record EnchantmentEntry(String id, String name, int maxLevel) {}
     record Action(String kind, String value, String rule, List<Enchant> enchants, String held) {
         boolean valid() {
+            if ("quest_map".equals(kind))
+                return value != null && value.matches("[1-9][0-9]{0,5}") && rule == null && held == null && enchants == null;
             if ("enchant".equals(kind))
                 return "".equals(value) && rule == null && held != null && !held.isBlank() && held.length() <= 256
                     && validEnchants(enchants);
@@ -96,6 +98,13 @@ final class Exchange {
         write("catalog.json", value);
     }
 
+    record PlayerReply(UUID session, UUID id, long time, PlayerSnapshot player) {}
+
+    void publish(PlayerReply value) throws IOException {
+        if (!session.equals(value.session)) throw new IllegalArgumentException("Wrong player session.");
+        write("player.json", value);
+    }
+
     void publish(CommandInventory value) throws IOException {
         if (!session.equals(value.session)) throw new IllegalArgumentException("Wrong commands session.");
         write("commands.json", value);
@@ -134,10 +143,40 @@ final class Exchange {
     }
 
     CatalogRequest pollCatalog(long now, boolean ready) throws IOException {
-        CatalogRequest r = claim("catalog-request.json", CatalogRequest.class);
+        return pollRequest("catalog-request.json", now, ready && canGive);
+    }
+
+    CatalogRequest pollPlayer(long now, boolean ready) throws IOException {
+        return pollRequest("player-request.json", now, ready);
+    }
+
+    private CatalogRequest pollRequest(String file, long now, boolean ready) throws IOException {
+        CatalogRequest r = claim(file, CatalogRequest.class);
         if (r == null || !session.equals(r.session) || r.id == null || !fresh(r.time, now)
-                || !requested.add(r.id) || !ready || !canGive) return null;
+                || !requested.add(r.id) || !ready) return null;
         return r;
+    }
+
+    // Read-only status is independent of the single-use command/reply queue.
+    private record Retry(UUID session, long time, long retryAt, long deadline) {}
+
+    String retryNotice(long now) {
+        var file = directory.resolve("retry-" + session + ".json");
+        try {
+            if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) > 1024) return null;
+            var r = JSON.fromJson(Files.readString(file), Retry.class);
+            if (r == null || !session.equals(r.session) || r.time < now - 3000 || r.time > now + 1000 ||
+                r.deadline <= now || r.deadline > now + 91_000 || r.retryAt < 0 || r.retryAt > now + 86_400_000)
+                return null;
+            String prefix = "[brine] Codex rate limited. ";
+            if (r.retryAt == 0) return prefix + "Waiting to retry.";
+            if (r.retryAt <= now) return null;
+            long seconds = (r.retryAt - now + 999) / 1000;
+            return prefix + (r.retryAt >= r.deadline ? "Retry in " + seconds + "s exceeds timeout."
+                : "Retrying in " + seconds + "s.");
+        } catch (IOException | RuntimeException ignored) {
+            return null; // A missing or malformed status must never block a real reply.
+        }
     }
 
     Reply poll(long now) throws IOException {

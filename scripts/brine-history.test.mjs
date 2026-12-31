@@ -12,7 +12,7 @@ test("link within one session across files, keep unconfirmed and rejected action
   const events=[
     ev("a","result",14,{status:"applied",message:"Added 1 Stone."}),
     ev("a","request",10,{source:"chat",world:"Home",profile:"Pack",text:"give me a stone"}),
-    ev("a","decision",11,{profileKey:"ultimate",kind:"give",planned:true}),
+    ev("a","decision",11,{profileKey:"riverside",kind:"give",planned:true}),
     ev("b","request",20,{world:"Hill",source:"voice"}),
     ev("b","feedback",21,{target:"same",rating:"wrong"}),
     ev("c","request",30,{world:"Hill"}),
@@ -23,7 +23,7 @@ test("link within one session across files, keep unconfirmed and rejected action
     ev("e","result",50,{status:"applied"})
   ];
   assert.deepEqual(summarize(events).map(e=>e.status),["applied","unconfirmed","refused","unsupported"]);
-  const [first]=summarize(events,{profile:"ultimate"});
+  const [first]=summarize(events,{profile:"riverside"});
   assert.equal(first.durationMs,4);
   assert.equal(first.feedback,undefined);
   assert.deepEqual(summarize(events,{review:true,world:"Hill"}).map(e=>e.feedback),["wrong",undefined]);
@@ -56,12 +56,12 @@ test("voice and host records handle pause, bad lines, unrelated files and unavai
   assert.equal(await journal(session,id,"request",{text:"discard"}),false);
 });
 
-test("journal whitelists action details and distinguishes Codex from direct controls",async()=>{
+test("journal whitelists action details and records Codex for direct controls",async()=>{
   const trace={},signal=new AbortController().signal;
-  const agent={turn:async()=>({message:"An answer.",items:[]})};
+  const agent={turn:async({prompt})=>prompt.includes('data): "repair this"')?{intent:"repair",request:"repair this"}:{intent:"conversation",message:"An answer.",items:[]}};
   const ask=text=>answer(text,true,agent,signal,async()=>({held:randomUUID()}),{trace,canControl:true});
   const repair=decision(await ask("repair this"),trace,"test");
-  assert.equal(repair.route,"local");
+  assert.equal(repair.route,"codex");
   assert.equal(repair.kind,"repair");
   assert.equal("held" in repair,false);
   assert.equal(decision(await ask("what is a creeper"),trace,"test").route,"codex");
@@ -79,4 +79,15 @@ test("authority failures stay distinct from unsupported commands",async()=>{
     {...base,event:"result",status:"replied",message:reply.message}]);
   assert.equal(row.status,"permission");
   assert.equal(row.needsReview,true);
+});
+
+test("campaign answers are distinct from clarification and lost delivery",()=>{
+  const status=(kind,reason,result="replied")=>summarize(["request","decision","result"].map((event,i)=>({
+    schema:1,session:"test",id:"turn",time:10+i,event,kind,reason,status:result,planned:false
+  })))[0].status;
+  assert.equal(status("recommend_next_quest"),"answered");
+  assert.equal(status("get_current_quest","answered"),"answered");
+  assert.equal(status("get_building","clarification"),"no_action");
+  assert.equal(status("get_building","answered","not_sent"),"not_sent");
+  assert.equal(status("quest_map","permission"),"permission");
 });

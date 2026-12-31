@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Diagnostics;
+using System.Text;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Speech.AudioFormat;
@@ -12,7 +14,7 @@ using System.Threading;
 namespace Brine.Voice
 {
     // One bounded PCM buffer per deliberate press. The wave device is closed
-    // before recognition starts, and the sample never leaves process memory.
+    // before recognition starts. Local Whisper receives audio through an in-memory pipe.
     internal sealed class Microphone : IDisposable
     {
         private const int SampleRate = 16000;
@@ -114,6 +116,55 @@ namespace Brine.Voice
             catch {synth.Dispose(); throw;}
         }
 
+        private static readonly string SpeechRoot=Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "brine","speech","whisper-b5907-small-en");
+        private static readonly string WhisperExe=Path.Combine(SpeechRoot,"whisper-cli.exe");
+        internal static bool UseWhisper(string culture)
+        {
+            var language=String.IsNullOrWhiteSpace(culture)?CultureInfo.CurrentUICulture.Name:culture;
+            return (language=="en" || language.StartsWith("en-",StringComparison.OrdinalIgnoreCase))
+                && File.Exists(WhisperExe) && File.Exists(Path.Combine(SpeechRoot,"small.en.bin"));
+        }
+
+        // The CLI reads a 16 kHz mono WAV from stdin. No recording, network service
+        // or game-supplied arguments. Never retry failed recognition as a different command.
+        internal static string Whisper(byte[] pcm)
+        {
+            // Avoid feeding silence and accidental taps to a generative recognizer.
+            if(pcm.Length<8000)return "";
+            int voiced=0;
+            for(int i=0;i+1<pcm.Length;i+=2)
+                if(Math.Abs((int)BitConverter.ToInt16(pcm,i))>=180 && ++voiced>=160)break;
+            if(voiced<160)return "";
+            var start=new ProcessStartInfo(WhisperExe,
+                "-m small.en.bin -l en -t 6 -bs 3 -nf -ng -np -nt -otxt -of - -sns --prompt \"Minecraft. Brine, enchantments, Efficiency, enchanted golden apples, steak, health.\" -f -"){
+                UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=SpeechRoot,
+                RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
+                StandardOutputEncoding=Encoding.UTF8
+            };
+            using(var child=Process.Start(start))
+            {
+                var result=child.StandardOutput.ReadToEndAsync();
+                child.BeginErrorReadLine();
+                try {
+                    using(var stream=child.StandardInput.BaseStream)
+                    using(var writer=new BinaryWriter(stream))
+                    {
+                        writer.Write(Encoding.ASCII.GetBytes("RIFF"));writer.Write(36+pcm.Length);
+                        writer.Write(Encoding.ASCII.GetBytes("WAVEfmt "));writer.Write(16);
+                        writer.Write((short)1);writer.Write((short)1);writer.Write(16000);writer.Write(32000);
+                        writer.Write((short)2);writer.Write((short)16);
+                        writer.Write(Encoding.ASCII.GetBytes("data"));writer.Write(pcm.Length);
+                        writer.Write(pcm);
+                    }
+                    if(!child.WaitForExit(20000))throw new TimeoutException("Local Whisper timed out.");
+                    if(child.ExitCode!=0)throw new InvalidOperationException("Local Whisper failed. Check the speech installation.");
+                    return String.Join(" ",result.Result.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries)).Trim();
+                } finally {if(!child.HasExited)child.Kill();}
+            }
+        }
+
         internal static string Transcribe(byte[] pcm, string culture)
         {
             if(pcm.Length<3200) return "";
@@ -146,14 +197,14 @@ namespace Brine.Voice
 
         // The smoke test deliberately routes the synthesizer to memory and the
         // recognizer to that stream. Neither physical audio device is opened.
-        internal static string RoundTrip(string culture,string voice)
+        internal static byte[] Sample(string voice,string phrase)
         {
             using(var pcm=new MemoryStream())
             using(var synth=Synthesizer(voice))
             {
                 synth.SetOutputToAudioStream(pcm,Format());
-                synth.Speak("The river runs through the valley.");
-                return Transcribe(pcm.ToArray(),culture);
+                synth.Speak(phrase);
+                return pcm.ToArray();
             }
         }
     }

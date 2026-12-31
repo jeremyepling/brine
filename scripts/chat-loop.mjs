@@ -79,7 +79,7 @@ async function reply(text) {
 function activity(label) {
   if(!busy || stopping || busy.abort.signal.aborted)return;
   busy.progress=compact(label).slice(0,140);
-  if(Date.now()-busy.lastNotice<10000)return;
+  if(!busy.progress.startsWith("Codex rate limited.") && Date.now()-busy.lastNotice<10000)return;
   busy.lastNotice=Date.now();
   void say("Working: "+busy.progress).catch(()=>{});
 }

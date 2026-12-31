@@ -1,5 +1,14 @@
 # Known limitations
 
+* **Riverside.** The quest adapter targets the 1.21.1 NeoForge Riverside profile and FTB Quests 2101.1.34. The host reports planned factory contents, not measured inventory in distant workshops. Open the guide in a private world. Pausing may postpone server confirmation. A server timeout cannot prove a change was rejected. Look at the updated FTB state before retrying.
+
+* **Campaign comparisons.** The optional [local tools](pack-voice.md#local-campaign-tools) compare visible items to individual deliveries and process batches. Only unambiguous numbered kit items or structured requirements support exact comparisons. Delivery history, unlisted quantities, alternatives, liquids and missing inventory details cannot be inferred. The saved project is local and starts fresh on a new campaign revision.
+* **Retry timing.** The installed Codex app server exposes the wait duration in structured diagnostics. If their format changes, the overlay can still report a retryable rate limit without an estimate. The hotbar overlay shares Minecraft’s action bar with other mods. The countdown estimates the next attempt only.
+
+* **Pack requests.** Requires signed-in Codex even for simple gameplay commands. The [player snapshot](pack-voice.md#when-brine-asks-codex) covers standard inventory and container components. Proprietary storage can be invisible. Context is a point-in-time observation and may change while Codex replies.
+
+* **Voice and imprecise wording.** Local Whisper is optional and English-only on Windows x64. It adds a model load and CPU inference after each hold. Short names and unclear commands can still need clarification. A journal transcript cannot establish the original spoken words. The earlier standalone installer requires a new build to pick up host changes.
+
 * **Inventory.** Supplies are limited to the current Creative lab player, twelve plain stacks and empty slots. No merging, item components, targeted grants to others or inventory undo. Registry and space checks precede delivery. Minecraft enforces each item's actual stack limit at write time. An interrupted batch can leave earlier stacks delivered. [Controls](collaborate.md#ask-for-supplies)
 
 * **Artistic painting.** Masonry painting supports registered designs and [one connected face](paint-and-placement.md#paint-a-wall-you-built) of an existing build. The three curated palettes use full, stateless blocks. The offline sampler supports basic pack ZIPs. Focal point and mood are planning metadata. Multi-material facade recognition, automatic hue ramps, cross-world preferences and independent cameras are planned. [Scope and priorities](painterly-building.md)
@@ -48,3 +57,7 @@ Live subjects use the normal crosshair hit, the main hand and the block just und
 ## Renamed clients
 
 The brine host requires the matching pack client. Restart both after upgrading. The Fabric building lab and the pack companion are separate distributions with the same ID and must never share a mods folder.
+
+## Riverside maps
+
+A marked map shows one authored waypoint. It cannot locate an arbitrary build or verify that a planned building exists. Terrain appears through normal exploration. Inventory grants allocate vanilla map data and have no Brine undo. After guide changes rejoin to refresh the client snapshot. An unavailable client, changed permission or stale reply requires a new request. Ambiguous speech still needs clarification.

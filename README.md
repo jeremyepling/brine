@@ -13,13 +13,34 @@ Playing a modpack on Windows x64? [Install the standalone companion](companion/R
 
 brine is a local creative lab for **Minecraft Java 26.3 on Fabric**. It connects Minecraft to Codex through MCPFabric. [Installation guide](docs/installation.md) · [Build gallery](screenshots/)
 
+## Campaign companion
+
+In the enrolled Riverside singleplayer world, press **F6**, open a quest and ask `@brine What do I need for this quest?` in chat. For PC voice, close the menu and hold **F8** with Minecraft focused. The private guide can follow the F6 view on another device.
+
+With the [local Quest Atlas tools](docs/pack-voice.md#local-campaign-tools) installed, try these in order.
+
+- `@brine I'm working on the Precision Mechanism Factory`
+- `@brine How big is it?`
+- `@brine What goes from 06 to 15?`
+- `@brine How many more do I need?`
+- `@brine What's my saved project?`
+- `@brine Clear my project`
+
+[Riverside](https://github.com/jeremyepling/riverside) authors the campaign. [Modpack Toolkit](https://github.com/jeremyepling/modpack-toolkit) generates FTB chapters and shared quest records. Brine reads the pack's `config/brine/knowledge/riverside.json` to connect those records to the current FTB quest, player location and inventory. A planned route describes the intended build. It does not measure remote stock.
+
+[Quest Atlas](https://github.com/jeremyepling/quest-atlas) owns the website and the desktop relay. The relay exchanges progress, pins and manual requests with Brine through [local files](docs/pack-voice.md#desktop-relay-contract). FTB Quests validates submissions and stores progress. Advancements and reward claims stay in game. The Site credential remains outside Minecraft. A new pack must provide an enrolled adapter for live sync.
+
+[Workbench](https://github.com/jeremyepling/minecraft-workspace) registers this project as `brine` and verifies the client separately from offline pack builds.
+
 ## Meet brine
 
 Point at a block and ask `@brine what is this?`, `@brine how do I make one of those?` or `@brine give me another stack of these`. [Brine checks the crosshair first, then your main hand.](docs/pack-voice.md#point-or-hold)
 
+**Pack 0.1.10** sends each gameplay request and a bounded [player snapshot](docs/pack-voice.md#when-brine-asks-codex) to GPT-6.2 Sol with low reasoning. Ask how much XP you need to level up or what is inside a carried shulker box. The listener needs Codex sign-in.
+
 Starting with 0.1.6, brine keeps a [30-day local activity journal](docs/pack-voice.md#activity-journal) across private worlds. Try `@brine that was wrong` immediately after a mistake. You can pause the journal across profiles.
 
-In Ultimate Selection or a managed Modrinth profile, enter private singleplayer. Open chat and try `@brine where am I?` or `@brine help`. The companion handles a leading mention locally instead of sending it to Minecraft chat. The /brine command works too.
+In Riverside or another enrolled Modrinth profile, enter private singleplayer. Open chat and try `@brine where am I?` or `@brine help`. The companion handles a leading mention locally instead of sending it to Minecraft chat. The /brine command works too.
 
 Hold **F8** and say “Hey brine, mark this as base.” Release to submit. On the managed 26.1.2 Fabric profile use **F7**. After moving away, say “Take me to base” and then “Go back”. You can leave out the name when speaking. With commands enabled try “Give me a stack of precision mechanisms” in a pack with Create.
 

@@ -15,6 +15,39 @@ class ExchangeTest {
     @TempDir Path directory;
     private final long now = 1_000_000L;
 
+    @Test void retryIsSessionBoundExpiresAndCannotConsumeAReply() throws IOException {
+        var session = new Exchange(directory);
+        Path path = directory.resolve("retry-" + session.session + ".json");
+        var json = new Gson();
+        var data = new java.util.HashMap<String, Object>();
+        data.put("session", session.session);
+        data.put("time", now);
+        data.put("deadline", now + 90_000);
+        data.put("retryAt", now + 42_800);
+        Files.writeString(path, json.toJson(data));
+        var reply = request(session, now);
+        send(reply);
+        assertEquals("[brine] Codex rate limited. Retrying in 43s.", session.retryNotice(now));
+        assertEquals("[brine] Codex rate limited. Retrying in 42s.", session.retryNotice(now + 1000));
+        assertEquals(reply, session.poll(now));
+        assertNull(session.retryNotice(now + 3001)); // host vanished
+        data.put("retryAt", now + 95_000);
+        Files.writeString(path, json.toJson(data));
+        assertTrue(session.retryNotice(now).contains("exceeds timeout"));
+        data.put("retryAt", now + 1000);
+        Files.writeString(path, json.toJson(data));
+        assertNull(session.retryNotice(now + 1000));
+        data.put("retryAt", 0);
+        Files.writeString(path, json.toJson(data));
+        assertTrue(session.retryNotice(now).contains("Waiting to retry"));
+        data.put("session", UUID.randomUUID());
+        Files.writeString(path, json.toJson(data));
+        assertNull(session.retryNotice(now));
+        Files.writeString(path, "{");
+        assertNull(session.retryNotice(now));
+        assertNull(session.poll(now));
+    }
+
     private Exchange.Reply request(Exchange session, long time) {
         return new Exchange.Reply(session.session, UUID.randomUUID(), time, "local",
             List.of(new Exchange.Supply("minecraft:stone", 5)));
@@ -26,6 +59,26 @@ class ExchangeTest {
 
     private void sendLookup(Exchange.CatalogRequest query) throws IOException {
         Files.writeString(directory.resolve("catalog-request.json"), new Gson().toJson(query));
+    }
+
+    @Test void playerStateIsReadOnlyWithoutGiveAndLimitedToThisSessionAndRequest() throws IOException {
+        var session = new Exchange(directory);
+        var file = directory.resolve("player-request.json");
+        var json = new Gson();
+        var fresh = new Exchange.CatalogRequest(session.session, UUID.randomUUID(), now);
+        assertFalse(session.canGive);
+        Files.writeString(file, json.toJson(fresh));
+        assertEquals(fresh, session.pollPlayer(now, true));
+        Files.writeString(file, json.toJson(fresh));
+        assertNull(session.pollPlayer(now, true));
+        for (var bad : List.of(new Exchange.CatalogRequest(UUID.randomUUID(), UUID.randomUUID(), now),
+                new Exchange.CatalogRequest(session.session, UUID.randomUUID(), now - 20000))) {
+            Files.writeString(file, json.toJson(bad));
+            assertNull(session.pollPlayer(now, true));
+        }
+        Files.writeString(file, json.toJson(new Exchange.CatalogRequest(session.session, UUID.randomUUID(), now)));
+        assertNull(session.pollPlayer(now, false));
+        assertFalse(session.canGive);
     }
 
     @Test void catalogOnlyAnswersFreshAuthorizedSameSessionRequestsOnce() throws IOException {

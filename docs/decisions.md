@@ -2,6 +2,11 @@
 
 | Decision and horizon | Reason and tradeoff | When to revisit |
 | --- | --- | --- |
+| **Now. Keep quest progress in FTB Quests.** | Read the pack's knowledge export separately from the live FTB client. Brine owns the optional client adapter and script context. A separate desktop relay owns authentication. An incoming request can pin, unpin or submit one checkmark through normal FTB packets. Confirm the response against observed state. | Add a version adapter if FTB changes its API. Test with a disposable campaign and never force progress by writing a save. |
+| **Now. Display the provider retry wait.** | Match retryable 429 notifications to the active turn and attempt in the child process’s structured retry diagnostics. Only timing data crosses the session-specific HUD channel. Codex owns retries and the original request deadline stays fixed. | Unknown delays show a waiting status. A stopped listener stops refreshing status, which expires after three seconds. |
+| **Now. Ask Sol Low on each gameplay turn.** | Use the existing read-only runtime with an ephemeral thread. Compare resolved actions against the original words and keep server checks. Fetch structured stats and inventory once per turn with session and request IDs, independently of grant privileges. | Adds latency and credit usage. A provider outage stops commands. Keep cancellation and feedback local. Re-evaluate on fresh utterances, including missing or changing targets. |
+| **Now. Expose a command catalog to the pack planner.** | One schema exposes action names, descriptions, examples and permissions. Use the existing read-only Codex connection. An untrusted interpretation gets one checked local replay. The Java server retains final authority. | Add an MCP endpoint only if another agent needs direct discovery and invocation. |
+| **Now. Correct names within the live registry.** | Resolve exact names first. Allow one close spelling in a single word only when the item or enchantment is unambiguous. Preserve targets, permissions and quantities. Optional local Whisper trades CPU time for better English recognition without persisting audio. | Compare fresh microphone trials and player feedback before widening corrections or replacing the fallback. |
 | **Now. Remember an existing face as exact cells.** | The player can refine a wall without reconstructing its original recipe. Brine surveys one side, hands coordinates to Block & Brush and applies only verified differences. An exact footprint avoids rediscovering a different component after the first tint. Conditional column edits cost more than a paste and preserve hand changes. | Revisit for multiple materials, intersecting faces or a native transactional edit API. |
 | **Now. Discover native patterns in the existing listener.** | The bounded planner translates ordinary speech using a versioned catalog. Block & Brush selects the visible cells, colors and slot order. Brine applies the plan through its existing protected edit path. A second server would add an execution path to a planner that only needs data. | Revisit MCP exposure if external clients need independent access. |
 | **Now. Block & Brush owns the atlas.** | Use its public read-only client API for swatches, groups, pattern scores and finishes. The model explains the choice. Brine stores the resulting block IDs in a build and keeps no material database. | Extend the mod API when another provider needs a new measurement. |
@@ -46,3 +51,15 @@ A separate client adapter shares the Windows push-to-talk and Codex modules. Eac
 ## Keep lab and pack identities compatible across the rename
 
 Use brine for both client variants and install only one per profile. The lab still checks its existing player, dimension and save before edits. The pack accepts fresh requests only through its renamed mailbox. Preserve per-player saved places by reading the old file only when there is no new one. Both operations avoid a bulk rewrite of existing saves.
+
+## Share Quest Atlas tools with the pack host
+
+Reuse the same registry as the stdio adapter in process. This keeps the
+installed client unchanged and avoids a second network endpoint. The host
+provides live context. The toolkit computes counts and traverses authored
+processes. The model interprets the question and explains the result.
+This adds a second inference for most campaign answers.
+
+## Bind map grants to Riverside sites
+
+Codex classifies a one-map request. The host resolves its literal target or current conversational reference using the local guide. A missing reference prompts clarification even if the campaign has a default first job. A client action accepts only a site ID. Coordinates and names come from the client's campaign snapshot. This deliberately limits destinations to enrolled buildings and keeps arbitrary coordinates and item components outside the model response.
