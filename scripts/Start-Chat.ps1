@@ -14,7 +14,7 @@ if ($Stop) {
     }
     return
 }
-$node = @("$env:ProgramFiles/nodejs/node.exe", (Get-Command node.exe -ErrorAction SilentlyContinue).Source) |
+$node = @("$env:ProgramFiles/nodejs/node.exe", (Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue).Source) |
     Where-Object { $_ -and (Test-Path -LiteralPath $_) -and [version]((& $_ --version).TrimStart('v')) -ge [version]'22.16.0' } |
     Select-Object -First 1
 if (!$node) { throw 'The Brine listener needs Node.js 22.16 or newer.' }
@@ -27,7 +27,18 @@ $null = [IO.Directory]::CreateDirectory($stateDir)
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-ffff'
 $stdout = Join-Path $stateDir "listener-$stamp.log"
 $stderr = Join-Path $stateDir "listener-$stamp.err"
-$process = Start-Process -FilePath $node -ArgumentList ('--experimental-strip-types "' + $listener + '"') -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+# A detached lab listener must keep its own hidden console and logs when the
+# launching terminal closes. Never attach it to the caller with -NoNewWindow.
+$backgroundOptions = @{
+    FilePath = $node
+    ArgumentList = '--experimental-strip-types "' + $listener + '"'
+    WorkingDirectory = $root
+    WindowStyle = 'Hidden'
+    PassThru = $true
+    RedirectStandardOutput = $stdout
+    RedirectStandardError = $stderr
+}
+$process = Start-Process @backgroundOptions
 for ($i=0; $i -lt 35; $i++) {
     if ($process.HasExited) {
         $detail = Get-Content -LiteralPath $stderr -Raw
@@ -37,7 +48,7 @@ for ($i=0; $i -lt 35; $i++) {
         }
         throw ("Brine listener exited. " + $detail)
     }
-    if (Select-String -LiteralPath $stdout -Pattern '^Brine ready' -Quiet) {
+    if ((Test-Path -LiteralPath $stdout) -and (Select-String -LiteralPath $stdout -Pattern '^Brine ready' -Quiet)) {
         Write-Output "Brine ready in Minecraft. Listener PID $($process.Id)."
         return
     }

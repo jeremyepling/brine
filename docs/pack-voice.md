@@ -6,7 +6,7 @@ In an enrolled profile, enter private singleplayer and wait for the **[brine]** 
 
 In chat type `@brine set the time to midnight` and press Enter. Only a leading, standalone address is captured. Capitalization is optional. `@Brine, take me home` and `@brine: help` both work. A mention in the middle of normal chat stays ordinary chat. With the client mod loaded, the leading address is reserved even when a request cannot run. Wait for brine's greeting before using it. On installations without the mod, an ordinary mention can be visible to others.
 
-For command input, `/brine` works with the same local host. Windows desktop dictation handles speech locally by default. For English, the [optional Whisper pack](#local-english-speech) takes over when installed. Every accepted gameplay request goes to an ephemeral GPT-6.2 Sol session on low reasoning. You need a working Codex sign-in. Say “cancel” to interrupt locally. See the [command inventory](command-inventory.md) for examples and limits. The standalone Creative lab retains its own `@brine` chat path.
+For command input, `/brine` works with the same local host. Windows desktop dictation handles speech locally by default. For English, the [optional Whisper pack](#local-english-speech) takes over when installed. With Workbench or the standalone Codex option enabled, every accepted gameplay request goes to an ephemeral GPT-6.2 Sol session on low reasoning. This requires a working Codex sign-in. Standalone local mode supports direct controls without sending player data to Codex. Say “cancel” to interrupt locally. See the [command inventory](command-inventory.md) for examples and limits. The standalone Creative lab retains its own `@brine` chat path.
 
 | Say or type after `@brine` | Result |
 | --- | --- |

@@ -1,11 +1,11 @@
 # Testing the collaboration loop
 
-See [standalone installer checks](../companion/README.md#build-and-test-on-the-publishers-pc) for the isolated install, listener and uninstall exercise. Use a separate PC for a live microphone check. Keep the Workbench listener separate.
+See [standalone installer checks](../companion/README.md#build-and-test-on-the-publishers-pc) for the isolated install, listener and uninstall exercise. Use a separate PC for a live microphone check. Keep the Workbench listener separate. Run node --test scripts/companion.test.mjs to exercise discovery, command permissions and the lab launcher with a disposable listener. The launcher test checks that a hidden process survives its calling shell, recognizes a duplicate and stops via its own request file.
 
 Use the standalone Fabric 26.3 lab for live checks. The tower geometry and adapter tests run directly from a checkout, including before Minecraft is installed. Run from the repository root with Node.js 22.16 or newer.
 
 ```powershell
-$tests = Get-ChildItem packages/geometry,scripts,companion -Filter '*.test.mjs' -Recurse
+$tests = Get-ChildItem packages/geometry,scripts -Filter '*.test.mjs' -Recurse
 node --experimental-strip-types --test $tests.FullName
 ```
 

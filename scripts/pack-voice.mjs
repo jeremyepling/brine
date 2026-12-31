@@ -769,7 +769,13 @@ export async function answer(input,canGive,agent,signal,lookup,{canControl=false
   const pending={};
   const target=mapDestination(input);
   const original=target?{message:"A marked map requires the live companion."}:await localPlan(input,canGive,signal,read,{...options,trace},pending);
-  if(!agent)return original; // Offline parser tests only. The listener always supplies a runtime.
+  if(!agent){
+    if(target || (pending.unresolved && trace.kind==="conversation")){
+      trace.kind="local_only";
+      return {message:"That needs Codex. Enable it from the brine tray menu or try @brine help for local commands."};
+    }
+    return original;
+  }
   signal?.throwIfAborted();
   const {subject,supply,checked}=pending;
   const source=trace.subject?.source;
@@ -1186,17 +1192,17 @@ async function attach(root,key,h,agent) {
     }
     previous=id;
     turn=new AbortController();
-    const trace={route:"codex"};
+    const trace={route:agent?"codex":"local"};
     const timeout=90000;
     const signal=AbortSignal.any([abort.signal,turn.signal,AbortSignal.timeout(timeout)]);
     const display=retryDisplay(root,h.session,signal,Date.now()+timeout);
     try{
       const focus=typedId?typedFocus:auth.focus;
-      const state=auth.context?.version?await readPlayer(root,h,signal):undefined;
+      const state=agent && auth.context?.version?await readPlayer(root,h,signal):undefined;
       const player=playerContext(state,focus,auth.context);
       // Stage conversation focus until the reply reaches the same game mailbox.
       const nextMemory={...campaignMemory};
-      const campaign=await campaignFor(root,auth,text,player,recent,nextMemory);
+      const campaign=agent?await campaignFor(root,auth,text,player,recent,nextMemory):undefined;
       const reply=await answer(input,auth.canGive===true,agent,signal,
         cancel=>liveCatalog(root,h,cancel,true),{canControl:auth.canControl===true,inventory:()=>commands(root,h),trace,focus,player,campaign,onRetry:display.onRetry});
       await display.close();
@@ -1224,7 +1230,7 @@ async function attach(root,key,h,agent) {
   },async poll(){
     const request=await readTyped(root,h,seen,true);
     if(request)void onText(request.text,request.id,request.focus).catch(()=>{});
-  },async close(){abort.abort();await voice.close();await agent.close();}};
+  },async close(){abort.abort();await voice.close();await agent?.close();}};
 }
 
 // Workbench provides enrolled game directories. The pack cannot request a shell, repository or host.
@@ -1232,18 +1238,24 @@ export function createPackAgent(){
   return new CodexRuntime({model:"gpt-6.2-sol"});
 }
 
-export async function watch(profiles,signal,createAgent=createPackAgent) {
+export async function watch(profiles,signal,createAgent=createPackAgent,{accept,status}={}) {
   const active=new Map();
   try{
     while(!signal.aborted){
-      for(const [key,root] of Object.entries(profiles)){
+      const current=typeof profiles==="function"?await profiles():profiles;
+      for(const [key,app] of active){
+        if(app.root!==current[key]){await app.close();active.delete(key);}
+      }
+      for(const [key,root] of Object.entries(current)){
         if(!/^[a-z0-9-]+$/.test(key))throw Error("Invalid Brine profile.");
-        const h=await heartbeat(root),old=active.get(key);
+        const pulse=await heartbeat(root),old=active.get(key);
+        const h=pulse && (!accept || accept(key,pulse))?pulse:null;
         if(old && !sameSession(h,old.h)){await old.close();active.delete(key);}
         if(h?.ready && !active.has(key))active.set(key,await attach(root,key,h,createAgent()));
         if(h?.ready)await active.get(key).poll().catch(()=>{});
         else if(h)await active.get(key)?.noteView();
       }
+      status?.(Object.keys(current).length,active.size);
       await sleep(active.size?450:1200);
     }
   }finally{for(const app of active.values())await app.close();}

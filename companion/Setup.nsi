@@ -6,13 +6,14 @@ Name "brine companion"
 OutFile "${OUTPUT}"
 Icon "brine.ico"
 UninstallIcon "brine.ico"
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.0.1.0"
 VIAddVersionKey "ProductName" "brine companion"
 VIAddVersionKey "FileDescription" "brine companion setup for Windows x64"
-VIAddVersionKey "FileVersion" "1.0.0"
+VIAddVersionKey "FileVersion" "1.0.1"
 VIAddVersionKey "LegalCopyright" "brine contributors"
 !include "MUI2.nsh"
 !include "x64.nsh"
+!include "Sections.nsh"
 !ifdef TESTHOME
   InstallDir "${TESTHOME}\App"
   !define REG "Software\BrineSetupFixture-${TESTID}"
@@ -43,13 +44,6 @@ VIAddVersionKey "LegalCopyright" "brine contributors"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
-Function .onInit
-  ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "brine requires 64-bit Windows." /SD IDOK
-    Abort
-  ${EndIf}
-FunctionEnd
-
 !macro StopTray
   IfFileExists "$INSTDIR\Brine.exe" 0 stopped
   ExecWait '"$INSTDIR\Brine.exe" --stop' $0
@@ -71,10 +65,14 @@ Section "brine companion and client jars" Core
   clean:
   SetOutPath "$INSTDIR"
   File /r "payload\*"
+  ReadRegStr $1 HKCU "${REG}" "DisplayVersion"
+  StrCmp $1 "1.0.0" 0 current
+  !include "remove-legacy.nsh"
+  current:
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "${LINK}" "$INSTDIR\Brine.exe"
   WriteRegStr HKCU "${REG}" "DisplayName" "brine companion"
-  WriteRegStr HKCU "${REG}" "DisplayVersion" "1.0.0"
+  WriteRegStr HKCU "${REG}" "DisplayVersion" "1.0.1"
   WriteRegStr HKCU "${REG}" "Publisher" "brine contributors"
   WriteRegStr HKCU "${REG}" "DisplayIcon" "$INSTDIR\Brine.exe"
   WriteRegStr HKCU "${REG}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -86,6 +84,20 @@ SectionEnd
 Section "Start brine when I sign in to Windows" Startup
   WriteRegStr HKCU "${RUN}" "BrineCompanion" '"$INSTDIR\Brine.exe" --login'
 SectionEnd
+
+Function .onInit
+  ${IfNot} ${RunningX64}
+    MessageBox MB_ICONSTOP "brine requires 64-bit Windows." /SD IDOK
+    Abort
+  ${EndIf}
+  ; Preserve the sign-in choice for both silent and interactive upgrades.
+  ReadRegStr $1 HKCU "${REG}" "DisplayIcon"
+  StrCmp $1 "$INSTDIR\Brine.exe" 0 done
+  ReadRegStr $2 HKCU "${RUN}" "BrineCompanion"
+  StrCmp $2 "" 0 done
+  !insertmacro UnselectSection ${Startup}
+  done:
+FunctionEnd
 
 Section "Uninstall"
   !insertmacro StopTray

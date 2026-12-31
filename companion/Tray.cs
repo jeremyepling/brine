@@ -10,7 +10,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 [assembly:System.Reflection.AssemblyTitle("brine companion")]
-[assembly:System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.1.0")]
 
 internal sealed class Tray : ApplicationContext {
     const string Title = "brine companion";
@@ -21,11 +21,12 @@ internal sealed class Tray : ApplicationContext {
     sealed class Settings {
         public string[] folders = new string[0];
         public bool codex = false;
+        public int contextConsent = 0;
     }
     readonly Settings settings;
     readonly NotifyIcon icon = new NotifyIcon();
     readonly ToolStripMenuItem status = new ToolStripMenuItem("Starting…");
-    readonly ToolStripMenuItem codex = new ToolStripMenuItem("Use Codex for questions");
+    readonly ToolStripMenuItem codex = new ToolStripMenuItem("Use Codex for commands and questions");
     readonly ToolStripMenuItem custom = new ToolStripMenuItem("Custom packs");
     readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval=500 };
     readonly EventWaitHandle stop;
@@ -67,6 +68,8 @@ internal sealed class Tray : ApplicationContext {
     Tray(EventWaitHandle done) {
         stop=done;
         settings=File.Exists(Config)?Json.Deserialize<Settings>(File.ReadAllText(Config)):new Settings();
+        // An older opt-in covered questions only, without the player snapshot.
+        if(settings.contextConsent!=1)settings.codex=false;
         var menu=new ContextMenuStrip();
         status.Enabled=false;
         menu.Items.Add(status);
@@ -110,7 +113,7 @@ internal sealed class Tray : ApplicationContext {
     }
     void ToggleCodex(object sender,EventArgs args){
         if(!settings.codex){
-            if(MessageBox.Show("Use your own signed-in Codex CLI? General questions and complex item requests can send text and referenced item IDs to Codex and use your account allowance. Voice transcription stays on this PC.",Title,MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+            if(MessageBox.Show("Use your own signed-in Codex CLI? Enabling this sends gameplay requests and context to Codex, including inventory, equipment, position, nearby targets and quest details. It uses your account allowance. Voice transcription stays on this PC.",Title,MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
             var paths=(Environment.GetEnvironmentVariable("PATH")??"").Split(';').Select(p=>p.Trim().Trim('"'));
             if(!paths.Any(p=>Path.IsPathRooted(p) && File.Exists(Path.Combine(p,"codex.exe")))){
                 MessageBox.Show("Install and sign in to the Codex CLI first. Restart brine when codex.exe is on your PATH. Local commands are still available.",Title);
@@ -118,6 +121,7 @@ internal sealed class Tray : ApplicationContext {
             }
         }
         settings.codex=!settings.codex;
+        settings.contextConsent=settings.codex?1:0;
         Restart();
     }
     void Restart(){
@@ -142,6 +146,9 @@ internal sealed class Tray : ApplicationContext {
         foreach(var name in new[]{"NODE_OPTIONS","NODE_PATH","BRINE_HISTORY_DIR","BRINE_REVISION_FILE"})
             start.EnvironmentVariables.Remove(name);
         start.EnvironmentVariables["BRINE_VOICE_STATE"]=Path.Combine(State,"profiles");
+        // Load the bundled campaign tools only, never inherited developer paths.
+        start.EnvironmentVariables["QUEST_ATLAS_ROOT"]=Path.Combine(Root,"modules","quest-atlas");
+        start.EnvironmentVariables["MODPACK_TOOLKIT_ROOT"]=Path.Combine(Root,"modules","modpack-toolkit");
         host=new Process{StartInfo=start};
         host.OutputDataReceived+=(s,e)=>{if(e.Data!=null && e.Data.Length<=42)latest=e.Data;};
         host.Start();

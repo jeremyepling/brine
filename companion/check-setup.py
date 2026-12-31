@@ -31,18 +31,30 @@ def run(*args):
                           creationflags=subprocess.CREATE_NO_WINDOW).stdout.decode()
 
 
-def installed():
+def startup():
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, reg + "\\Startup") as key:
-            return winreg.QueryValueEx(key, "BrineCompanion")[0] == f'"{app / "Brine.exe"}" --login'
+            return winreg.QueryValueEx(key, "BrineCompanion")[0]
     except FileNotFoundError:
-        return False
+        return None
+
+
+def installed():
+    return startup() == f'"{app / "Brine.exe"}" --login'
 
 
 def publish(name, record):
     pending = mail / (name + ".tmp")
     pending.write_text(json.dumps(dict(record, time=int(time.time()*1000))))
-    pending.replace(mail / (name + ".json"))
+    # A Windows reader may briefly hold the prior heartbeat during replacement.
+    for attempt in range(10):
+        try:
+            pending.replace(mail / (name + ".json"))
+            return
+        except PermissionError:
+            if name != "heartbeat" or attempt == 9:
+                raise
+            time.sleep(.02)
 
 
 def reply(text=None):
@@ -61,7 +73,7 @@ def reply(text=None):
     raise AssertionError("No reply from packaged listener")
 
 
-assert not installed() and not app.exists()
+assert startup() is None and not app.exists()
 setup = root / "fixture.exe"
 run(setup, "/S")
 assert installed() and (root / "brine companion.lnk").exists()
@@ -81,7 +93,7 @@ tray = subprocess.Popen([app / "Brine.exe", "--login"], env=env, cwd=root,
                         creationflags=subprocess.CREATE_NO_WINDOW)
 try:
     time.sleep(2)
-    assert prefs.exists() and json.loads(prefs.read_text()) == {"folders": [], "codex": False}
+    assert prefs.exists() and json.loads(prefs.read_text()) == {"folders": [], "codex": False, "contextConsent": 0}
     (mods / jar.name).write_bytes(jar.read_bytes())
     greeting = reply()["message"]
     print(greeting)
@@ -91,6 +103,8 @@ try:
     assert "action" not in reply("clear the weather")
     beat["canControl"] = True
     assert reply("clear the weather")["action"]["kind"] == "weather"
+    assert reply("Set day to morning.")["action"] == {"kind": "time", "value": "day"}
+    assert "Codex" in reply("Give me a map to the first quest")["message"]
     print("Automatic pickup, chat, local-only mode and permission checks OK")
     disabled = mods / (jar.name + ".disabled")
     (mods / jar.name).rename(disabled)
@@ -113,6 +127,29 @@ finally:
     if tray.poll() is None:
         run(app / "Brine.exe", "--stop")
         tray.wait(timeout=10)
+# Recreate the old installer registry and file layout without touching a real pack.
+with winreg.OpenKey(winreg.HKEY_CURRENT_USER, reg, 0, winreg.KEY_WRITE) as key:
+    winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "1.0.0")
+with winreg.OpenKey(winreg.HKEY_CURRENT_USER, reg + "\\Startup", 0, winreg.KEY_WRITE) as key:
+    winreg.DeleteValue(key, "BrineCompanion")
+for client in clients:
+    client.rename(client.with_name(client.stem.rsplit("-", 1)[0] + "-0.1.8.jar"))
+extra = app / "Clients" / "keep.jar"
+extra.write_bytes(b"mine")
+prefs.write_text(json.dumps({"folders": [str(profile)], "codex": True}))
+run(setup, "/S")
+assert startup() is None and extra.read_bytes() == b"mine"
+assert sorted(clients) == sorted((app / "Clients").glob("brine-*.jar"))
+tray = subprocess.Popen([app / "Brine.exe", "--login"], env=env, cwd=root, creationflags=subprocess.CREATE_NO_WINDOW)
+try:
+    assert "F8" in reply()["message"]
+    assert json.loads(prefs.read_text()) == {"folders": [str(profile)], "codex": False, "contextConsent": 0}
+    assert "Enable it from the brine tray" in reply("Tell me a story")["message"]
+    assert reply("set day to morning")["action"]["value"] == "day"
+finally:
+    run(app / "Brine.exe", "--stop")
+    assert tray.wait(timeout=10) == 0
+print("Simulated 1.0.0 upgrade preserved startup opt-out and reset older Codex consent")
 sentinel = app / "personal.txt"
 sentinel.write_text("keep")
 run(app / "Uninstall.exe", "/S")
@@ -120,7 +157,7 @@ for _ in range(80):
     if not installed() and not (app / "Brine.exe").exists() and not (app / "node.exe").exists():
         break
     time.sleep(.25)
-assert not installed() and not (root / "brine companion.lnk").exists()
+assert startup() is None and not (root / "brine companion.lnk").exists()
 assert prefs.exists() and (mods / jar.name).is_file() and sentinel.read_text() == "keep"
-assert not list(app.rglob("*.jar")) and not (app / "Brine.exe").exists() and not (app / "node.exe").exists()
+assert list(app.rglob("*.jar")) == [extra] and not (app / "Brine.exe").exists() and not (app / "node.exe").exists()
 print("Uninstall preserved player files and removed application and registration")

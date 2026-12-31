@@ -1,6 +1,6 @@
 # From a prototype to a building partner
 
-The [standalone pack companion](../companion/README.md) and Workbench share the pack listener. The former supplies a changing set of trusted profiles, validates the live client identity and enables Codex only by choice. The tray owns the listener process through a private pipe. Closing that pipe ends active game sessions. The independent building lab retains its own controls.
+The [standalone pack companion](../companion/README.md) and Workbench share the pack listener. The former supplies a changing set of trusted profiles, validates the live client identity and enables Codex only by choice. The tray owns the listener process through a private pipe. Closing the pipe disconnects the listener from the game. The tray sets both module roots to the bundled Quest Atlas and Modpack Toolkit copies. The independent building lab launches its listener in a hidden window with its own logs so it can outlive the terminal.
 
 The listener loads portable weathering and cast-shadow instructions into its structured planner. The planner chooses an effect and a light reference. Brine resolves the reference against the target and the player’s pose and saves it in local block coordinates. Reusing the recipe preserves the material finish across restarts and exports.
 

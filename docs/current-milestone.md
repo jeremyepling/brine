@@ -1,5 +1,9 @@
 # Milestone 3 — Artistic intelligence
 
+## Windows companion 1.0.1
+
+The [standalone installer](../companion/README.md) includes the eight existing 0.1.13 clients, the pack listener and the two Riverside query modules. The Windows tray runs direct controls locally until the player enables Codex. The Workbench listener continues to use Codex by default.
+
 ## brine 0.1.13 - Riverside quest maps
 
 Ask for the next quest, then ask for a map to that location. The pack companion resolves the waypoint from Quest Atlas and can grant a marked map in a private Riverside world. Try the [field guide examples](pack-voice.md#riverside-field-guide). Short phrases like "set day to morning" now resolve to the same time as "set the time to morning".

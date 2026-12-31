@@ -1,5 +1,7 @@
 # Known limitations
 
+* **Standalone installer.** Unsigned Windows x64 only. Use the matching client jars and one listener. Quest questions and marked maps require Codex and the Riverside guide. No pack or client is updated automatically by the installer.
+
 * **Riverside.** The quest adapter targets the 1.21.1 NeoForge Riverside profile and FTB Quests 2101.1.34. The host reports planned factory contents, not measured inventory in distant workshops. Open the guide in a private world. Pausing may postpone server confirmation. A server timeout cannot prove a change was rejected. Look at the updated FTB state before retrying.
 
 * **Campaign comparisons.** The optional [local tools](pack-voice.md#local-campaign-tools) compare visible items to individual deliveries and process batches. Only unambiguous numbered kit items or structured requirements support exact comparisons. Delivery history, unlisted quantities, alternatives, liquids and missing inventory details cannot be inferred. The saved project is local and starts fresh on a new campaign revision.

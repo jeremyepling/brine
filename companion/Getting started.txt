@@ -1,11 +1,11 @@
-brine companion 1.0.0 for Windows x64
-Minecraft Java Edition • brine client 0.1.8
+brine companion 1.0.1 for Windows x64
+Minecraft Java Edition • brine client 0.1.13
 
 1. If your pack already includes a matching brine client, go to step 3.
 2. Close Minecraft. Right-click the green cube by the clock and choose Open client jars.
    Check your Minecraft version and loader in the launcher. Copy just ONE matching
    jar to the pack's mods folder. Fabric packs also need matching Fabric API.
-   For example, Minecraft 1.21.1 with NeoForge uses brine-1.21.1-neoforge-0.1.8.jar.
+   For example, Minecraft 1.21.1 with NeoForge uses brine-1.21.1-neoforge-0.1.13.jar.
 3. Open a private singleplayer world. Keep Minecraft focused with menus closed.
    Wait for the greeting. Type @brine help or /brine help in chat.
    Close chat, hold F8, ask "Where am I?" and release. Windows needs an installed
@@ -24,9 +24,11 @@ Restart Minecraft after changing a jar. Keep the helper off servers.
 Privacy and controls
 Use trusted packs. Hold the talk key in game to use the microphone.
 Requests and outcomes are saved locally under %USERPROFILE%\.brine\history.
-Open-ended questions and some complex requests require the optional Codex CLI.
-Use your own sign-in and turn it on from the tray menu. This may send request text
-and referenced item IDs to Codex. Direct commands and transcription run locally.
+Simple commands work locally. For questions, marked Riverside maps and Codex
+command matching, install and sign in to the Codex CLI, then choose Use Codex
+for commands and questions from the tray. This sends requests and player context
+such as inventory, gear, location, targets and quest details to your own account.
+Speech transcription stays on your PC. Riverside also needs its in-pack guide.
 Choose Quit brine to stop it. Use Start > brine companion to reopen it.
 Remove the app in Windows Settings > Apps > Installed apps > brine companion.
 Your pack jars, worlds, local history and preferences remain yours.

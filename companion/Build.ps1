@@ -1,9 +1,13 @@
 #Requires -Version 7
-param([string]$Clients, [string]$TestHome)
+param([string]$Clients, [string]$TestHome, [string]$Projects)
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 $repo=Split-Path $PSScriptRoot
 $version=(Get-Content "$repo/pack-client/version.txt" -Raw).Trim()
+if (!$Projects) {
+    $Projects=Split-Path $repo
+    if ((Split-Path $Projects -Leaf) -eq 'brine-worktrees') { $Projects=Split-Path $Projects }
+}
 if (!$Clients) { $Clients="$repo/pack-client/build/libs" }
 $build="$repo\local\companion"
 $cache="$build/cache"
@@ -31,7 +35,26 @@ Copy-Item "$PSScriptRoot/desktop.mjs" "$app/companion"
 foreach($name in 'pack-voice','brine-supplies','brine-voice','codex-runtime'){
     Copy-Item "$repo/scripts/$name.mjs" "$app/scripts"
 }
+# Package only these reviewed, dependency-free campaign modules. Normalize
+# checkout line endings before checking the content pins and writing the copy.
+function Copy-CampaignModule($Project,$Name,$Hash) {
+    $text=[IO.File]::ReadAllText((Join-Path $Projects "$Project/$Name")).Replace("`r`n","`n")
+    $bytes=[Text.Encoding]::UTF8.GetBytes($text)
+    if ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)) -ne $Hash) {
+        throw "Unexpected $Project/$Name. Check the pinned revision in companion/README.md."
+    }
+    $null=New-Item -ItemType Directory -Force -Path "$app/modules/$Project"
+    [IO.File]::WriteAllBytes("$app/modules/$Project/$Name",$bytes)
+}
+Copy-CampaignModule quest-atlas campaign-tools.mjs 8d4624139b2b552dd7578c8484d1296da22a0d2e69963542534d136aa46fbad1
+Copy-CampaignModule modpack-toolkit campaign-index.mjs f30b4d7295638046590c182c4f448628621ba51e42e0dff41ee75482c5ac3f80
 $manifest=[ordered]@{}
+$legacy=foreach($minecraft in '1.21.1','26.1.2','26.3','26.4.1'){
+    foreach($loader in 'fabric','neoforge'){
+        'Delete "$INSTDIR\Clients\brine-'+$minecraft+'-'+$loader+'-0.1.8.jar"'
+    }
+}
+$legacy | Set-Content "$work/remove-legacy.nsh"
 foreach($minecraft in '1.21.1','26.1.2','26.3','26.4.1'){
     foreach($loader in 'fabric','neoforge'){
         $file="brine-$minecraft-$loader-$version.jar"
@@ -79,7 +102,7 @@ $remove+=foreach($item in Get-ChildItem $app -Directory -Recurse | Sort-Object F
     'RMDir "$INSTDIR\'+[IO.Path]::GetRelativePath($app,$item.FullName)+'"'
 }
 $remove|Set-Content "$work/remove-files.nsh"
-$out="$build\brine-companion-1.0.0-windows-x64.exe"
+$out="$build\brine-companion-1.0.1-windows-x64.exe"
 $defines=@()
 if($TestHome){
     $TestHome=(Resolve-Path -LiteralPath $TestHome).Path

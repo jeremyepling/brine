@@ -4,7 +4,7 @@ import {lstat,readFile,readdir,realpath} from "node:fs/promises";
 import {join,resolve} from "node:path";
 import {createInterface} from "node:readline";
 import {pathToFileURL} from "node:url";
-import {watch} from "../scripts/pack-voice.mjs";
+import {watch,createPackAgent} from "../scripts/pack-voice.mjs";
 
 const digest=(algorithm,data)=>createHash(algorithm).update(data).digest("hex");
 const local=p=>/^[a-z]:[\\/]/i.test(p);
@@ -71,8 +71,7 @@ async function main(){
     }
     return Object.fromEntries([...entries].map(([key,{path}])=>[key,path]));
   }
-  await watch(profiles,controller.signal,{
-    codex:settings.codex===true,
+  await watch(profiles,controller.signal,settings.codex===true && settings.contextConsent===1?createPackAgent:()=>null,{
     accept:(key,pulse)=>matches(entries.get(key)?.build,pulse),
     status:(count,active)=>{
       const status=active?active+" connected":count?count+(count===1?" pack":" packs")+" found. Waiting for a world":"Waiting for a matching brine pack";
