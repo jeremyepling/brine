@@ -83,7 +83,7 @@ export function createVoice({directory,instanceDirectory,authorize,onText,onStat
   if(!directory || !instanceDirectory || typeof authorize!=="function") throw Error("Voice requires private state, the game directory and a world authorization check.");
   if(!Number.isSafeInteger(packPid) || packPid<0)throw Error("Invalid Brine client process.");
   const file=join(directory,"voice.json");
-  const status=text=>Promise.resolve().then(()=>onStatus?.(String(text).slice(0,350))).catch(()=>{});
+  const status=(text,speech)=>Promise.resolve().then(()=>onStatus?.(String(text).slice(0,350),speech)).catch(()=>{});
   let config;
   try {config=cleanConfig(existsSync(file)?JSON.parse(readFileSync(file,"utf8")):{});}
   catch(e){config={...defaults};status("Voice configuration could not be loaded: "+e.message);}
@@ -103,7 +103,7 @@ export function createVoice({directory,instanceDirectory,authorize,onText,onStat
   async function receive(msg,which) {
     if(which!==generation || !allowed() || !host) return;
     if(msg.type==="status"){
-      if(input() || output()) await status(msg.text);
+      if(input() || output()) await status(msg.text,msg.speechMs!=null?{engine:msg.engine,speechMs:msg.speechMs}:undefined);
       return;
     }
     if(!input() || !host.caps.recognition) return;
@@ -121,7 +121,7 @@ export function createVoice({directory,instanceDirectory,authorize,onText,onStat
       if(!text) return;
       let ok=false;
       try {ok=(await authorize())===true;}catch{}
-      if(which===generation && epoch===inputEpoch && input() && ok) await onText(text);
+      if(which===generation && epoch===inputEpoch && input() && ok) await onText(text,{speechMs:msg.speechMs,engine:msg.engine});
     }
   }
   function ensureHost() {

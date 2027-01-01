@@ -109,3 +109,7 @@ The live Fabric 26.3 test built a curved bridge, revised its full masonry and th
 For an enrolled Riverside player, follow a selected site or shipment through
 short questions, refresh carried counts each turn and recover an explicit
 project after reconnecting. [Setup and examples](pack-voice.md#local-campaign-tools).
+
+## Pack client 0.1.14
+
+Codex interprets the addressed utterance before local validation. Session-scoped clarification, mailbox retries, recognition timing and optional balanced CUDA are available in the [pack listener](pack-voice.md).

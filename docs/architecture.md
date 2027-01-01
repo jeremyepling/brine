@@ -132,3 +132,7 @@ The website relay remains independent.
 ## Quest map delivery
 
 The pack host stages Quest Atlas focus until it posts the response to the same game session. A direct marked-map request takes priority over the item enchantment parser. Quest Atlas resolves a site, then the host posts a single quest_map action. On the integrated server thread Brine checks the session, freshness, permission, Overworld border and slot before creating a vanilla map at scale 2 with a red X. Optional malformed waypoints are skipped independently of quest progress. Only the client outcome confirms a grant.
+
+## Pack request lifetime
+
+The isolated matcher receives raw addressed text and up to three recent turns beside the live snapshot. A new attach starts empty. The host stages turn context until successful mailbox publication. A confirmation is consumed before the next request, even if execution fails. Only a game result proves application. Retries repeat file operations, never a dispatched action. Windows snapshot workers can back off while the game thread defers to a later tick. Unread fresh text requests keep their mailbox slot.

@@ -64,3 +64,7 @@ This adds a second inference for most campaign answers.
 ## Bind map grants to Riverside sites
 
 Codex classifies a one-map request. The host resolves its literal target or current conversational reference using the local guide. A missing reference prompts clarification even if the campaign has a default first job. A client action accepts only a site ID. Coordinates and names come from the client's campaign snapshot. This deliberately limits destinations to enrolled buildings and keeps arbitrary coordinates and item components outside the model response.
+
+## Spoken instructions and shared GPU use
+
+Keep language interpretation with Sol low. Keep registry resolution, permission, quantity, actor and reference checks local. A model suggestion alone cannot authorize an ambiguous edit. Confirm only a locally rendered plan and resolve it again. Keep English small.en on demand. On this PC the larger quantized Turbo model used more VRAM and took longer on eight synthetic commands. The existing text path also keeps microphone data off the network.

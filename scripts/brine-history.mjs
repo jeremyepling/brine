@@ -91,7 +91,9 @@ async function main(){
     counts.set(entry.status,(counts.get(entry.status)??0)+1);
     const stamp=new Date(entry.time).toLocaleString();
     console.log(display([stamp,d?.profileKey??entry.profile,entry.world,entry.source,entry.text].join(" | ")));
-    console.log(display("  "+[d?.route,d?.kind,entry.status,entry.message,entry.feedback && "feedback="+entry.feedback].filter(Boolean).join(" | ")));
+    console.log(display("  "+[d?.route,d?.kind,entry.status,d?.guard??d?.reason,
+      d?.interpretation?.request||d?.interpretation?.proposal,
+      entry.speechMs!=null && entry.engine+" "+entry.speechMs+"ms",d?.codexMs!=null && "Codex "+d.codexMs+"ms",entry.message,entry.feedback && "feedback="+entry.feedback].filter(Boolean).join(" | ")));
   }
   console.log(rows.length,"requests,",rows.filter(r=>r.needsReview).length,"to review.",Object.fromEntries(counts));
 }

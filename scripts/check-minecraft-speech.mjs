@@ -28,7 +28,7 @@ const cases=[
   ["Switch to creative mode","gamemode creative"],["Set the time to noon","time noon"]
 ];
 async function intent(input){
-  const reply=await answer(input,true,{turn:async()=>({message:"unknown",items:[]})},
+  const reply=await answer(input,true,null,
     new AbortController().signal,async()=>snapshot,{canControl:true});
   const e=reply.action?.enchants?.[0];
   if(e)return e.id+" "+e.level;
@@ -47,7 +47,7 @@ try {
       if(result===expected)scores[key]++;
       else console.log(key,phrase,"→",sample[key],"→",result);
     }
-    console.log(sample.ms+"ms",sample.local);
+    console.log(sample.engine,sample.ms+"ms",sample.local);
   }
   console.log({scores,total:cases.length});
   // A local synthetic benchmark, not an accuracy promise for real microphones.

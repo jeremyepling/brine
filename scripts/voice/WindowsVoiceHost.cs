@@ -129,11 +129,12 @@ namespace Brine.Voice
             int token=epoch;
             decoding=true;
             ThreadPool.QueueUserWorkItem(_=>{
+                var watch=Stopwatch.StartNew();
                 string text="",error="";
                 try {text=whisper?LocalSpeech.Whisper(pcm):LocalSpeech.Transcribe(pcm,culture);}
                 catch(Exception ex) {error=ex.GetBaseException().Message;}
                 finally {Array.Clear(pcm,0,pcm.Length);}
-                inbox.Enqueue(new Dictionary<string,object>{{"op","result"},{"epoch",token},{"text",text},{"error",error}});
+                inbox.Enqueue(new Dictionary<string,object>{{"op","result"},{"epoch",token},{"speechMs",watch.ElapsedMilliseconds},{"engine",whisper?LocalSpeech.LastEngine:"windows"},{"text",text},{"error",error}});
             });
         }
         private void Tick()
@@ -197,9 +198,11 @@ namespace Brine.Voice
                 if(input && Convert.ToInt32(msg["epoch"])==epoch && window.Focused())
                 {
                     string error=(string)msg["error"], text=(string)msg["text"];
-                    if(error.Length!=0) Emit("status","Recognition failed: "+error);
-                    else if(text.Length==0) Emit("status","No clear speech recognized. Try again.");
-                    else Emit("text",text);
+                    string failure=error.Length!=0?"Recognition failed: "+error:
+                        text.Length==0?"No clear speech recognized. Try again.":null;
+                    Console.WriteLine(json.Serialize(new {type=failure==null?"text":"status",text=failure??text,
+                        hold=hold,speechMs=msg["speechMs"],engine=msg["engine"]}));
+                    Console.Out.Flush();
                 }
             }
         }
@@ -252,13 +255,17 @@ namespace Brine.Voice
             {
                 if(args.Length==2 && args[0]=="--compare")
                 {
+                    if(!LocalSpeech.HasBudget("2048, 84") || LocalSpeech.HasBudget("2047, 10") ||
+                       LocalSpeech.HasBudget("8192, 85") || LocalSpeech.HasBudget("8192, N/A") ||
+                       LocalSpeech.HasBudget("8192, 10\n4096, 20"))throw new Exception("GPU budget check failed.");
                     if(!LocalSpeech.UseWhisper("en-US"))throw new Exception("Install the optional local speech pack first.");
                     var sample=LocalSpeech.Sample("",args[1]);
                     var desktop=LocalSpeech.Transcribe(sample,"en-US");
                     var timer=Stopwatch.StartNew();
                     var local=LocalSpeech.Whisper(sample);
+                    var engine=LocalSpeech.LastEngine;
                     if(LocalSpeech.Whisper(new byte[16000])!="")throw new Exception("Expected silence.");
-                    Console.WriteLine(new JavaScriptSerializer().Serialize(new {desktop,local,ms=timer.ElapsedMilliseconds}));
+                    Console.WriteLine(new JavaScriptSerializer().Serialize(new {desktop,local,engine,ms=timer.ElapsedMilliseconds}));
                     return 0;
                 }
                 if(args.Length>=1 && args[0]=="--test")

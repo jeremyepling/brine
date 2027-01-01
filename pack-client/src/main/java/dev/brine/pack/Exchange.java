@@ -2,6 +2,7 @@ package dev.brine.pack;
 
 import com.google.gson.Gson;
 import java.io.IOException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -113,7 +114,32 @@ final class Exchange {
     void publish(TextRequest value) throws IOException {
         if (!session.equals(value.session) || value.text == null || value.text.isBlank() || value.text.length() > 512)
             throw new IllegalArgumentException("Invalid local Brine request.");
+        Path slot = directory.resolve("text-request.json");
+        try {
+            if (fresh(Files.getLastModifiedTime(slot, LinkOption.NOFOLLOW_LINKS).toMillis(), value.time()))
+                throw new java.nio.file.FileAlreadyExistsException(slot.toString());
+        } catch (java.nio.file.NoSuchFileException available) { /* consumed */ }
         write("text-request.json", value);
+    }
+
+    @FunctionalInterface interface Publish { void move() throws IOException; }
+
+    // A Windows reader can briefly deny an atomic replacement. Only the
+    // asynchronous snapshot writers may wait. The render loop retries next tick.
+    static void replace(Publish publish, boolean background) throws IOException {
+        for (int attempt = 0; ; attempt++) {
+            try {
+                publish.move();
+                return;
+            } catch (FileSystemException busy) {
+                if (!background || attempt >= 4) throw busy;
+                try { Thread.sleep(10L << attempt); }
+                catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("Mailbox write interrupted", interrupted);
+                }
+            }
+        }
     }
 
     private void write(String filename, Object value) throws IOException {
@@ -123,7 +149,9 @@ final class Exchange {
             try (var writer = Files.newBufferedWriter(tmp)) {
                 JSON.toJson(value, writer);
             }
-            Files.move(tmp, directory.resolve(filename), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            replace(() -> Files.move(tmp, directory.resolve(filename), StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING), value instanceof Catalog || value instanceof PlayerReply ||
+                value instanceof CommandInventory);
         } finally {
             Files.deleteIfExists(tmp);
         }

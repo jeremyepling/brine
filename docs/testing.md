@@ -193,3 +193,7 @@ It does not launch the game, capture audio or access a personal save.
 Run the pack phrasing and history tests with Node. Repeat the campaign replay above. Expect site 1 after the first quest, site 15 for the Airship Hangar, and no grant after an ungrounded reference or permission loss. The shared QuestMapTest checks invalid and duplicate sites, session changes, expiry, replay, full inventory and permission loss.
 
 For visual verification use a disposable private Riverside copy. Hold the first quest map, confirm one item named Central Ironworks and check the X at the authored waypoint as terrain fills. Repeat with a full inventory and with commands disabled. Confirm no items drop, slots stay intact and no map data is allocated. The dialogue replay checks planned actions only.
+
+## Pack voice replay
+
+Run `node --test scripts/*.test.mjs` for argument drift, proposal expiry and single use, cancellation, registry changes and transient file locks. With a signed-in Codex CLI run `node scripts/check-context-voice.mjs` for five transcript groups using a synthetic catalog and no game mailbox. It uses Codex allowance. On Windows after installing speech run `node scripts/check-minecraft-speech.mjs` for local synthesized English, silence and GPU headroom boundaries. In a disposable game use chat and F8, check the exact count, repeat yes twice and confirm only one grant. Check speech engine and duration with the journal and observe frame times under normal play.

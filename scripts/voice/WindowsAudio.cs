@@ -127,24 +127,78 @@ namespace Brine.Voice
                 && File.Exists(WhisperExe) && File.Exists(Path.Combine(SpeechRoot,"small.en.bin"));
         }
 
+        private static readonly string GpuRoot=SpeechRoot+"-cuda";
+        [ThreadStatic] internal static string LastEngine;
+        private static bool HasHeadroom()
+        {
+            var pref=Path.Combine(Path.GetDirectoryName(SpeechRoot),"backend.txt");
+            if(!File.Exists(pref) || File.ReadAllText(pref).Trim()!="Balanced" ||
+               !File.Exists(Path.Combine(GpuRoot,"whisper-cli.exe")) || !File.Exists(Path.Combine(GpuRoot,"small.en.bin")))return false;
+            // Never guess which adapter Minecraft uses on a multi-GPU system.
+            var info=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"nvidia-smi.exe"),
+                "--query-gpu=memory.free,utilization.gpu --format=csv,noheader,nounits"){
+                CreateNoWindow=true,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true
+            };
+            using(var probe=Process.Start(info)){
+                var result=probe.StandardOutput.ReadToEndAsync();
+                probe.BeginErrorReadLine();
+                if(!probe.WaitForExit(1200)){probe.Kill();return false;}
+                if(probe.ExitCode!=0)return false;
+                return HasBudget(result.Result);
+            }
+        }
+
+        internal static bool HasBudget(string report)
+        {
+            var parts=report.Trim().Split(',');
+            int free,load;
+            return parts.Length==2 && Int32.TryParse(parts[0],out free) && free>=2048 &&
+                Int32.TryParse(parts[1],out load) && load>=0 && load<85;
+        }
+
         // The CLI reads a 16 kHz mono WAV from stdin. No recording, network service
         // or game-supplied arguments. Never retry failed recognition as a different command.
         internal static string Whisper(byte[] pcm)
         {
             // Avoid feeding silence and accidental taps to a generative recognizer.
+            LastEngine="silence";
             if(pcm.Length<8000)return "";
             int voiced=0;
             for(int i=0;i+1<pcm.Length;i+=2)
                 if(Math.Abs((int)BitConverter.ToInt16(pcm,i))>=180 && ++voiced>=160)break;
             if(voiced<160)return "";
-            var start=new ProcessStartInfo(WhisperExe,
-                "-m small.en.bin -l en -t 6 -bs 3 -nf -ng -np -nt -otxt -of - -sns --prompt \"Minecraft. Brine, enchantments, Efficiency, enchanted golden apples, steak, health.\" -f -"){
-                UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=SpeechRoot,
+            try {
+                using(var gate=new Mutex(false,@"Local\BrineWhisperGpu")){
+                    bool acquired=false;
+                    try {
+                        try {acquired=gate.WaitOne(0);} catch(AbandonedMutexException){acquired=true;}
+                        if(acquired && HasHeadroom())return Decode(pcm,true);
+                    } finally {if(acquired)gate.ReleaseMutex();}
+                }
+            } catch(Exception) { /* Missing driver, incompatible CUDA or failed process. No result was sent. */ }
+            return Decode(pcm,false);
+        }
+
+        private static string Decode(byte[] pcm,bool gpu)
+        {
+            LastEngine=gpu?"whisper-small.en-cuda":"whisper-small.en-cpu";
+            string root=gpu?GpuRoot:SpeechRoot;
+            var start=new ProcessStartInfo(Path.Combine(root,"whisper-cli.exe"),
+                "-m small.en.bin -l en "+(gpu?"-t 3 -fa":"-t 4 -ng")+" -bs 1 -bo 1 -nf -np -nt -otxt -of - -sns --prompt \"Minecraft. Brine, enchantments, Efficiency, enchanted golden apples, steak, health.\" -f -"){
+                UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=root,
                 RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
                 StandardOutputEncoding=Encoding.UTF8
             };
+            if(gpu)start.EnvironmentVariables["CUDA_DEVICE_MAX_CONNECTIONS"]="1";
             using(var child=Process.Start(start))
+            // Model loading can block the stdin write before WaitForExit starts.
+            using(var watchdog=new Timer(_=>{
+                try {if(!child.HasExited)child.Kill();}
+                catch(InvalidOperationException) {}
+                catch(System.ComponentModel.Win32Exception) {}
+            },null,gpu?12000:25000,Timeout.Infinite))
             {
+                try {child.PriorityClass=ProcessPriorityClass.BelowNormal;} catch(System.ComponentModel.Win32Exception) {}
                 var result=child.StandardOutput.ReadToEndAsync();
                 child.BeginErrorReadLine();
                 try {
@@ -158,7 +212,7 @@ namespace Brine.Voice
                         writer.Write(Encoding.ASCII.GetBytes("data"));writer.Write(pcm.Length);
                         writer.Write(pcm);
                     }
-                    if(!child.WaitForExit(20000))throw new TimeoutException("Local Whisper timed out.");
+                    if(!child.WaitForExit(gpu?6000:20000))throw new TimeoutException("Local Whisper timed out.");
                     if(child.ExitCode!=0)throw new InvalidOperationException("Local Whisper failed. Check the speech installation.");
                     return String.Join(" ",result.Result.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries)).Trim();
                 } finally {if(!child.HasExited)child.Kill();}

@@ -35,6 +35,7 @@ final class PackClient {
     private QuestBridge guide;
     private long nextCheck;
     private boolean failed;
+    private int lockRetries;
     private boolean showingRetry;
 
     private void retryOverlay(Minecraft client, String notice) {
@@ -87,6 +88,10 @@ final class PackClient {
         }
         if (text.isBlank() || text.length() > 512) return 0;
         // Chat is still open at command dispatch. Wait for a fresh ready heartbeat.
+        if (pending != null) {
+            show(client, "Still sending the previous request. Try again shortly.");
+            return 0;
+        }
         pending = new Exchange.TextRequest(session.exchange.session, UUID.randomUUID(), System.currentTimeMillis(), text, focus.capture(client));
         ActivityJournal.request(pending, context(client, session), session.exchange.canGive, session.exchange.canControl);
         nextCheck = 0;
@@ -115,6 +120,7 @@ final class PackClient {
             catalog = null;
             current = null;
             nextCheck = 0;
+            lockRetries = 0;
             var dimension = client.level.dimension();
             var id = player.getUUID();
             var exchange = new Exchange(client.gameDirectory.toPath().resolve("brine"));
@@ -143,8 +149,8 @@ final class PackClient {
         long now = System.currentTimeMillis();
         if (session == null) return;
         if (guide != null) guide.tick(client, now);
+        var exchange = session.exchange;
         try {
-            var exchange = session.exchange;
             if (catalog != null) {
                 if (!ready || !exchange.canGive || !Exchange.fresh(catalog.request.time(), now)) catalog = null;
                 else if (catalog.scan(client.level)) {
@@ -160,7 +166,6 @@ final class PackClient {
             server.execute(() -> { if (current == session) refresh(session); });
             if (pending != null) {
                 var request = pending;
-                pending = null;
                 if (ready && Exchange.fresh(request.time(), now)) {
                     exchange.publish(request);
                 } else {
@@ -168,6 +173,8 @@ final class PackClient {
                     ActivityJournal.result(exchange.session, request.id(), outcome);
                     show(client, outcome.message());
                 }
+                // Preserve the same nonce and original focus if publication was locked.
+                pending = null;
             }
             var stateRequest = exchange.pollPlayer(now, ready);
             if (stateRequest != null) sendPlayer(session, stateRequest);
@@ -177,6 +184,7 @@ final class PackClient {
             }
             var reply = exchange.poll(now);
             failed = false;
+            lockRetries = 0;
             if (reply == null) return;
             if (reply.reference() != null && !reply.reference().matches(focus.capture(client))) {
                 var result = Outcome.refused("Your reference changed. Nothing given.");
@@ -197,6 +205,18 @@ final class PackClient {
                 });
             }
         } catch (IOException | RuntimeException ex) {
+            if (ex instanceof java.nio.file.FileSystemException && lockRetries < 4) {
+                long delay = ex instanceof java.nio.file.FileAlreadyExistsException ? 250L : (25L << lockRetries);
+                lockRetries++;
+                nextCheck = System.currentTimeMillis() + delay;
+                return;
+            }
+            if (pending != null) {
+                var result = Outcome.refused("Could not send the request. Check the local Brine files and try again.");
+                ActivityJournal.result(exchange.session, pending.id(), result);
+                pending = null;
+                show(client, result.message());
+            }
             if (!failed) LogUtils.getLogger().warn("Brine could not exchange a local voice message", ex);
             failed = true;
         }
