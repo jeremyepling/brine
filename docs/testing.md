@@ -197,3 +197,10 @@ For visual verification use a disposable private Riverside copy. Hold the first 
 ## Pack voice replay
 
 Run `node --test scripts/*.test.mjs` for argument drift, proposal expiry and single use, cancellation, registry changes and transient file locks. With a signed-in Codex CLI run `node scripts/check-context-voice.mjs` for five transcript groups using a synthetic catalog and no game mailbox. It uses Codex allowance. On Windows after installing speech run `node scripts/check-minecraft-speech.mjs` for local synthesized English, silence and GPU headroom boundaries. In a disposable game use chat and F8, check the exact count, repeat yes twice and confirm only one grant. Check speech engine and duration with the journal and observe frame times under normal play.
+
+## Pack client release
+
+1. Start a Full Brine workflow from the installed Minecraft workspace. Keep feature checks in their own worktree. For a private Feature Playtest run `python -B tools/brine_release.py feature QUEUE_ID` after a clean passing queue job. Use the staged 1.21.1 NeoForge client and matching scripts in the disposable context fixture. Isolate history and voice state. Verify the changed behavior and a matching reply when relevant.
+2. Require a Full workflow handoff for the exact feature tip. The Node suite, JUnit and client archive checks cover the host and eight Minecraft and loader combinations. A passing build alone cannot establish voice or gameplay behavior.
+3. Run `./Build-PlaytestMod.ps1 brine -MergeFrom feature/example` from the installed workspace. It advances pack-client/version.txt for shipped client or listener changes unless already raised, then verifies final main. Push that verified revision and check the remote SHA. The Main patch action covers direct pushes.
+4. Check `./Sync-Brine.ps1 -Status`, the Integration Preview archive and the published host snapshot. Check the Riverside watcher separately. It requires a new numeric version, a verified private archive and Survival evidence with the pinned tools. Only idle pack delivery may install an approved Riverside pin. Never use a personal profile as a test fixture.

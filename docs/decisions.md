@@ -68,3 +68,7 @@ Codex classifies a one-map request. The host resolves its literal target or curr
 ## Spoken instructions and shared GPU use
 
 Keep language interpretation with Sol low. Keep registry resolution, permission, quantity, actor and reference checks local. A model suggestion alone cannot authorize an ambiguous edit. Confirm only a locally rendered plan and resolve it again. Keep English small.en on demand. On this PC the larger quantized Turbo model used more VRAM and took longer on eight synthetic commands. The existing text path also keeps microphone data off the network.
+
+## Pack release ownership
+
+Brine versions the client and pack listener together. Workbench retains a private listener snapshot per published build so the Windows companion can serve different approved clients concurrently. Riverside owns the version in its private import and repair cache. Other enrolled packs follow verified main. This keeps the standalone tray installer independent and requires retention of each snapshot still in use.

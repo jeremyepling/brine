@@ -6,6 +6,8 @@ Read the [product vision](docs/product-vision.md) for the long-term direction an
 
 Use the [architecture](docs/architecture.md) and [roadmap](docs/roadmap.md) to distinguish work needed now, next-milestone requirements, long-term compatibility needs and speculative ideas. Document a decision's tradeoff when it diverges from the vision. Keep agent and speech credentials outside Minecraft, store world knowledge independently of provider sessions, and distinguish agent-facing tools, deterministic algorithms and artistic skills.
 
+For the pack client and Windows listener follow the [release checks](docs/testing.md#pack-client-release). Keep feature trials private. Ship through the verified Workbench merge and the shared Riverside promotion process. Preserve automatic updates for other enrolled packs. Keep the separately distributed Windows installer and its consent settings independent.
+
 Use the standalone Fabric 26.3 client and the project-scoped brine MCP server. Read README.md and docs/installation.md for launch details. The lab has its own game directory, local Minecraft identity, bridge credentials and memory database.
 
 Before modifying blocks, identify the active world and dimension, and check the proposed footprint. Evaluation fixtures belong in the disposable sp:WorldStudioLab Overworld. Coordinate tests that share the player's camera, selection, clipboard, or undo history. If the player pauses an operation, wait for them to resume.

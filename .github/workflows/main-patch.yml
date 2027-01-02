@@ -1,0 +1,16 @@
+name: Main patch
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['*.md', '*.rst', 'docs/**']
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    if: github.repository_owner == 'jeremyepling'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: jeremyepling/minecraft-workspace/workspace/tools/versioning@3abdd2cc0d68f42c5cccd71eb8616652d14fe83f

@@ -113,3 +113,7 @@ project after reconnecting. [Setup and examples](pack-voice.md#local-campaign-to
 ## Pack client 0.1.14
 
 Codex interprets the addressed utterance before local validation. Session-scoped clarification, mailbox retries, recognition timing and optional balanced CUDA are available in the [pack listener](pack-voice.md).
+
+## Release handoff
+
+Use the [pack release checks](testing.md#pack-client-release) for main and Riverside. Version 0.1.14 remains the existing client baseline. The release workflow changes no gameplay or installer payload.
